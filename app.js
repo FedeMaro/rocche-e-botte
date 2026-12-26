@@ -5,6 +5,17 @@ let slots = store.get('slots3', null); if (!Array.isArray(slots) || slots.length
 let slot = store.get('slot', 0); if (![0, 1, 2].includes(slot)) slot = 0;
 function mySetup() { return SIM.check(slots[slot]).ok ? slots[slot] : SIM.PRESETS[0].s; }
 
+// Scheda di un pezzo: nome, spiegazione e numeri. Usata in officina e tenendo premuto durante la partita
+function facts(t) {
+  const i = SIM.spec(t), st = ['Vita ' + i.hp]; if (i.mode) st.unshift(i.mode); if (i.free) st.unshift('Mossa gratis');
+  if (i.dmg) st.push(('gyq'.includes(t) ? 'danno 5 × ' : t === 'u' ? 'danno 7 × ' : 'danno ') + i.dmg); if (Math.abs(i.push) > 3) st.push(i.push < 0 ? 'attira' : 'spinge'); if (i.cd) st.push(i.cd === 1 ? 'pronto ogni turno' : 'ogni ' + i.cd + ' turni');
+  const e = mk('div'), n = mk('div', st.join(', ')); n.style.opacity = .75; e.append(mk('strong', i.name), mk('div', i.info.replace('Mossa gratis: ', ''))); if (SIM.TAP[t]) e.append(mk('div', 'In volo: tocca per ' + SIM.TAP[t] + '.')); e.append(n); return [ART.icon(t, 66, 0, { mood: 'happy', time: 1 }), e];
+}
+// Tenere premuto: on() dopo un attimo, off() al rilascio
+function hold(el, on, off) {
+  let t = 0, held = false; el.held = false; const end = () => { clearTimeout(t); if (held) { held = false; if (off) off(); } };
+  el.addEventListener('pointerdown', () => { end(); el.held = false; t = setTimeout(() => { held = el.held = true; on(); }, 320); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e, end); el.addEventListener('contextmenu', e => e.preventDefault());
+}
 const APP = (() => {
   let scr = 'home', editing = false, trying = false, seenKey = '', toastT = 0;
   const show = s => { scr = s; for (const i of ['home', 'ed', 'lob', 'game']) $(i).hidden = i !== s; if (s === 'home' || s === 'lob') scrollTo(0, 0); (s === 'game' || s === 'ed' ? $(s) : document.body).append($('toast')); if (s === 'ed') ED.draw(); if (s === 'home') cast(); };
@@ -100,17 +111,18 @@ const ED = (() => {
   function apply(s, log) { const q = SIM.check(s), p = SIM.check(cur()); if (q.cost > SIM.BUDGET && q.cost > p.cost) return APP.toast('Monete finite'); if (q.units > SIM.MAX_UNITS && q.units > p.units) return APP.toast('Massimo 6 personaggi'); put(s, log); }
   const loc = e => { const p = VIEW.pt(e); return { x: (p.x - cv.offsetLeft - 4) / u - OX, y: (p.y - cv.offsetTop - 4) / u - OY }; };
   const pos = e => { const p = loc(e), x = Math.floor(p.x / Z), y = R - 1 - Math.floor(p.y / Z); return x < 0 || x >= C || y < 0 || y >= R ? -1 : y * C + x; };
+  let look = '', lookT = 0; // pezzo tenuto premuto nella griglia: se ne legge la scheda
   let carry = null; // ospite trascinato da una stanza all'altra
   cv.onpointerdown = e => {
     const k = pos(e); if (k < 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} const [w, o] = at(cur(), k);
-    if (o !== '.') { carry = { k, o, on: false, ...loc(e) }; return; } mode = !guest(tool) && w === tool ? '.' : tool; set(k, mode, true); if (guest(mode)) mode = null;
+    look = ''; clearTimeout(lookT); if (o !== '.') { carry = { k, o, on: false, ...loc(e) }; const me = carry; lookT = setTimeout(() => { if (carry === me && !me.on) { look = o; me.held = true; draw(); } }, 320); return; } mode = !guest(tool) && w === tool ? '.' : tool; set(k, mode, true); if (guest(mode)) mode = null;
   };
   cv.onpointermove = e => { if (carry) { const p = loc(e); if (pos(e) !== carry.k) carry.on = true; carry.x = p.x; carry.y = p.y; if (carry.on) draw(); } else if (mode) { const k = pos(e); if (k >= 0) set(k, mode, false); } };
   cv.onpointerup = e => {
-    mode = null; if (!carry) return; const { k, o, on } = carry, j = pos(e); carry = null; if (!on) { const w = at(cur(), k)[0]; if (tool === o && o !== 'K') set(k, '.', true); else if (tool !== w) set(k, tool, true); return; }
+    mode = null; clearTimeout(lookT); if (!carry) return; const { k, o, on, held } = carry, j = pos(e); carry = null; if (held && !on) return; if (!on) { const w = at(cur(), k)[0]; if (tool === o && o !== 'K') set(k, '.', true); else if (tool !== w) set(k, tool, true); return; }
     if (j < 0 || j === k) return draw(); let s = cur(); const [w1] = at(s, k), [w2, o2] = at(s, j); s = write(s, k, w1, o2); s = write(s, j, w2 === '.' ? 'w' : w2, o); apply(s, true); draw();
   };
-  cv.onpointercancel = () => { mode = carry = null; draw(); };
+  cv.onpointercancel = () => { clearTimeout(lookT); mode = carry = null; draw(); };
   function draw() {
     if ($('ed').hidden) return; const side = Math.floor(Math.min($('ed').clientHeight - $('edtop').offsetHeight - 26, $('ed').clientWidth * .5)); u = (side - 8) / SPAN; const w = side - 8, d = 2; cv.style.width = cv.style.height = side + 'px'; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); ART.sky(c, w, w, 0, 3, 0);
     const q = SIM.check(cur()), x0 = u * OX, y0 = u * OY, gy = y0 + (R * Z + SIM.BASE) * u; c.fillStyle = '#7ed23f'; c.fillRect(0, gy, w, w); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x0, y0, C * Z * u, R * Z * u); c.strokeStyle = 'rgba(42,20,48,.25)'; c.lineWidth = 1; for (let i = 0; i <= C; i++) { const z = i * Z * u, l = C * Z * u; c.beginPath(); c.moveTo(x0 + z, y0); c.lineTo(x0 + z, y0 + l); c.moveTo(x0, y0 + z); c.lineTo(x0 + l, y0 + z); c.stroke(); }
@@ -124,10 +136,10 @@ const ED = (() => {
     if (carry && carry.on) who(carry.o, x0 + carry.x * u, y0 + carry.y * u);
     $('cost').textContent = q.cost + ' / ' + SIM.BUDGET + ' monete'; $('meter').firstChild.style.width = Math.min(100, q.cost / SIM.BUDGET * 100) + '%'; $('meter').className = 'meter' + (q.ok ? '' : ' bad'); $('msg').textContent = q.ok ? q.units + ' in squadra' : q.err; [...$('slots').children].forEach((b, i) => b.classList.toggle('on', i === slot));
     for (const b of document.querySelectorAll('.pal button')) { b.classList.toggle('on', b.dataset.t === tool); b.setAttribute('aria-pressed', b.dataset.t === tool); }
-    const e = $('info'), i = SIM.spec(tool), t = mk('div'); e.textContent = ''; if (tool === '.') { t.append(mk('strong', 'Gomma'), mk('div', 'Tocca una stanza: prima esce chi ci abita, poi si toglie il muro.')); e.append(mk('span'), t); return; }
-    const st = ['Vita ' + i.hp]; if (i.dmg) st.push(('gyq'.includes(tool) ? 'danno 5 × ' : tool === 'u' ? 'danno 7 × ' : 'danno ') + i.dmg); if (Math.abs(i.push) > 3) st.push(i.push < 0 ? 'attira' : 'spinge'); if (i.mode) st.unshift(i.mode); if (SIM.TAP[tool]) st.push('in volo: tocca per ' + SIM.TAP[tool]); if (i.cd) st.push(i.cd === 1 ? 'pronto ogni turno' : 'ogni ' + i.cd + ' turni'); t.append(mk('strong', i.name), mk('div', i.info), mk('div', st.join(', '))); t.lastChild.style.opacity = .75; e.append(ART.icon(tool, 66, 0, { mood: 'happy', time: 1 }), t);
+    const e = $('info'), t = mk('div'); e.textContent = ''; if (!look && tool === '.') { t.append(mk('strong', 'Gomma'), mk('div', 'Tocca una stanza: prima esce chi ci abita, poi si toglie il muro.')); e.append(mk('span'), t); return; }
+    e.append(...facts(look || tool));
   }
-  const btn = (box, t, n, cost) => { const b = mk('button'); b.dataset.t = t; b.setAttribute('aria-label', n); if (t === '.') { b.append(mk('b', '✕')); b.firstChild.style.cssText = 'font-size:28px;line-height:56px'; } else b.append(ART.icon(t, 58, 0), mk('span', cost)); b.onclick = () => { tool = t; draw(); }; box.append(b); };
+  const btn = (box, t, n, cost) => { const b = mk('button'); b.dataset.t = t; b.setAttribute('aria-label', n); if (t === '.') { b.append(mk('b', '✕')); b.firstChild.style.cssText = 'font-size:28px;line-height:56px'; } else b.append(ART.icon(t, 58, 0), mk('span', cost)); const pick = () => { tool = t; look = ''; draw(); }; b.onclick = pick; hold(b, pick); box.append(b); };
   for (const t of 'wsice') btn($('pm'), t, SIM.MAT[t].name, SIM.MAT[t].cost); for (const t of 'Kd') btn($('pu'), t, SIM.HOST[t].name, SIM.HOST[t].cost); btn($('pm'), '.', 'Gomma', ''); for (const t in SIM.UNIT) btn($('pu'), t, SIM.UNIT[t].name, SIM.UNIT[t].cost);
   for (let i = 0; i < 3; i++) { const b = mk('button', String(i + 1)); b.setAttribute('aria-label', 'Castello ' + (i + 1)); b.onclick = () => { slot = i; hist = []; store.set('slot', i); draw(); }; $('slots').append(b); }
   $('preset').append(new Option('Modelli…', '')); SIM.PRESETS.forEach((p, i) => $('preset').append(new Option(p.name, i))); $('preset').onchange = e => { if (e.target.value) put(SIM.PRESETS[e.target.value].s); e.target.value = ''; };

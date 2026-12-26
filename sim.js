@@ -5,7 +5,7 @@ const SIM = (() => {
   const TPS = 30, DT = 1 / TPS, COLS = 5, ROWS = 5, Z = 1.4, G = 13, BASE = .9, HALF = 3.5, CELL = .25;
   // Il castello è fatto di stanze (muri) che possono ospitare qualcuno. Setup = 50 caratteri: muro + ospite per casella, dal basso.
   const LEN = COLS * ROWS * 2, CAP = .4; // CAP = quota massima di Gran Botte che si può perdere in un turno
-  const BUDGET = 120, MAX_UNITS = 6, OVERHANG = 2, START = 75, TURN = 30 * TPS, FUEL = 6, FLOOD = 8;
+  const BUDGET = 120, MAX_UNITS = 6, OVERHANG = 2, START = 75, TURN = 30 * TPS, FUEL = 8, FLOOD = 8;
 
   const MAT = {
     w: { name: 'Stanza di legno', hp: 100, cost: 2, burn: 1.1, info: 'Costa poco, ma brucia in fretta.' },
@@ -101,7 +101,7 @@ const SIM = (() => {
     S.ground = h;
     setups.forEach((s, p) => {
       if (!check(s).ok) s = PRESETS[0].s;
-      const mid = n > 2 && p === 1, f = { p, dir: p === n - 1 ? -1 : 1, x: spots[p], y: lv[p], vx: 0, vy: 0, c: 1, s: 0, air: false, mv: 0, took: 0, fuel: 0, ice: 0, aim: null, grid: [], fall: [], shield: 0, deadTick: 0, dirty: false, hp: 0, max: 0, soft: 0, rage: 0 };
+      const mid = n > 2 && p === 1, f = { p, dir: p === n - 1 ? -1 : 1, x: spots[p], y: lv[p], vx: 0, vy: 0, c: 1, s: 0, air: false, mv: 0, dv: 0, took: 0, fuel: 0, ice: 0, aim: null, grid: [], fall: [], shield: 0, deadTick: 0, dirty: false, hp: 0, max: 0, soft: 0, rage: 0 };
       let u = 1;
       for (const [w, t] of parse(s)) {
         if (w === '.') { f.grid.push(null); continue; } let o = null;
@@ -340,10 +340,12 @@ const SIM = (() => {
     S.ev.push({ e: 'slam', x: f.x, y: f.y, v: d }); for (let k = 0; k < COLS; k++) if (f.grid[k]) dent(f.grid[k], Math.min(d * 1.5, f.grid[k].max * .3)); const it = find(f, 0); if (it && it.k >= 0) harm(S, f, it.k, Math.min(45, d * .6));
   }
   function roll(S, f) { // ruote, scivolate, salti
-    if (f.mv && f.fuel > 0 && !f.air) {
-      const nx = f.x + f.mv * 4 * DT, up = (H(S, nx + f.mv * 2.6) - H(S, nx)) / 2.6;
-      if (up < 1.1 && nx > 4 && nx < S.W - 4 && !S.forts.some(o => o !== f && !o.deadTick && abs(o.x - nx) < 7.6 && abs(o.x - nx) < abs(o.x - f.x))) { f.x = nx; f.fuel -= 4 * DT; f.turn = (f.turn || 0) + f.mv * 4 * DT; } else f.mv = 0;
-    } else f.mv = 0;
+    let drive = false; f.dv = 0; // finché si tiene premuto il motore resta acceso: in salita rallenta, non si spegne
+    if (f.fuel <= 0) f.mv = 0;
+    if (f.mv && !f.air) {
+      const up = (H(S, f.x + f.mv * 3.2) - H(S, f.x)) / 3.2, go = 4.6 * Math.max(.4, Math.min(1, 1.25 - up * .7)) * DT, nx = f.x + f.mv * go;
+      if (nx > 4 && nx < S.W - 4 && !S.forts.some(o => o !== f && !o.deadTick && abs(o.x - nx) < 7.6 && abs(o.x - nx) < abs(o.x - f.x))) { f.x = nx; f.dv = f.mv * go / DT; f.fuel -= go; f.turn = (f.turn || 0) + f.mv * go; drive = true; }
+    }
     f.x += f.vx * DT; f.turn = (f.turn || 0) + f.vx * DT;
     if (f.x < 4 || f.x > S.W - 4) { f.x = f.x < 4 ? 4 : S.W - 4; if (abs(f.vx) > 4) jolt(S, f, abs(f.vx) * 4); f.vx *= -.4; }
     for (const o of S.forts) if (o !== f && !o.deadTick && abs(o.x - f.x) < 7.4 && abs(o.y - f.y) < 6) {
@@ -351,11 +353,12 @@ const SIM = (() => {
       if (rel > 2) { jolt(S, f, rel * 4); jolt(S, o, rel * 4); const v = f.vx; f.vx = o.vx * .8; o.vx = v * .8; }
     }
     const hl = H(S, f.x - 2.6), hr = H(S, f.x + 2.6), base = Math.max((hl + hr) / 2, H(S, f.x) - .5), slope = Math.max(-.7, Math.min(.7, (hr - hl) / 5.2));
+    if (f.vy <= 0 && !f.air && f.y > base && f.y < base + .5) f.y = base; // ruote a terra anche in discesa
     if (f.y > base + .03 || f.vy > 0) { f.air = true; f.vy -= G * DT; f.y += f.vy * DT; }
     if (f.y <= base + .03 && f.vy <= 0) {
       if (f.air && f.vy < -5.5 && !f.soft) jolt(S, f, (-f.vy - 4) * 9); else if (f.air && f.vy < -2) S.ev.push({ e: 'thud', x: f.x, y: base, v: 4 });
       f.air = false; f.soft = 0; f.vy = 0; f.y += (base - f.y) * .6; if (abs(base - f.y) < .02) f.y = base;
-      f.vx *= f.ice ? .955 : .89; if (abs(slope) > .45) f.vx -= (slope > 0 ? 1 : -1) * (abs(slope) - .4) * 14 * DT; if (abs(f.vx) < .12) f.vx = 0;
+      f.vx *= f.ice ? .955 : .89; if (!drive && abs(slope) > (f.ice ? .4 : .62)) f.vx -= (slope > 0 ? 1 : -1) * (abs(slope) - .35) * 14 * DT; if (abs(f.vx) < .12) f.vx = 0;
     }
     const ts = f.air ? f.s : slope / sqrt(1 + slope * slope); f.s += (ts - f.s) * .25; f.c = sqrt(1 - f.s * f.s);
   }

@@ -86,10 +86,12 @@ const GAME = (() => {
   const at = (M, u) => { const f = mine(M); return f ? SIM.find(f, u) : null; };
   function aimOf(M, u) { if (!aims[u]) { const f = mine(M); let d = f ? f.dir : 1, m = 1e9; if (f) for (const o of M.S.forts) if (o !== f && !o.deadTick && Math.abs(o.x - f.x) < m) { m = Math.abs(o.x - f.x); d = o.x > f.x ? 1 : -1; } aims[u] = { a: d > 0 ? 50 : 130, p: 72, x: f ? f.x + d * 15 : 10 }; } return aims[u]; }
   const vec = (a, t) => { const v = (SIM.spec(t).v || 0) * (t === 'l' ? 100 : a.p) / 100, r = a.a * Math.PI / 180; return [Math.cos(r) * v, Math.sin(r) * v]; };
+  let selAt = 0, holdT = 0; // tenere premuto un personaggio mostra come funziona
+  const how = t => { const e = $('how'); e.textContent = ''; e.append(...facts(t)); e.hidden = false; }, unhow = () => { clearTimeout(holdT); $('how').hidden = true; };
   function buildTray(M) {
     const el = $('tray'); el.textContent = ''; tray = []; sel = -1; aims = {}; if (M.me < 0) return;
     M.S.forts[M.me].grid.map(q => q && q.o).filter(q => q && q.u >= 0).sort((a, b) => a.u - b.u).forEach((q, i) => {
-      const b = document.createElement('button'), s = document.createElement('b'); b.setAttribute('aria-label', SIM.spec(q.t).name); b.title = SIM.spec(q.t).name; b.append(ART.icon(q.t, 60, M.me), s); if (SIM.spec(q.t).free) b.className = 'free'; b.onclick = () => { sel = q.u; showAim(M); }; el.append(b); tray.push({ u: q.u, t: q.t, b, s, i });
+      const b = document.createElement('button'), s = document.createElement('b'); b.setAttribute('aria-label', SIM.spec(q.t).name); b.title = SIM.spec(q.t).name; b.append(ART.icon(q.t, 60, M.me), s); if (SIM.spec(q.t).free) b.className = 'free'; b.onclick = () => { if (b.held) { b.held = false; return; } sel = q.u; selAt = performance.now(); showAim(M); }; hold(b, () => how(q.t), unhow); el.append(b); tray.push({ u: q.u, t: q.t, b, s, i });
     });
   }
   function pickBest(M) { const ok = t => { const a = at(M, t.u); return a && a.c.cd <= 0; }, cur = tray.find(t => t.u === sel); if (!cur || !ok(cur) || SIM.spec(cur.t).free) { const t = tray.filter(t => ok(t) && !SIM.spec(t.t).free).sort((a, b) => SIM.spec(b.t).cost - SIM.spec(a.t).cost)[0]; if (t) sel = t.u; } }
@@ -102,7 +104,8 @@ const GAME = (() => {
   const canTap = M => M.S.turn.p === M.me && M.S.turn.ph === 'shot' && M.S.shots.some(s => s.o === M.me && !s.tap && !s.m && SIM.TAP[s.k]);
   let tapAt = 0; function tap() { if (performance.now() - tapAt < 250) return; tapAt = performance.now(); NET.act(12, 0, 0); }
   $('rage').onclick = () => { const M = NET.match, f = M && mine(M); if (!f || !myTurn(M)) return; if (f.rage < 100) return APP.toast('La Furia si carica facendo e subendo danni'); NET.act(13, 0, 0); };
-  function go(d) { const M = NET.match; if (d === moving) return; if (d && (!M || !myTurn(M))) return; moving = d; if (M && M.me >= 0) NET.act(10, d, 0); }
+  const steer = M => M.S.turn.p === M.me && M.S.turn.ph === 'play' && !M.S.over;
+  function go(d) { const M = NET.match; if (d === moving) return; if (d && (!M || !steer(M))) return; moving = d; if (M && M.me >= 0) NET.act(10, d, 0); }
   $('fire').onclick = fire;
   for (const [id, d] of [['ml', -1], ['mr', 1]]) { const b = $(id); b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} go(d); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => go(0); b.oncontextmenu = e => e.preventDefault(); }
   let keys = false; // mira da tastiera: frecce per regolare, spazio per lanciare
@@ -128,18 +131,18 @@ const GAME = (() => {
   let press = null;
   function touch(M, h) { // tocco senza trascinare: scegli chi c'è dentro, spostalo o guarda com'è messa la stanza
     if (!h) { info = null; return; } const old = info; info = { p: h.f.p, k: h.k, t: 3.2 }; if (h.f.p !== M.me) return;
-    if (h.q.o && h.q.o.u >= 0) { sel = h.q.o.u; return; }
+    if (h.q.o && h.q.o.u >= 0) { sel = h.q.o.u; selAt = performance.now(); return; }
     if (canMove(M, h.k)) { if (old && old.p === M.me && old.k === h.k && old.move) { info = null; NET.act(14, sel, h.k); } else info.move = 1; }
   }
   cv.addEventListener('pointerdown', e => {
-    const M = NET.match; if (!M) return; const p = VIEW.pt(e), f = mine(M), h = under(M, p); press = { x: p.x, y: p.y, h }; if (!f) return; if (canTap(M)) { press = null; return tap(); }
+    const M = NET.match; if (!M) return; const p = VIEW.pt(e), f = mine(M), h = under(M, p); press = { x: p.x, y: p.y, h }; unhow(); if (h) { const me = press; holdT = setTimeout(() => { if (press !== me) return; const o = h.q.o; info = null; press.held = true; how(o ? (o.t === 'd' && h.f.p !== M.me ? 'K' : o.t) : h.q.t); }, 320); } if (!f) return; if (canTap(M)) { press = null; return tap(); }
     const own = !!h && h.f === f; if (own && h.q.o && h.q.o.u >= 0) sel = h.q.o.u;
     if (!myTurn(M)) return; const a = at(M, sel), sp = a && SIM.spec(a.c.t); if (!a || sp.self) return; if (a.c.cd > 0) return APP.toast(sp.name + ' torna tra ' + a.c.cd + (a.c.cd > 1 ? ' turni' : ' turno'));
     drag = { x: p.x, y: p.y, px: p.x, py: p.y, far: 0, own, live: false, k: 0, sent: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch {} if (a.c.t === 'q') pull(e);
   });
-  cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) pull(e); });
-  cv.addEventListener('pointerup', e => { const M = NET.match, p = VIEW.pt(e); if (press && M && Math.hypot(p.x - press.x, p.y - press.y) < 10 && !(drag && drag.live)) touch(M, press.h); press = null; if (!drag || e.pointerId !== drag.id) return; pull(e); const go = drag.live; drag = null; if (go) fire(); });
-  cv.addEventListener('pointercancel', () => { drag = press = null; });
+  cv.addEventListener('pointermove', e => { if (press) { const p = VIEW.pt(e); if (Math.hypot(p.x - press.x, p.y - press.y) > 10) { press = null; unhow(); } } if (drag && e.pointerId === drag.id) pull(e); });
+  cv.addEventListener('pointerup', e => { const M = NET.match, p = VIEW.pt(e), held = press && press.held; unhow(); if (held) { press = drag = null; return; } if (press && M && Math.hypot(p.x - press.x, p.y - press.y) < 10 && !(drag && drag.live)) touch(M, press.h); press = null; if (!drag || e.pointerId !== drag.id) return; pull(e); const go = drag.live; drag = null; if (go) fire(); });
+  cv.addEventListener('pointercancel', () => { unhow(); drag = press = null; });
 
   // ---- telecamera
   function camera(M, dt, snap) {
@@ -175,7 +178,7 @@ const GAME = (() => {
     return out ? () => guest(M, f, r, gx, gy, k) : null;
   }
   function fort(M, f, fr) {
-    const S = M.S, x = f.x + f.vx * fr, y = f.y + (f.air ? f.vy * fr : 0); c.save(); c.translate(X(x), Y(y)); c.scale(V.u, V.u); c.transform(f.c, -f.s, f.s, f.c, 0, 0);
+    const S = M.S, x = f.x + (f.vx + f.dv) * fr, y = f.y + (f.air ? f.vy * fr : f.dv * fr * f.s / f.c); c.save(); c.translate(X(x), Y(y)); c.scale(V.u, V.u); c.transform(f.c, -f.s, f.s, f.c, 0, 0);
     c.save(); c.translate(-3.3 * f.dir, -.95); if (f.dir < 0) c.scale(-1, 1); c.translate(-.1, 0); ART.flag(c, f.p, time); c.restore();
     const G = f.grid, solid = (x, y) => x >= 0 && x < COLS && y >= 0 && y < SIM.ROWS && !!G[y * COLS + x], late = [];
     G.forEach((q, k) => { // merli sui tetti piatti, punta sulle torrette
@@ -235,6 +238,12 @@ const GAME = (() => {
   function bomb(S, b) {
     const f = b.f >= 0 && !S.forts[b.f].deadTick ? S.forts[b.f] : null, p = f ? SIM.world(f, b.gx, b.gy) : { x: b.x, y: Math.max(b.y, SIM.H(S, b.x)) }, r = V.u * (.5 + Math.abs(Math.sin(time * 6)) * .1), x = X(p.x), y = Y(p.y); c.strokeStyle = ART.INK; c.lineWidth = V.u * .1; c.fillStyle = Math.sin(time * 12) > 0 ? '#ff4d3d' : '#ff9a5c'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); label(S.turn.n >= b.due ? '!' : '1', x, y + V.u * .28, V.u * .8, '#fff');
   }
+  // La mira mostra solo l'inizio del volo: la lunghezza conta da dove il tiro esce dal castello, mai oltre un terzo dello spazio fino al nemico
+  const reach = M => { const f = mine(M); let gap = 99; if (f) for (const o of M.S.forts) if (o !== f && !o.deadTick) gap = Math.min(gap, Math.abs(o.x - f.x) - 7); return Math.max(1.5, Math.min(4, gap * .33)); };
+  const inside = (M, x, y) => { const f = mine(M); return !!f && Math.abs(x - f.x) < 3.7 && y < f.y + top(f) && y > f.y; };
+  function along(M, path, x, y, max, gap, fn) { // punti a distanza regolare lungo la traiettoria
+    let run = 0, next = gap, out = 0; for (const [px, py] of path) { const d = Math.hypot(px - x, py - y); while (d > 0 && run + d >= next) { const k = (next - run) / d, qx = x + (px - x) * k, qy = y + (py - y) * k; if (!inside(M, qx, qy)) out += gap; if (out > max) return; fn(qx, qy, out / max); next += gap; } run += d; x = px; y = py; }
+  }
   function elastic(a, m) {
     const w = m.a * Math.PI / 180, x = X(a.x), y = Y(a.y), z = m.p / 100 * V.u * .62, bx = x - Math.cos(w) * z, by = y + Math.sin(w) * z, nx = Math.sin(w) * V.u * .55, ny = Math.cos(w) * V.u * .55; c.lineCap = 'round';
     for (const [l, col] of [[V.u * .24, ART.INK], [V.u * .12, m.p > 80 ? '#ff4d3d' : '#ffb800']]) { c.strokeStyle = col; c.lineWidth = l; c.beginPath(); c.moveTo(x + nx, y + ny); c.lineTo(bx + nx * .5, by + ny * .5); c.moveTo(x - nx, y - ny); c.lineTo(bx - nx * .5, by - ny * .5); c.stroke(); }
@@ -266,12 +275,12 @@ const GAME = (() => {
     }
     const T = S.turn, a = T.p === M.me && T.ph === 'play' ? at(M, sel) : null; foeAim(M);
     if (a && !SIM.spec(a.c.t).self) {
-      if (ghost.length) { c.fillStyle = '#ffffff70'; for (let i = 0; i < ghost.length; i += 3) { c.beginPath(); c.arc(X(ghost[i][0]), Y(ghost[i][1]), Math.max(1.5, V.u * .07), 0, 7); c.fill(); } }
+      if (ghost.length) { c.fillStyle = '#ffffff70'; along(M, ghost, ghost[0][0], ghost[0][1], reach(M) * 1.2, .6, (x, y) => { c.beginPath(); c.arc(X(x), Y(y), Math.max(1.5, V.u * .07), 0, 7); c.fill(); }); }
       const m = aimOf(M, sel), sp = SIM.spec(a.c.t), ok = a.c.cd <= 0; let v = vec(m, a.c.t), o = { x: a.x, y: a.y }; if (a.c.t === 'j') { const f = mine(M); o = { x: f.x, y: f.y + 1 }; v = [v[0] * .5, Math.max(3, v[1] * .5)]; }
       if (drag && drag.live && a.c.t !== 'q') elastic(a, m);
       if (a.c.t === 'q' && (drag || keys)) { const x = X(m.x), g = Y(SIM.H(S, m.x)), z = V.u * 3.6; c.fillStyle = 'rgba(255,77,61,.28)'; c.fillRect(x - z, 0, z * 2, g); c.strokeStyle = '#fff'; c.lineWidth = 4; for (const r of [.5, 1.1]) { c.beginPath(); c.arc(x, g, V.u * r, 0, 7); c.stroke(); } label('Oca in arrivo', x, 80, 18, '#fff'); }
-      else if (a.c.t === 'l' && (drag ? drag.live : keys)) { const l = Math.hypot(v[0], v[1]); c.setLineDash([10, 8]); c.lineDashOffset = -time * 40; for (const [w, col] of [[8, ART.INK], [4, ok ? '#d6ff5a' : '#a59ab0']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(X(a.x), Y(a.y)); c.lineTo(X(a.x + v[0] / l * 16), Y(a.y + v[1] / l * 16)); c.stroke(); } c.setLineDash([]); }
-      else if (drag ? drag.live : keys) SIM.trace(a.c.t === 'j' ? { ...S, wind: 0 } : S, o.x, o.y, v[0], v[1], sp.v, a.c.t === 'B' ? 62 : 34, a.c.t).forEach(([x, y], i) => { if (i % 2) return; const r = Math.max(2.5, V.u * .17 * (1.25 - i / 40)); c.fillStyle = ART.INK; c.beginPath(); c.arc(X(x), Y(y), r + 2, 0, 7); c.fill(); c.fillStyle = ok ? '#fff' : '#a59ab0'; c.beginPath(); c.arc(X(x), Y(y), r, 0, 7); c.fill(); });
+      else if (a.c.t === 'l' && (drag ? drag.live : keys)) { const l = Math.hypot(v[0], v[1]); c.setLineDash([10, 8]); c.lineDashOffset = -time * 40; for (const [w, col] of [[8, ART.INK], [4, ok ? '#d6ff5a' : '#a59ab0']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(X(a.x), Y(a.y)); let e = 0; while (e < 12 && inside(M, a.x + v[0] / l * e, a.y + v[1] / l * e)) e += .2; e += reach(M); c.lineTo(X(a.x + v[0] / l * e), Y(a.y + v[1] / l * e)); c.stroke(); } c.setLineDash([]); }
+      else if (drag ? drag.live : keys) along(M, SIM.trace(a.c.t === 'j' ? { ...S, wind: 0 } : S, o.x, o.y, v[0], v[1], sp.v, 40, a.c.t), o.x, o.y, reach(M), .72, (x, y, k) => { const r = Math.max(2.2, V.u * .2 * (1.1 - k * .6)); c.fillStyle = ART.INK; c.beginPath(); c.arc(X(x), Y(y), r + 2, 0, 7); c.fill(); c.fillStyle = ok ? '#fff' : '#a59ab0'; c.beginPath(); c.arc(X(x), Y(y), r, 0, 7); c.fill(); });
     }
     if (flash > .02 && !calm.matches) { c.globalAlpha = Math.min(.55, flash); c.fillStyle = '#fff'; c.fillRect(-30, -30, W + 60, H + 60); c.globalAlpha = 1; } flash *= Math.exp(-dt * 6);
     texts = texts.filter(t => (t.t -= dt * .75) > 0); for (const t of texts) label(t.s, X(t.x), Y(t.y + 1.8 * (1 - t.t)), Math.max(16, V.u * .8) * t.z * Math.min(1, (1 - t.t) * 9 + .3), t.col); c.restore();
@@ -288,17 +297,17 @@ const GAME = (() => {
   function frame(now) {
     requestAnimationFrame(frame); const M = NET.match, dt = Math.min(.05, (now - last) / 1000); last = now; if (!M || game.hidden) return; NET.advance(); time += dt;
     if (size !== VIEW.w + 'x' + VIEW.h || cv.width === 300) { const d = Math.min(2, devicePixelRatio || 1); size = VIEW.w + 'x' + VIEW.h; W = VIEW.w; H = VIEW.h; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); }
-    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; theme = M.S.rs0 % 3; info = null; spots = {}; missed = false; lastP = -1; base0 = SIM.create(NET.t.su, M.S.rs0).ground; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
+    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; theme = M.S.rs0 % 3; info = null; unhow(); selAt = 0; spots = {}; missed = false; lastP = -1; base0 = SIM.create(NET.t.su, M.S.rs0).ground; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
     for (const k in pops) pops[k] = Math.max(0, pops[k] - dt * 2); for (const k in joy) joy[k] -= dt; for (const k in spots) if ((spots[k].t -= dt * 2.6) <= 0) delete spots[k];
     effects(M); camera(M, dt, snap); draw(M, dt); const S = M.S, T = S.turn, nm = names(M), me = myTurn(M);
     hud.forEach((h, k) => { const f = S.forts[k], v = Math.max(0, f.hp); put(h.s, nm[k] + ' ' + Math.ceil(v)); h.b.style.width = v / f.max * 100 + '%'; h.d.classList.toggle('out', !!f.deadTick); h.d.classList.toggle('now', T.p === k && !S.over); });
     put(wind, 'Vento ' + (S.wind < 0 ? '← ' : S.wind > 0 ? '→ ' : '') + Math.abs(S.wind).toFixed(1).replace('.', ',')); const sec = Math.ceil(T.t / SIM.TPS); put(clock, T.ph === 'play' ? String(sec) : '…'); clock.classList.toggle('hot', T.ph === 'play' && sec <= 8);
-    game.classList.toggle('idle', !(T.p === M.me && T.ph === 'play') || M.me < 0); if (!me && moving) moving = 0;
+    game.classList.toggle('idle', !(T.p === M.me && T.ph === 'play') || M.me < 0); if (moving && !steer(M)) moving = 0;
     const f = mine(M); $('fuel').firstChild.style.width = (f ? Math.max(0, f.fuel) / SIM.FUEL * 100 : 0) + '%'; let cur = null;
     for (const t of tray) { const a = at(M, t.u); t.b.classList.toggle('dead', !a); t.b.classList.toggle('sel', t.u === sel); const used = a && a.c.cd > 0; t.s.hidden = !used; if (used) put(t.s, String(a.c.cd)); if (t.u === sel) cur = t; }
     const ct = canTap(M), sh = ct ? S.shots.find(s => s.o === M.me && !s.tap && !s.m) : null; game.classList.toggle('tapnow', ct); $('rage').hidden = !f; if (f) { $('rage').firstChild.style.height = f.rage + '%'; $('rage').classList.toggle('full', f.rage >= 100); $('rage').classList.toggle('armed', !!T.rage && T.p === M.me); }
     if (ct) { put($('tip'), 'Tocca per ' + SIM.TAP[sh.k]); put($('fire'), 'Ora!'); }
-    else if (cur && f) { const sp = SIM.spec(cur.t), q = cur.t === 'q'; put($('tip'), sp.self ? sp.name + ': ' + sp.info : drag ? (q ? 'Lascia per bombardare, scendi sui pulsanti per annullare' : drag.live ? 'Lascia per lanciare, torna indietro per annullare' : 'Tira indietro…') : T.n <= S.n * 2 ? (q ? 'Tocca il punto da bombardare e lascia' : 'Tira indietro col dito e lascia per lanciare') : sp.name + ': ' + sp.info); put($('fire'), 'Usa!'); game.classList.toggle('self', !!sp.self); if (!at(M, sel)) pickBest(M); }
+    else if (cur && f) { const sp = SIM.spec(cur.t), q = cur.t === 'q'; put($('tip'), sp.self ? sp.name + ': ' + sp.info : drag ? (q ? 'Lascia per bombardare, scendi sui pulsanti per annullare' : drag.live ? 'Lascia per lanciare, torna indietro per annullare' : 'Tira indietro…') : now - selAt < 5000 ? sp.name + ': ' + sp.info : T.n <= S.n ? (q ? 'Tocca il punto da bombardare e lascia' : 'Tira indietro col dito e lascia per lanciare') : T.n <= S.n * 2 ? 'Tieni premuto un personaggio per vedere come funziona' : sp.name + ': ' + sp.info); put($('fire'), 'Usa!'); game.classList.toggle('self', !!sp.self); if (!at(M, sel)) pickBest(M); }
     big.t -= dt; let b = big.t > 0 ? big.s : ''; if (NET.lost && !NET.host) b = 'Chi ospita è scollegato…'; else if (M.quiet) b = 'Recupero la partita…'; else if (S.over) { const w = S.ranks.indexOf(0); b = S.tie ? 'Pareggio!' : w === M.me ? 'Hai vinto!' : 'Vince ' + nm[w] + '!'; } else if (T.ph === 'intro') b = 'Pronti?'; if (drag) b = ''; put($('big'), b);
     if (S.over) { endAt = endAt || now; if (now - endAt > 4200) { endAt = 0; APP.finished(M.key); } }
   }
