@@ -4,11 +4,11 @@ Gioco di artiglieria a turni per due o tre amici. Costruisci un castello di stan
 
 ## Giocare online
 
-1. Chi ospita apre la pagina, preme **Crea un torneo** e poi **Copia link**.
-2. Gli amici aprono il link e premono **Entra nel torneo**.
+1. Chi ospita apre la pagina, preme **Crea un torneo** e detta il **codice** di 5 caratteri.
+2. Gli amici aprono la stessa pagina, scrivono il codice e premono **Entra**.
 3. Chi ospita tiene la pagina aperta e in primo piano per tutto il torneo.
 
-I browser si collegano direttamente con [PeerJS](https://peerjs.com) (licenza MIT, file incluso). Il suo server pubblico serve solo a farli incontrare. Per giocare i browser si scambiano gli indirizzi IP, quindi manda il link solo a chi conosci.
+I browser provano a collegarsi direttamente con [PeerJS](https://peerjs.com) (licenza MIT, file incluso): in quel caso si scambiano gli indirizzi IP, quindi dai il codice solo a chi conosci. Se le reti non lo permettono, i messaggi passano da server MQTT pubblici e gratuiti (EMQX, HiveMQ, Eclipse), cifrati con una chiave ricavata dal codice. Sono servizi di terzi senza garanzie: non scrivere dati personali nel nome.
 
 ## File
 

@@ -1,7 +1,7 @@
 // Motore deterministico a turni: solo + - * / e sqrt, più un generatore intero con seme.
 // Chi riceve gli stessi comandi calcola la stessa identica partita, su qualunque browser.
 // Comando: [tick, giocatore, azione, a, b]  azione 0-6 = usa quel pezzo, 10 = muovi, 11 = mostra mira, 12 = comando in volo, 13 = Furia, 14 = cambia stanza (a = personaggio, b = casella)
-const SIM = (() => {
+const SIM_SRC = () => {
   const TPS = 30, DT = 1 / TPS, COLS = 5, ROWS = 5, Z = 1.4, G = 13, BASE = .9, HALF = 3.5, CELL = .25;
   // Il castello è fatto di stanze (muri) che possono ospitare qualcuno. Setup = 50 caratteri: muro + ospite per casella, dal basso.
   const LEN = COLS * ROWS * 2, CAP = .4; // CAP = quota massima di Gran Botte che si può perdere in un turno
@@ -438,4 +438,7 @@ const SIM = (() => {
     return out;
   }
   return { TPS, DT, COLS, ROWS, Z, LEN, CAP, HOST, parse, hitCell, G, BASE, HALF, BUDGET, MAX_UNITS, START, TURN, FUEL, FLOOD, MAT, UNIT, TAP, GIFT, spec, check, PRESETS, create, step, find, trace, botPlan, packAim, world, local, cellPos, H, CELL };
-})();
+};
+const SIM = SIM_SRC();
+// Impronta delle regole: chi ha una versione diversa della pagina viene avvisato invece di giocare una partita diversa
+SIM.VER = (() => { let h = 7; for (const c of String(SIM_SRC)) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return 'a' + h.toString(36); })();

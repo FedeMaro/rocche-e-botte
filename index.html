@@ -21,6 +21,7 @@ button.go{background:var(--red);color:#fff}button.y{background:var(--sun)}button
 .hero{text-align:center;display:grid;gap:6px;justify-items:center}#lead{font-size:19px;font-weight:900;max-width:32em}
 .panel{background:var(--cream);border:4px solid var(--ink);border-radius:24px;padding:18px;display:grid;gap:14px;align-content:start;box-shadow:0 7px 0 var(--ink)}
 .two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+#code{text-transform:uppercase;letter-spacing:.14em}.code{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 16px}.code strong{font:400 44px/1 'Lilita One',sans-serif;letter-spacing:.1em;color:var(--red);user-select:all;-webkit-user-select:all}.code button{margin-left:auto}
 label{display:grid;gap:4px}label input,label select{width:100%}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;border-bottom:3px solid #2a143022}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .dot{display:inline-block;width:16px;height:16px;border-radius:50%;border:3px solid var(--ink);margin-right:8px;vertical-align:-2px}
@@ -62,8 +63,8 @@ ol,ul{margin:0;padding-left:22px}.sch{list-style:none;padding:0;display:grid;gap
  <div class="two">
   <section class="panel"><h2>Torneo online</h2>
    <label>Il tuo nome<input id="nick" maxlength="14" autocomplete="off" placeholder="Es. Volpe"></label>
-   <p id="net">Collegamento alla stanza…</p><div id="rooms" class="row"></div>
-   <button id="host" class="go" disabled>Crea un torneo</button><button id="own" hidden>Crea invece un torneo tuo</button><button id="resume" hidden>Riprendi il torneo interrotto</button></section>
+   <div id="rooms" class="row"></div>
+   <button id="host" class="go" disabled>Crea un torneo</button><div id="byCode" class="row" hidden><label style="flex:1 1 150px">Hai un codice?<input id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Es. K7PQ4"></label><button id="join" class="y" style="align-self:end">Entra</button></div><button id="upd" class="go" hidden>Aggiorna la pagina</button><p id="net">Collegamento alla stanza…</p><button id="resume" hidden>Riprendi il torneo interrotto</button></section>
   <section class="panel"><h2>Il tuo castello</h2><p id="mysetup"></p><button id="toEd" class="y">Apri l’officina</button>
    <h3>Allenamento</h3><div class="row"><button id="t1">Duello con un bot</button><button id="t2">Mischia con 2 bot</button></div></section>
  </div>

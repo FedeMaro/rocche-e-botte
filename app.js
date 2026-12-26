@@ -29,9 +29,13 @@ const APP = (() => {
   function home() {
     const c = SIM.check(slots[slot]);
     $('mysetup').textContent = `Castello ${slot + 1} attivo: ${c.cost} monete su ${SIM.BUDGET}, ${c.units} personaggi in squadra.` + (c.ok ? '' : ' Non è valido, quindi giocheresti con la Rocca classica.');
-    $('net').textContent = NET.dead ? 'Questo browser non permette il gioco online. L’allenamento funziona comunque.' : P2P && P2P.client ? (NET.on ? (NET.rooms().length ? 'Trovato! Entra nel torneo.' : 'Collegato al tuo amico: attendo che crei il torneo.') : 'Cerco il tuo amico… deve avere la pagina aperta.') : P2P && NET.on ? 'Collegato. Crea un torneo e manda il link ai tuoi amici.' : NET.on ? 'Collegato. Crea un torneo, oppure entra in quello di un amico quando compare qui.' : 'Collegamento alla stanza…';
-    const guest = !!P2P && P2P.client; $('host').disabled = !NET.on; $('host').hidden = guest; $('own').hidden = !guest; $('resume').hidden = guest || !NET.on || !NET.saved();
-    const r = $('rooms'), list = NET.on ? NET.rooms() : [], sig = JSON.stringify(list.map(t => [t.id, t.pl[0].n, t.ph]));
+    const guest = !!P2P && P2P.client, late = guest && P2P.waited > 7000;
+    $('net').textContent = NET.dead ? 'Questo browser non permette il gioco online. L’allenamento funziona comunque.' : NET.stale ? 'Tu e il tuo amico avete due versioni diverse del gioco. Aggiornate la pagina tutti e due.' :
+      guest ? (P2P.found ? 'Trovato! Entri appena il tuo amico crea il torneo.' : !P2P.wired && late ? 'Non riesco a collegarmi: controlla la connessione a Internet.' : late ? 'Non trovo il torneo ' + P2P.code + '. Controlla il codice e che il tuo amico abbia la pagina aperta davanti. Continuo a cercare…' : 'Cerco il torneo ' + P2P.code + '…') :
+      P2P ? 'Crea un torneo e detta il codice agli amici, oppure scrivi il codice di un amico.' : NET.on ? 'Collegato. Crea un torneo, oppure entra in quello di un amico quando compare qui.' : 'Collegamento alla stanza…';
+    $('host').disabled = !P2P && !NET.on; $('byCode').hidden = !P2P; $('upd').hidden = !P2P || !NET.stale; $('resume').hidden = (!P2P && !NET.on) || guest || !NET.saved();
+    if (guest && !NET.join_ && NET.rooms().length) { NET.join(NET.rooms()[0].id); return route(); } // col codice si entra da soli
+    const r = $('rooms'), list = NET.on && !P2P ? NET.rooms() : [], sig = JSON.stringify(list.map(t => [t.id, t.pl[0].n, t.ph]));
     if (r.dataset.s !== sig) { r.dataset.s = sig; r.textContent = ''; for (const t of list) { const b = mk('button', 'Entra nel torneo di ' + t.pl[0].n, 'go'); b.onclick = () => { NET.join(t.id); route(); }; r.append(b); } }
   }
   const FMT = { x: 'Duelli e mischia finale', d: 'Solo duelli', m: 'Solo mischia' };
@@ -40,12 +44,12 @@ const APP = (() => {
     const t = NET.t;
     if (!t) { $('lt').textContent = 'Entro nel torneo…'; $('ls').textContent = NET.lost ? 'Chi ospita non risponde. Puoi attendere o uscire.' : ''; for (const i of ['ready', 'force']) $(i).hidden = true; return; }
     const me = NET.myIdx(), m = t.sch[t.i], on = t.pl.map(p => p.b || NET.online(p.id)), rd = t.ph === 'prep' ? t.pl.map((_, i) => !!NET.readyOf(i)) : [];
-    const s = JSON.stringify([t, on, rd, NET.lost, NET.ready, slot, slots[slot]]); if (s === sig) return; sig = s;
+    const s = JSON.stringify([t, on, rd, NET.lost, NET.ready, slot, slots[slot], NET.stale, P2P && P2P.code]); if (s === sig) return; sig = s;
     const H = NET.host, plays = t.ph === 'prep' && m.includes(me), nm = i => t.pl[i].n;
     $('lt').textContent = t.ph === 'end' ? 'Fine torneo' : 'Torneo di ' + nm(0);
     const best = Math.max(...t.sc), win = t.pl.filter((_, i) => t.sc[i] === best).map(p => p.n);
-    $('ls').textContent = NET.lost && !H ? 'Chi ospita si è scollegato: attendo che torni.' :
-      t.ph === 'lobby' ? (me < 0 ? 'Il torneo è al completo: puoi guardare.' : H ? (t.pl.length < 2 ? P2P ? 'Manda il link d’invito ai tuoi amici e tieni aperta questa pagina.' : 'Fai aprire questa pagina ai tuoi amici: vedranno il pulsante per entrare.' : 'Quando ci siete tutti, dai il via.') : 'Sei dentro. Si parte quando ' + nm(0) + ' dà il via.') :
+    $('ls').textContent = NET.stale ? 'Un amico ha una versione diversa del gioco: aggiornate la pagina tutti e due, poi rientrate col codice.' : NET.lost && !H ? 'Chi ospita si è scollegato: attendo che torni.' :
+      t.ph === 'lobby' ? (me < 0 ? 'Il torneo è al completo: puoi guardare.' : H ? (t.pl.length < 2 ? P2P ? 'Detta il codice ai tuoi amici: lo scrivono nella prima schermata e premono Entra. Tieni aperta questa pagina.' : 'Fai aprire questa pagina ai tuoi amici: vedranno il pulsante per entrare.' : 'Quando ci siete tutti, dai il via.') : 'Sei dentro. Si parte quando ' + nm(0) + ' dà il via.') :
       t.ph === 'prep' ? `Incontro ${t.i + 1} di ${t.sch.length}: ${m.map(nm).join(' contro ')}. ` + (plays ? (rd[me] ? 'Sei pronto, attendo gli altri.' : 'Ritocca il castello e premi Pronto.') : 'Tu guardi in diretta.') :
       t.ph === 'end' ? (win.length > 1 ? 'Parità in testa: ' + win.join(' e ') + '.' : 'Vince ' + win[0] + '!') :
       t.ph === 'res' ? 'Incontro finito.' : 'Partita in corso.';
@@ -61,8 +65,8 @@ const APP = (() => {
       if (t.pl.length === 3) sel('Formula', FMT, t.fmt, v => NET.set('fmt', v));
       sel('Durata', { 1: 'Breve', 2: 'Media (doppia)', 3: 'Lunga (tripla)' }, t.legs, v => NET.set('legs', +v));
       if (P2P) {
-        const l = mk('label', 'Link d’invito'), e = mk('input'), b = mk('button', 'Copia link', 'go'); e.id = 'link'; e.readOnly = true; e.value = P2P.link(); e.onfocus = () => e.select(); l.append(e); l.style.flex = '1 1 100%';
-        b.onclick = () => { const p = navigator.clipboard ? navigator.clipboard.writeText(e.value) : Promise.reject(); p.then(() => toast('Link copiato'), () => { e.focus(); toast('Copia il link selezionato'); }); }; hs.append(l, b);
+        const l = mk('div', undefined, 'code'), q = mk('strong', P2P.code), b = mk('button', 'Copia codice', 'go'); q.id = 'bigcode'; l.append(mk('span', 'Codice del torneo'), q); l.style.flex = '1 1 100%';
+        b.onclick = () => { const p = navigator.clipboard ? navigator.clipboard.writeText(P2P.code) : Promise.reject(); p.then(() => toast('Codice copiato'), () => toast('Detta il codice: ' + P2P.code)); }; l.append(b); hs.append(l);
       }
       if (t.pl.length < 3) { const b = mk('button', 'Aggiungi un bot'); b.onclick = NET.addBot; hs.append(b); }
     } else hs.append(mk('p', 'Duello: 3 punti a chi vince. Mischia: 3 al primo, 1 al secondo. Pareggio: 1 a testa.'));
@@ -76,12 +80,16 @@ const APP = (() => {
     if (t.ph === 'res' && H) set(R, t.i + 1 < t.sch.length ? 'Prossimo incontro' : 'Vedi il podio', () => NET.next());
     if (t.ph === 'end' && H) set(R, 'Rivincita', () => NET.again());
   }
-  function quit() { NET.leave(); seenKey = ''; editing = trying; show(trying ? 'ed' : 'home'); trying = false; home(); }
+  function quit() { NET.leave(); if (P2P && P2P.client) P2P.own(); seenKey = ''; editing = trying; show(trying ? 'ed' : 'home'); trying = false; home(); }
   // Uscire durante un incontro è definitivo: il primo tocco chiede conferma
   let askT = 0; const askQuit = () => { if (performance.now() - askT < 2600) quit(); else { askT = performance.now(); toast('Tocca di nuovo Esci per abbandonare'); } };
   NET.changed = route;
   $('nick').value = store.get('nick', ''); $('nick').onchange = e => NET.name(e.target.value.trim());
-  $('host').onclick = () => { NET.create(); route(); }; $('own').onclick = () => { location.hash = ''; }; $('resume').onclick = () => { NET.resume(); route(); };
+  $('host').onclick = () => { NET.create(); route(); }; $('upd').onclick = () => P2P.refresh();
+  $('join').onclick = () => { const v = $('code').value; if (!P2P.ok(v)) return toast('Il codice ha 5 caratteri, per esempio K7PQ4'); P2P.join(v); $('code').blur(); home(); }; $('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
+  if (P2P && P2P.client) $('code').value = P2P.code; if (P2P) setInterval(() => { if (scr === 'home' && P2P.client) home(); }, 1000);
+  // schermo acceso durante il torneo: se si spegne, chi ospita sparisce
+  let lock = null; setInterval(() => { if (NET.t && !NET.local && !document.hidden && navigator.wakeLock && (!lock || lock.released)) navigator.wakeLock.request('screen').then(l => { lock = l; }, () => {}); else if (!NET.t && lock && !lock.released) lock.release(); }, 3000); $('resume').onclick = () => { NET.resume(); route(); };
   $('t1').onclick = () => { NET.train(1); route(); }; $('t2').onclick = () => { NET.train(2); route(); };
   $('try').onclick = () => { if (NET.t && !NET.local) return toast('Prima finisci il torneo'); if (!SIM.check(slots[slot]).ok) return toast(SIM.check(slots[slot]).err); NET.train(1); trying = true; editing = false; route(); };
   $('toEd').onclick = $('lobEd').onclick = () => { editing = true; show('ed'); };

@@ -10,7 +10,8 @@ const NET = (() => {
   const keep = id => { try { sessionStorage.setItem('rb-join', id); } catch {} };
   const nick = () => store.get('nick', '') || 'Botte ' + N.me.slice(0, 3);
   const send = p => { if (room) room.presence(p).catch(() => {}); };
-  const others = () => room ? room.peers().filter(p => !p.sameTab && p.kind === 'viewer') : [];
+  const others = () => room ? room.peers().filter(p => !p.sameTab && p.kind === 'viewer' && p.presence.v === SIM.VER) : [];
+  Object.defineProperty(N, 'stale', { get: () => !!room && room.peers().some(p => !p.sameTab && p.kind === 'viewer' && p.presence.id && p.presence.v !== SIM.VER) }); // qualcuno ha una pagina vecchia
 
   // ---- torneo (solo chi ospita lo modifica)
   function schedule(t) {
@@ -28,10 +29,10 @@ const NET = (() => {
     N.t = { id: Math.random().toString(36).slice(2, 8), ph: 'lobby', fmt: 'x', legs: 1, pl: [{ id: N.me, n: nick() }], sch: [], i: 0, sc: [0], w: [0], mk: '', su: [], last: null };
     if (!local) pub();
   }
-  N.create = () => newTour(false);
+  N.create = () => { if (P2P && P2P.client) P2P.own(); newTour(false); };
   N.saved = () => { const s = store.get('tour', null); return s && s.t && s.t.pl && s.t.ph !== 'end' && Date.now() - s.at < 6 * 36e5 ? s.t : null; };
   N.resume = () => {
-    const t = N.saved(); if (!t) return; N.leave();
+    const t = N.saved(); if (!t) return; N.leave(); if (P2P && P2P.client) P2P.own();
     N.host = true; N.local = false; N.t = t; t.pl[0].id = N.me; if (t.ph === 'play') prep(); pub();
   };
   N.train = n => { newTour(true); N.t.fmt = n > 1 ? 'm' : 'd'; for (let i = 0; i < n; i++) N.addBot(); N.t.legs = 1; N.start(); N.t.sch = [N.t.pl.map((_, i) => i)]; N.setReady(); };
@@ -167,8 +168,8 @@ const NET = (() => {
       const r = P2P ? P2P.room() : await claude.use('room'); if (!r) return fail();
       room = r; r.onConnection(c => { N.on = c; N.changed(); }, fail);
       r.onPeers(() => { clientTick(); hostTick(); N.changed(); }, fail);
-      send({ id: N.me, n: nick() });
-      let j = ''; try { j = sessionStorage.getItem('rb-join') || ''; } catch {} if (j) N.join(j); // ricarica pagina: rientra da solo
+      send({ id: N.me, n: nick(), v: SIM.VER });
+      let j = ''; try { j = sessionStorage.getItem('rb-join') || ''; } catch {} if (j && !(P2P && !P2P.client)) N.join(j); // ricarica pagina: rientra da solo
     } catch { fail(); }
   })();
   return N;

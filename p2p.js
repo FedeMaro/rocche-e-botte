@@ -1,58 +1,95 @@
-// Stanza per GitHub Pages: collegamento diretto tra browser con PeerJS, a stella attorno a chi ospita.
+// Stanza per GitHub Pages, a stella attorno a chi ospita, raggiungibile con un codice di 5 caratteri.
+// Due strade insieme: diretta tra i browser (PeerJS) e di riserva tramite server ponte MQTT pubblici, con messaggi cifrati dal codice.
+// La riserva serve quando le reti (spesso quelle mobili) impediscono il collegamento diretto.
 // Offre le stesse quattro chiamate usate da net.js: presence, peers, onPeers, onConnection.
 const P2P = window.claude ? null : (() => {
-  const CODE = /^[a-z0-9]{8}$/, PRE = 'rocche-botte4-', LOST = 6000;
-  const inHash = location.hash.slice(1), client = CODE.test(inHash);
-  const fresh = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
-  let code = client ? inHash : store.get('code', ''); if (!CODE.test(code)) store.set('code', code = fresh());
-  const mine = {}, links = new Map(), hp = [], hc = []; // links: chi è collegato a me
-  let relayed = [], up = false, peer = null, taken = 0, was = null, sent = 0;
-  const obj = o => o && typeof o === 'object' && !Array.isArray(o);
+  const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', CODE = /^[A-HJKMNP-Z2-9]{5}$/, PRE = 'rocche-botte-', LOST = 6000;
+  const RELAYS = window.ROCCHE_RELAY || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
+  const some = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ABC[b % ABC.length]).join(''), tidy = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const uid = some(10), inHash = tidy(location.hash);
+  let own = store.get('code', ''); if (!CODE.test(own)) store.set('code', own = some(5));
+  let client = CODE.test(inHash) && inHash !== own, code = client ? inHash : own; // il proprio codice significa: ospito io
+  const mine = {}, hp = [], hc = [], rem = new Map(); // rem: chi è raggiungibile, per qualunque strada
+  let conns = [], relays = [], relayed = [], up = false, peer = null, was = null, seq = 0, beat = 0, relBeat = 0, relAt = 0, relLast = '', since = performance.now(), key = null, topic = '', gen = 0;
+  const obj = o => o && typeof o === 'object' && !Array.isArray(o), now = () => performance.now();
   const wrap = (id, p) => ({ peer: id, sameTab: false, isMe: false, kind: 'viewer', presence: p });
-  const peers = () => [{ ...wrap('me', mine), sameTab: true, isMe: true }, ...[...links].filter(([, l]) => l.p).map(([id, l]) => wrap(id, l.p)), ...relayed.map(([id, p]) => wrap(id, p))];
+  const peers = () => [{ ...wrap('me', mine), sameTab: true, isMe: true }, ...[...rem].map(([id, r]) => wrap(id, r.p)), ...relayed.map(([id, p]) => wrap(id, p))];
   const tell = () => { const s = peers(); hp.forEach(f => f({ peers: s })); };
-  const state = () => { const on = client ? [...links.values()].some(l => l.p) : up; if (on !== was) { was = on; hc.forEach(f => f(on)); } };
-  const drop = id => { const l = links.get(id); if (!l) return; links.delete(id); if (client) relayed = []; try { l.c.close(); } catch {} state(); tell(); };
+  const state = () => { const on = client ? rem.size > 0 : up || relays.some(r => r.open); if (on !== was) { was = on; hc.forEach(f => f(on)); } };
+  function receive(d, conn, via) {
+    if (!obj(d) || typeof d.u !== 'string' || d.u.length > 24 || d.u === uid || !obj(d.p)) return;
+    let r = rem.get(d.u); if (!r) { for (const [k, x] of rem) if (x.p.id === d.p.id) rem.delete(k); if (rem.size > 5) return; rem.set(d.u, r = { n: 0, p: {}, via: -1, rtc: null, rtcAt: 0 }); }
+    r.at = now(); if (conn) { r.rtc = conn; r.rtcAt = r.at; } else r.via = via;
+    if (!(d.n > r.n)) return; r.n = d.n; r.p = d.p; // la stessa notizia può arrivare da due strade
+    if (client) relayed = (Array.isArray(d.o) ? d.o : []).slice(0, 6).filter(o => Array.isArray(o) && typeof o[0] === 'string' && o[0] !== uid && obj(o[1]));
+    state(); tell();
+  }
+
+  // ---- strada diretta
   function link(c) {
-    if (links.size > 5) return c.close();
-    links.set(c.connectionId, { c, p: null, at: performance.now(), last: '' });
-    c.on('data', d => {
-      const l = links.get(c.connectionId); if (!l || !obj(d) || !obj(d.p)) return;
-      l.p = d.p; l.at = performance.now();
-      if (client) relayed = (Array.isArray(d.o) ? d.o : []).slice(0, 6).filter(o => Array.isArray(o) && typeof o[0] === 'string' && obj(o[1]));
-      state(); tell();
-    });
-    c.on('close', () => drop(c.connectionId)); c.on('error', () => drop(c.connectionId));
+    if (conns.length > 5) return c.close(); const l = { c, at: now(), last: '' }, off = () => { conns = conns.filter(x => x !== l); for (const r of rem.values()) if (r.rtc === l) r.rtc = null; try { c.close(); } catch {} };
+    l.off = off; conns.push(l); c.on('data', d => { l.at = now(); receive(d, l); }); c.on('close', off); c.on('error', off);
   }
-  const dial = () => { if (client && peer && peer.open && !links.size) link(peer.connect(PRE + code, { reliable: true, serialization: 'json' })); };
-  function boot() {
-    peer = client ? new Peer(window.ROCCHE_PEER || {}) : new Peer(PRE + code, window.ROCCHE_PEER || {});
-    const me = peer;
-    peer.on('open', () => { up = true; taken = 0; state(); dial(); });
-    peer.on('connection', c => { if (!client) link(c); else c.close(); });
-    peer.on('disconnected', () => { up = false; state(); });
-    peer.on('error', e => {
-      if (e.type === 'peer-unavailable') { for (const [id, l] of links) if (!l.p) drop(id); return; }
-      // dopo una ricarica il codice resta occupato qualche secondo; se insiste, un'altra scheda lo usa
-      if (e.type === 'unavailable-id' && ++taken > 6) { taken = 0; code = fresh(); }
-      up = false; state(); if (me.destroyed || e.type === 'unavailable-id') { me.destroy(); if (peer === me) { peer = null; setTimeout(boot, 2500); } }
+  const dial = () => { if (client && peer && peer.open && !conns.length) link(peer.connect(PRE + code, { reliable: true, serialization: 'json' })); };
+  function direct() {
+    const g = gen, me = peer = client ? new Peer(window.ROCCHE_PEER || {}) : new Peer(PRE + code, window.ROCCHE_PEER || {});
+    me.on('open', () => { up = true; state(); dial(); }); me.on('connection', c => { if (!client) link(c); else c.close(); }); me.on('disconnected', () => { up = false; state(); });
+    me.on('error', e => {
+      if (g !== gen) return; if (e.type === 'peer-unavailable') { conns.filter(l => !l.c.open).forEach(l => l.off()); return; }
+      // dopo una ricarica il codice resta occupato qualche secondo: intanto si passa dal ponte
+      up = false; state(); if (me.destroyed || e.type === 'unavailable-id') { me.destroy(); if (peer === me) { peer = null; setTimeout(() => { if (g === gen) direct(); }, 2500); } }
     });
   }
-  setInterval(() => { // invia solo ciò che cambia, più un battito al secondo
-    const now = performance.now(), beat = now - sent > 1000; if (beat) sent = now;
-    for (const [id, l] of links) {
-      if (now - l.at > (l.p ? LOST : 15000)) { drop(id); continue; }
-      if (!l.c.open) continue;
-      const o = client ? undefined : [...links].filter(([k, x]) => k !== id && x.p).map(([k, x]) => [k, { id: x.p.id, n: x.p.n, jn: x.p.jn, rd: x.p.rd }]);
-      const m = { p: mine, o }, s = JSON.stringify(m); if (s === l.last && !beat) continue;
-      l.last = s; try { l.c.send(m); } catch {}
+
+  // ---- strada di riserva: un client MQTT 3.1.1 ridotto all'osso (solo QoS 0)
+  function relay(url, i) {
+    const g = gen, R = { open: false, send() {}, close() {} }, te = new TextEncoder(), str = s => { const b = te.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+    const inbox = topic + (client ? 'h' : 'g'), outbox = topic + (client ? 'g' : 'h'); let ws, ping, buf = new Uint8Array(0);
+    const packet = (h, body) => { const l = []; let n = body.length; do { l.push(n % 128 | (n > 127 ? 128 : 0)); n >>= 7; } while (n); const a = new Uint8Array(1 + l.length + body.length); a[0] = h; a.set(l, 1); a.set(body, 1 + l.length); return a; };
+    const put = (h, body) => { if (ws.readyState === 1) ws.send(packet(h, body)); };
+    function got(h, b) {
+      if (h >> 4 === 2) { if (b[1] === 0) put(0x82, [0, 1, ...str(inbox), 0]); else ws.close(); }
+      if (h >> 4 === 9) { R.open = true; relBeat = 0; state(); }
+      if (h >> 4 === 3) { const n = b[0] << 8 | b[1], m = b.slice(2 + n); if (m.length > 12 && m.length < 9000) crypto.subtle.decrypt({ name: 'AES-GCM', iv: m.slice(0, 12) }, key, m.slice(12)).then(t => { if (g === gen) receive(JSON.parse(new TextDecoder().decode(t)), null, i); }).catch(() => {}); }
     }
+    function start() {
+      if (g !== gen) return; try { ws = new WebSocket(url, 'mqtt'); } catch { return; } ws.binaryType = 'arraybuffer'; buf = new Uint8Array(0);
+      ws.onopen = () => { put(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('rb' + uid + i)]); clearInterval(ping); ping = setInterval(() => put(0xC0, []), 25000); };
+      ws.onmessage = e => {
+        const a = new Uint8Array(e.data), all = new Uint8Array(buf.length + a.length); all.set(buf); all.set(a, buf.length); buf = all;
+        while (buf.length > 1) { let n = 0, k = 1, z = 1, d; do { if (k >= buf.length) return; d = buf[k++]; n += (d & 127) * z; z *= 128; } while (d & 128 && k < 5); if (buf.length < k + n) return; const h = buf[0], b = buf.slice(k, k + n); buf = buf.slice(k + n); got(h, b); }
+      };
+      ws.onclose = () => { clearInterval(ping); R.open = false; state(); if (g === gen) setTimeout(start, 3000); };
+    }
+    R.send = s => { if (!R.open) return; const iv = crypto.getRandomValues(new Uint8Array(12)); crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(s)).then(c => { const m = new Uint8Array(12 + c.byteLength); m.set(iv); m.set(new Uint8Array(c), 12); const t = str(outbox), b = new Uint8Array(t.length + m.length); b.set(t); b.set(m, t.length); put(0x30, b); }).catch(() => {}); };
+    R.close = () => { clearInterval(ping); try { ws.close(); } catch {} }; start(); return R;
+  }
+  async function bridge() {
+    const g = gen; if (!crypto.subtle || !RELAYS.length) return; const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+    const k = await crypto.subtle.importKey('raw', await sha('rocche e botte ' + code), 'AES-GCM', false, ['encrypt', 'decrypt']), t = [...await sha('stanza ' + code)].slice(0, 10).map(b => b.toString(16).padStart(2, '0')).join('');
+    if (g !== gen) return; key = k; topic = 'rocche-botte/' + t + '/'; relays = RELAYS.map(relay);
+  }
+
+  function boot() { gen++; since = now(); up = false; relBeat = 0; relLast = ''; direct(); bridge().catch(() => {}); }
+  function move(asClient, to) { // cambia stanza senza ricaricare la pagina
+    if (asClient === client && to === code && peer) { since = now(); return; } const p = peer; gen++; peer = null; conns.slice().forEach(l => l.off()); relays.forEach(r => r.close()); relays = []; rem.clear(); relayed = []; if (p) p.destroy();
+    client = asClient; code = to; try { history.replaceState(null, '', location.pathname + location.search + (client ? '#' + code : '')); } catch {} boot(); state(); tell();
+  }
+  setInterval(() => { // si invia solo ciò che cambia, più un battito regolare
+    const t = now(), o = client ? undefined : [...rem].map(([k, r]) => [k, { id: r.p.id, n: r.p.n, jn: r.p.jn, rd: r.p.rd, v: r.p.v }]), body = JSON.stringify({ p: mine, o }), msg = () => ({ u: uid, n: ++seq, p: mine, o }), tick = t - beat > 1000; if (tick) beat = t;
+    for (const [k, r] of rem) if (t - r.at > LOST) { rem.delete(k); if (client) relayed = []; state(); tell(); }
+    for (const l of conns.slice()) { if (t - l.at > (l.c.open ? LOST : 12000)) { l.off(); continue; } if (!l.c.open || (body === l.last && !tick)) continue; l.last = body; try { l.c.send(msg()); } catch {} }
+    const need = [...rem.values()].filter(r => !(r.rtc && r.rtc.c.open && t - r.rtcAt < 2500)), all = t - relBeat > (need.length || !rem.size ? 1000 : 4000);
+    if (relays.length && (all || (need.length && body !== relLast && t - relAt > 110))) { relAt = t; relLast = body; if (all) relBeat = t; const s = JSON.stringify(msg()); relays.forEach((r, i) => { if (all || need.some(x => x.via === i)) r.send(s); }); }
   }, 50);
-  setInterval(() => { if (peer && peer.disconnected && !peer.destroyed) peer.reconnect(); dial(); }, 2500);
-  addEventListener('hashchange', () => location.reload());
-  addEventListener('pagehide', () => { if (peer) peer.destroy(); });
+  const wake = () => { if (peer && peer.disconnected && !peer.destroyed) peer.reconnect(); dial(); };
+  setInterval(wake, 2500); addEventListener('visibilitychange', () => { if (!document.hidden) { relBeat = 0; wake(); } }); addEventListener('online', wake);
+  addEventListener('hashchange', () => location.reload()); addEventListener('pagehide', () => { if (peer) peer.destroy(); });
   return {
-    client, link: () => location.href.split('#')[0] + '#' + code,
+    get client() { return client; }, get code() { return code; }, get found() { return rem.size > 0; }, get wired() { return up || relays.some(r => r.open); }, get waited() { return now() - since; },
+    get route() { return [...rem.values()].map(r => r.rtc && now() - r.rtcAt < 2500 ? 'diretta' : 'ponte').join(); },
+    ok: s => CODE.test(tidy(s)), tidy, join: s => move(tidy(s) !== own, tidy(s)), own() { move(false, own); },
+    refresh: () => Promise.allSettled([location.pathname, ...[...document.scripts].map(s => s.src)].map(u => fetch(u, { cache: 'reload' }))).then(() => location.reload()),
     room() {
       if (typeof Peer === 'undefined' || typeof RTCPeerConnection === 'undefined') return null; boot();
       return { peers, presence: async q => { for (const k in q) if (q[k] === null) delete mine[k]; else mine[k] = q[k]; }, onPeers: f => { hp.push(f); }, onConnection: f => { hc.push(f); } };
