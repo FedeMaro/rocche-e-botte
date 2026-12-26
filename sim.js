@@ -1,49 +1,53 @@
 // Motore deterministico a turni: solo + - * / e sqrt, più un generatore intero con seme.
 // Chi riceve gli stessi comandi calcola la stessa identica partita, su qualunque browser.
-// Comando: [tick, giocatore, azione, a, b]  azione 0-6 = usa quel pezzo, 10 = muovi, 11 = mostra mira, 12 = comando in volo, 13 = Furia
+// Comando: [tick, giocatore, azione, a, b]  azione 0-6 = usa quel pezzo, 10 = muovi, 11 = mostra mira, 12 = comando in volo, 13 = Furia, 14 = cambia stanza (a = personaggio, b = casella)
 const SIM = (() => {
-  const TPS = 30, DT = 1 / TPS, COLS = 7, ROWS = 7, G = 13, BASE = .9, HALF = 3.5, CELL = .25;
-  const BUDGET = 100, MAX_UNITS = 6, OVERHANG = 2, START = 75, TURN = 30 * TPS, FUEL = 6, FLOOD = 8;
+  const TPS = 30, DT = 1 / TPS, COLS = 5, ROWS = 5, Z = 1.4, G = 13, BASE = .9, HALF = 3.5, CELL = .25;
+  // Il castello è fatto di stanze (muri) che possono ospitare qualcuno. Setup = 50 caratteri: muro + ospite per casella, dal basso.
+  const LEN = COLS * ROWS * 2, CAP = .4; // CAP = quota massima di Gran Botte che si può perdere in un turno
+  const BUDGET = 120, MAX_UNITS = 6, OVERHANG = 2, START = 75, TURN = 30 * TPS, FUEL = 6, FLOOD = 8;
 
   const MAT = {
-    w: { name: 'Legno', hp: 50, cost: 1, burn: 2, info: 'Costa poco, ma brucia in fretta.' },
-    s: { name: 'Pietra', hp: 110, cost: 2, burn: .5, info: 'Solida e conveniente.' },
-    i: { name: 'Ferro', hp: 190, cost: 4, burn: .2, info: 'Durissimo. Mettilo dove conta.' },
-    c: { name: 'Sughero', hp: 80, cost: 2, burn: 1.5, info: 'Dimezza i danni delle esplosioni vicine.' },
-    e: { name: 'Gelatina', hp: 75, cost: 4, burn: 1, info: 'Rimanda il colpo al mittente!' },
-    d: { name: 'Botte finta', hp: 60, cost: 3, burn: 1, info: 'Gli avversari la credono la Gran Botte.' },
-    K: { name: 'Gran Botte', hp: 240, cost: 0, burn: .6, cd: 1, v: 24, dmg: 50, r: 1.1, push: 2, info: 'Se si rompe hai perso. Sputa tappi, sempre pronta.' }
+    w: { name: 'Stanza di legno', hp: 100, cost: 2, burn: 1.1, info: 'Costa poco, ma brucia in fretta.' },
+    s: { name: 'Stanza di pietra', hp: 180, cost: 3, burn: .4, info: 'Solida e conveniente.' },
+    i: { name: 'Stanza di ferro', hp: 300, cost: 5, burn: .15, info: 'Durissima, ma conduce i fulmini alla stanza sotto.' },
+    c: { name: 'Stanza di sughero', hp: 145, cost: 3, burn: .9, info: 'Dimezza i danni delle esplosioni vicine.' },
+    e: { name: 'Stanza di gelatina', hp: 130, cost: 5, burn: .7, info: 'Rimanda il colpo al mittente!' }
+  };
+  const HOST = {
+    d: { name: 'Botte finta', hp: 60, cost: 3, info: 'Gli avversari la credono la Gran Botte.' },
+    K: { name: 'Gran Botte', hp: 240, cost: 0, cd: 1, v: 24, dmg: 60, r: 1.1, push: 2, info: 'Se si rompe hai perso. Sputa tappi, sempre pronta.' }
   };
   // cd = ogni quanti tuoi turni si può usare; free = non consuma il tiro
   const UNIT = {
-    b: { name: 'Botto', hp: 90, cost: 9, cd: 2, v: 24, dmg: 120, r: 1.8, push: 4, info: 'Cannonata classica: un gran botto e una bella spinta.' },
-    p: { name: 'Tappino', hp: 60, cost: 6, cd: 1, v: 24, dmg: 62, r: 1.1, push: 1.5, info: 'Rimbalza 3 volte. Pronto a ogni turno.' },
-    g: { name: 'Nonna Uva', hp: 80, cost: 12, cd: 3, v: 24, dmg: 52, r: 1.2, push: 1, info: 'Il grappolo si apre in 5 acini esplosivi.' },
-    t: { name: 'Vito Cavatappi', hp: 80, cost: 12, cd: 3, v: 24, dmg: 330, r: 0, push: 1, info: 'Trapana tutto in linea retta finché ha forza.' },
-    f: { name: 'Peperino', hp: 70, cost: 10, cd: 3, v: 23, dmg: 55, r: 2.2, push: 1, info: 'Incendia i blocchi. Terrore del legno.' },
-    m: { name: 'Donna Damigiana', hp: 120, cost: 16, cd: 4, v: 22, dmg: 160, r: 2.7, push: 7, info: 'Lenta a ricaricare, ma fa un cratere.' },
-    a: { name: 'Cornelio', hp: 90, cost: 9, cd: 2, v: 24, dmg: 65, r: 1.3, push: 14, info: 'Incornata! Fa scivolare lontano il castello.' },
-    n: { name: 'Nina Calamita', hp: 80, cost: 9, cd: 2, v: 24, dmg: 85, r: 1.4, push: -13, info: 'Attira il castello verso di te. O dentro l’acqua.' },
-    h: { name: 'Talpa Gina', hp: 80, cost: 11, cd: 3, v: 22, dmg: 120, r: 2, push: 0, info: 'Tocca terra, scava e sbuca sotto il castello.' },
-    x: { name: 'Fulgenzio', hp: 70, cost: 12, cd: 3, v: 24, dmg: 190, r: 0, push: 1, info: 'Dove cade chiama un fulmine che colpisce dall’alto.' },
-    y: { name: 'Ape Marisa', hp: 70, cost: 12, cd: 3, v: 20, dmg: 50, r: .9, push: .5, info: 'Libera 5 api che inseguono il nemico più vicino.' },
+    b: { name: 'Botto', hp: 90, cost: 9, cd: 2, v: 24, dmg: 150, r: 1.8, push: 4, info: 'Cannonata classica: un gran botto e una bella spinta.' },
+    p: { name: 'Tappino', hp: 60, cost: 6, cd: 1, v: 24, dmg: 135, r: 1.3, push: 2, info: 'Rimbalza 3 volte. Pronto a ogni turno.' },
+    g: { name: 'Nonna Uva', hp: 80, cost: 12, cd: 3, v: 24, dmg: 62, r: 1.2, push: 1, info: 'Il grappolo si apre in 5 acini esplosivi.' },
+    t: { name: 'Vito Cavatappi', hp: 80, cost: 12, cd: 3, v: 24, dmg: 145, r: 0, push: 1, info: 'Trapana tutto in linea retta finché ha forza.' },
+    f: { name: 'Peperino', hp: 70, cost: 10, cd: 3, v: 23, dmg: 130, r: 2.2, push: 1, info: 'Incendia i blocchi. Terrore del legno.' },
+    m: { name: 'Donna Damigiana', hp: 120, cost: 16, cd: 4, v: 22, dmg: 175, r: 2.7, push: 7, info: 'Lenta a ricaricare, ma fa un cratere.' },
+    a: { name: 'Cornelio', hp: 90, cost: 9, cd: 2, v: 24, dmg: 122, r: 1.3, push: 14, info: 'Incornata! Fa scivolare lontano il castello.' },
+    n: { name: 'Nina Calamita', hp: 80, cost: 9, cd: 2, v: 24, dmg: 155, r: 1.6, push: -13, info: 'Attira il castello verso di te. O dentro l’acqua.' },
+    h: { name: 'Talpa Gina', hp: 80, cost: 11, cd: 3, v: 22, dmg: 128, r: 2, push: 0, info: 'Tocca terra, scava e sbuca sotto il castello.' },
+    x: { name: 'Fulgenzio', hp: 70, cost: 12, cd: 3, v: 24, dmg: 240, r: 0, push: 1, info: 'Dove cade chiama un fulmine che colpisce dall’alto.' },
+    y: { name: 'Ape Marisa', hp: 70, cost: 12, cd: 3, v: 20, dmg: 78, r: .9, push: .5, info: 'Libera 5 api che inseguono il nemico più vicino.' },
     z: { name: 'Gelsomino', hp: 80, cost: 10, cd: 3, v: 23, dmg: 80, r: 2.1, push: 5, info: 'Congela: botti ferme 2 turni e ruote che scivolano.' },
-    l: { name: 'Lucciola Lux', hp: 70, cost: 12, cd: 3, v: 24, dmg: 105, r: 0, push: 2, mode: 'Raggio', info: 'Laser dritto: niente vento, buca 3 pezzi in fila.' },
-    u: { name: 'Zio Pannocchia', hp: 80, cost: 11, cd: 2, v: 24, dmg: 40, r: .8, push: .7, mode: 'Raffica', info: 'Mitraglia 7 chicchi uno dopo l’altro.' },
-    q: { name: 'Oca Tempesta', hp: 80, cost: 14, cd: 4, v: 24, dmg: 47, r: 1.3, push: .5, mode: 'Bombardamento', info: 'Scegli un punto: piovono 5 uova dal cielo.' },
-    v: { name: 'Riccio Rollo', hp: 80, cost: 10, cd: 2, v: 23, dmg: 115, r: 2, push: 7, mode: 'Rotola', info: 'Quando tocca terra rotola e scoppia sotto le ruote.' },
-    A: { name: 'Lumaca Colla', hp: 80, cost: 12, cd: 3, v: 23, dmg: 150, r: 2.4, push: 8, mode: 'Bomba a tempo', info: 'Si appiccica e scoppia dopo un turno. Su chiunque sia vicino!' },
-    B: { name: 'Banana Bea', hp: 70, cost: 10, cd: 2, v: 24, dmg: 145, r: 1.7, push: -4, mode: 'Boomerang', info: 'Supera il castello e torna a colpirlo alle spalle.' },
-    C: { name: 'Conte Zucca', hp: 90, cost: 11, cd: 2, v: 24, dmg: 115, r: 1.6, push: 2, mode: 'Vampiro', info: 'Parte del danno fatto cura la tua Gran Botte.' },
+    l: { name: 'Lucciola Lux', hp: 70, cost: 12, cd: 3, v: 24, dmg: 155, r: 0, push: 2, mode: 'Raggio', info: 'Laser dritto: attraversa 3 stanze e colpisce chi è dentro.' },
+    u: { name: 'Zio Pannocchia', hp: 80, cost: 11, cd: 2, v: 24, dmg: 44, r: .8, push: .7, mode: 'Raffica', info: 'Mitraglia 7 chicchi uno dopo l’altro.' },
+    q: { name: 'Oca Tempesta', hp: 80, cost: 14, cd: 4, v: 24, dmg: 72, r: 1.3, push: .5, mode: 'Bombardamento', info: 'Scegli un punto: piovono 5 uova dal cielo.' },
+    v: { name: 'Riccio Rollo', hp: 80, cost: 10, cd: 2, v: 23, dmg: 124, r: 2, push: 7, mode: 'Rotola', info: 'Quando tocca terra rotola e scoppia sotto le ruote.' },
+    A: { name: 'Lumaca Colla', hp: 80, cost: 12, cd: 3, v: 23, dmg: 148, r: 2.4, push: 8, mode: 'Bomba a tempo', info: 'Si appiccica e scoppia dopo un turno. Su chiunque sia vicino!' },
+    B: { name: 'Banana Bea', hp: 70, cost: 10, cd: 2, v: 24, dmg: 215, r: 1.8, push: -4, mode: 'Boomerang', info: 'Supera il castello e torna a colpirlo alle spalle.' },
+    C: { name: 'Conte Zucca', hp: 90, cost: 11, cd: 2, v: 24, dmg: 145, r: 1.6, push: 2, mode: 'Vampiro', info: 'Parte del danno fatto cura la tua Gran Botte.' },
     E: { name: 'Moka Rina', hp: 70, cost: 9, cd: 3, free: 1, self: 1, info: 'Mossa gratis: il prossimo tiro parte due volte.' },
     o: { name: 'Fungo Ombrello', hp: 80, cost: 9, cd: 3, free: 1, self: 1, info: 'Mossa gratis: una cupola ti protegge fino al tuo turno.' },
-    r: { name: 'Mastro Doga', hp: 90, cost: 9, cd: 2, free: 1, self: 1, info: 'Mossa gratis: ripara di 60 i pezzi vicini.' },
+    r: { name: 'Mastro Doga', hp: 90, cost: 9, cd: 2, free: 1, self: 1, info: 'Mossa gratis: ripara le stanze vicine e chi ci abita.' },
     j: { name: 'Rana Molla', hp: 70, cost: 8, cd: 2, v: 24, free: 1, info: 'Mossa gratis: fa saltare tutto il tuo castello!' }
   };
   // comandi in volo: un tocco mentre il colpo è in aria
   const TAP = { g: 'aprire il grappolo', y: 'liberare le api', t: 'dare il turbo', m: 'schiacciare in picchiata', x: 'chiamare il fulmine', B: 'farla tornare', p: 'rimbalzare in aria' };
   const GIFT = { h: 'Vita +70', r: 'Furia piena', c: 'Tutti pronti', o: 'Scudo' };
-  const spec = t => UNIT[t] || MAT[t], abs = Math.abs, sqrt = Math.sqrt, floor = Math.floor;
+  const spec = t => UNIT[t] || HOST[t] || MAT[t], abs = Math.abs, sqrt = Math.sqrt, floor = Math.floor;
 
   function unstable(has) {
     const d = new Array(COLS * ROWS).fill(99), q = [];
@@ -55,29 +59,30 @@ const SIM = (() => {
     }
     const bad = []; for (let k = 0; k < d.length; k++) if (has(k) && d[k] === 99) bad.push(k); return bad;
   }
+  const parse = s => { const a = []; for (let i = 0; i < LEN; i += 2) a.push([s[i], s[i + 1]]); return a; };
   function check(s) {
     const no = { ok: false, cost: 0, units: 0, bad: [], err: 'Setup non valido' };
-    if (typeof s !== 'string' || s.length !== COLS * ROWS) return no;
-    let cost = 0, units = 0, cores = 0, err = '';
-    for (const ch of s) {
-      if (ch === '.') continue;
-      const p = Object.hasOwn(UNIT, ch) ? UNIT[ch] : Object.hasOwn(MAT, ch) ? MAT[ch] : null; if (!p) return no;
-      cost += p.cost; if (UNIT[ch]) units++; if (ch === 'K') cores++;
+    if (typeof s !== 'string' || s.length !== LEN) return no;
+    let cost = 0, units = 0, cores = 0, err = ''; const g = parse(s);
+    for (const [w, o] of g) {
+      if (w !== '.') { if (!Object.hasOwn(MAT, w)) return no; cost += MAT[w].cost; }
+      if (o === '.') continue; if (w === '.' || !(Object.hasOwn(UNIT, o) || Object.hasOwn(HOST, o))) return no;
+      cost += spec(o).cost; if (UNIT[o]) units++; if (o === 'K') cores++;
     }
-    const bad = unstable(k => s[k] !== '.');
+    const bad = unstable(k => g[k][0] !== '.');
     if (cores !== 1) err = 'Serve una Gran Botte'; else if (cost > BUDGET) err = 'Hai speso troppe monete';
-    else if (units > MAX_UNITS) err = 'Massimo ' + MAX_UNITS + ' in squadra'; else if (bad.length) err = 'I pezzi in rosso cadrebbero';
+    else if (units > MAX_UNITS) err = 'Massimo ' + MAX_UNITS + ' in squadra'; else if (bad.length) err = 'Le stanze in rosso cadrebbero';
     return { ok: !err, cost, units, bad, err };
   }
-  const rows = a => a.slice().reverse().join('').padEnd(COLS * ROWS, '.');
+  const rows = a => a.slice().reverse().join('').replace(/ /g, '').padEnd(LEN, '.');
   const PRESETS = [
-    { name: 'Rocca classica', s: rows(['.b...p.', '.ss.ss.', '.csgsi.', '.scrci.', 'asKcsi.', 'sssssi.']) },
-    { name: 'Bunker rotolante', s: rows(['...o...', '.ssmcs.', '.i.j.i.', '.isKsi.', 'bissss.']) },
-    { name: 'Spingi e affoga', s: rows(['.a...n.', '.s.z.s.', '.sssss.', '.cshse.', '.sKcce.', 'wssssse']) },
-    { name: 'Trucchi e api', s: rows(['...y...', '.ssxss.', '.dscsd.', '.scKcs.', '.shrts.', '.wwwwww']) },
-    { name: 'Orto armato', s: rows(['.u...B.', '.ss.ss.', '.csCsc.', '.scEci.', '.csKcs.', 'vsssss.']) },
-    { name: 'Notte dei raggi', s: rows(['..pl...', '.sssss.', '.scqcs.', '.dsAsd.', '.csKci.', '.sssssi']) },
-    { name: 'Forno a legna', s: rows(['..f.p..', '..s.s..', '.gscsb.', '.scrcsi', '.cKcssi', '.sssssi']) }
+    { name: 'Rocca classica', s: rows(['sb .. .. .. sp', 's. .. sg .. s.', 'w. sr s. sa s.', 'w. s. sK s. s.', 'w. s. s. s. s.']) },
+    { name: 'Bunker rotolante', s: rows(['.. sm so sg ..', 's. s. s. s. s.', 's. sh iK sj s.', 's. s. s. s. s.']) },
+    { name: 'Spingi e affoga', s: rows(['.. sa .. sn ..', 's. sb sv s. s.', 's. sr iK sz i.', 's. s. s. s. i.']) },
+    { name: 'Trucchi e api', s: rows(['.. sy .. sx ..', 's. s. st s. s.', 's. sd iK sr s.', 's. sh s. s. i.']) },
+    { name: 'Orto armato', s: rows(['su .. .. .. sB', 's. s. sC s. s.', 's. sE iK s. s.', 'w. w. s. sv s.']) },
+    { name: 'Notte dei raggi', s: rows(['.. sl .. su ..', 's. s. sq s. s.', 's. sA iK sr s.', 's. s. s. s. s.']) },
+    { name: 'Forno a legna', s: rows(['.. sf .. sg ..', 's. s. sh s. s.', 's. sr iK sb s.', 's. s. s. s. i.']) }
   ];
 
   const rnd = S => { S.rs = (Math.imul(S.rs, 1664525) + 1013904223) >>> 0; return (S.rs >>> 8) / 16777216; };
@@ -96,9 +101,13 @@ const SIM = (() => {
     S.ground = h;
     setups.forEach((s, p) => {
       if (!check(s).ok) s = PRESETS[0].s;
-      const mid = n > 2 && p === 1, f = { p, dir: p === n - 1 ? -1 : 1, x: spots[p], y: lv[p], vx: 0, vy: 0, c: 1, s: 0, air: false, mv: 0, fuel: 0, ice: 0, aim: null, grid: [], fall: [], shield: 0, deadTick: 0, dirty: false, hp: 0, max: 0, soft: 0, rage: 0 };
+      const mid = n > 2 && p === 1, f = { p, dir: p === n - 1 ? -1 : 1, x: spots[p], y: lv[p], vx: 0, vy: 0, c: 1, s: 0, air: false, mv: 0, took: 0, fuel: 0, ice: 0, aim: null, grid: [], fall: [], shield: 0, deadTick: 0, dirty: false, hp: 0, max: 0, soft: 0, rage: 0 };
       let u = 1;
-      for (const t of s) { if (t === '.') { f.grid.push(null); continue; } const hp = spec(t).hp * (mid && t === 'K' ? 1.35 : 1); f.grid.push({ t, hp, max: hp, u: t === 'K' ? 0 : UNIT[t] ? u++ : -1, cd: 0, burn: 0, hit: 0, ice: 0 }); if (t === 'K') f.hp = f.max = hp; }
+      for (const [w, t] of parse(s)) {
+        if (w === '.') { f.grid.push(null); continue; } let o = null;
+        if (t !== '.') { const hp = spec(t).hp * (mid && t === 'K' ? 1.35 : 1); o = { t, hp, max: hp, u: t === 'K' ? 0 : UNIT[t] ? u++ : -1, cd: 0, hit: 0, ice: 0 }; if (t === 'K') f.hp = f.max = hp; }
+        f.grid.push({ t: w, hp: MAT[w].hp, max: MAT[w].hp, burn: 0, hit: 0, o });
+      }
       S.forts.push(f);
     });
     S.first = floor(rnd(S) * n) % n;
@@ -107,29 +116,48 @@ const SIM = (() => {
   const H = (S, x) => { const q = Math.max(0, Math.min(S.ground.length - 1.001, x / CELL)), i = floor(q), k = q - i; return S.ground[i] * (1 - k) + S.ground[i + 1] * k; };
   const world = (f, lx, ly) => { const a = lx * f.dir; return { x: f.x + f.c * a - f.s * ly, y: f.y + f.s * a + f.c * ly }; };
   const local = (f, x, y) => { const dx = x - f.x, dy = y - f.y; return { lx: (f.c * dx + f.s * dy) * f.dir, ly: f.c * dy - f.s * dx }; };
-  const cellPos = (f, gx, gy) => world(f, gx + .5 - HALF, gy + .5 + BASE);
+  const cellPos = (f, gx, gy) => world(f, (gx + .5) * Z - HALF, (gy + .5) * Z + BASE);
   // -1 niente, -2 telaio, altrimenti indice del pezzo
   function hitCell(f, x, y) {
-    const l = local(f, x, y), gx = floor(l.lx + HALF), gy = floor(l.ly - BASE);
+    const l = local(f, x, y), gx = floor((l.lx + HALF) / Z), gy = floor((l.ly - BASE) / Z);
     if (gx < 0 || gx >= COLS || l.ly < 0 || gy >= ROWS) return -1;
     if (gy < 0) return -2;
     return f.grid[gy * COLS + gx] ? gy * COLS + gx : -1;
   }
   function find(f, u) {
-    for (let k = 0; k < f.grid.length; k++) if (f.grid[k] && f.grid[k].u === u) return { c: f.grid[k], gx: k % COLS, gy: floor(k / COLS), ...cellPos(f, k % COLS, floor(k / COLS)) };
-    for (const q of f.fall) if (q.c.u === u) return { c: q.c, gx: q.gx, gy: q.y, ...cellPos(f, q.gx, q.y) };
+    for (let k = 0; k < f.grid.length; k++) if (f.grid[k] && f.grid[k].o && f.grid[k].o.u === u) return { c: f.grid[k].o, k, gx: k % COLS, gy: floor(k / COLS), ...cellPos(f, k % COLS, floor(k / COLS)) };
+    for (const q of f.fall) if (q.c.o && q.c.o.u === u) return { c: q.c.o, k: -1, gx: q.gx, gy: q.y, ...cellPos(f, q.gx, q.y) };
     return null;
   }
   const alive = S => S.forts.filter(f => !f.deadTick);
 
-  function broke(S, f, c, gx, gy) { S.ev.push({ e: 'break', p: f.p, t: c.t, ...cellPos(f, gx, gy) }); f.dirty = true; if (c.t === 'K') f.hp = 0; }
-  function hurt(S, f, k, amt) {
-    const c = f.grid[k]; if (!c || S.over) return 0;
-    const real = Math.min(c.hp, amt), by = S.forts[S.turn.p]; f.rage = Math.min(100, f.rage + real * .09); if (by && by !== f) by.rage = Math.min(100, by.rage + real * .06);
-    c.hp -= amt; c.hit = 6; if (c.t === 'K') { f.hp = c.hp; if (amt > 3) S.ev.push({ e: 'core', p: f.p, d: amt, ...cellPos(f, k % COLS, floor(k / COLS)) }); }
-    if (c.hp <= 0) { f.grid[k] = null; broke(S, f, c, k % COLS, floor(k / COLS)); }
+  const pos = (f, k) => cellPos(f, k % COLS, floor(k / COLS));
+  const anger = (S, f, n) => { const by = S.forts[S.turn.p]; f.rage = Math.min(100, f.rage + n * .08); if (by && by !== f) by.rage = Math.min(100, by.rage + n * .05); };
+  // danno a chi abita la stanza
+  function harm(S, f, k, amt) {
+    const c = f.grid[k], o = c && c.o; if (!o || !(amt > 0)) return 0;
+    if (o.t === 'K') { const left = Math.max(0, o.max * CAP - f.took); if (amt > left) { if (left > 0) S.ev.push({ e: 'cap', p: f.p, ...pos(f, k) }); amt = left; } f.took += amt; }
+    const real = Math.min(o.hp, amt); if (!real) return 0; o.hp -= amt; o.hit = 6;
+    if (o.t === 'K') { f.hp = o.hp; if (amt > 3) S.ev.push({ e: 'core', p: f.p, d: amt, ...pos(f, k) }); }
+    if (o.hp <= 0) { c.o = null; S.ev.push({ e: 'break', p: f.p, t: o.t, ...pos(f, k) }); if (o.t === 'K') f.hp = 0; } else if (amt > 8 && o.t !== 'K') S.ev.push({ e: 'ouch', p: f.p, u: o.u, ...pos(f, k) });
     return real;
   }
+  // Prima cede il muro, poi chi è dentro. thru = parte del colpo che passa dalla finestra
+  function hurt(S, f, k, amt, thru = .2) {
+    const c = f.grid[k]; if (!c || S.over || !(amt > 0)) return 0;
+    const wall = Math.min(c.hp, amt); let real = wall; c.hp -= wall; c.hit = 6;
+    real += harm(S, f, k, wall ? wall * thru + (amt - wall) * .6 : amt); anger(S, f, real); if (c.hp <= 0) breach(S, f, k, wall > 0); return real;
+  }
+  // Muro sfondato: chi è dentro scappa in una stanza libera accanto; se è in trappola resta a reggere il soffitto
+  function breach(S, f, k, fresh) {
+    const c = f.grid[k], x = k % COLS, y = floor(k / COLS); if (fresh) S.ev.push({ e: 'break', p: f.p, t: c.t, ...pos(f, k) });
+    if (c.o && UNIT[c.o.t]) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const nx = x + dx, ny = y + dy, g = nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS ? f.grid[ny * COLS + nx] : null;
+      if (g && g.hp > 0 && !g.o) { g.o = c.o; c.o = null; S.ev.push({ e: 'flee', p: f.p, u: g.o.u, dx: -dx, dy: -dy, ...pos(f, ny * COLS + nx) }); break; }
+    }
+    if (!c.o) { f.grid[k] = null; f.dirty = true; } else if (fresh) S.ev.push({ e: 'trap', p: f.p, t: c.o.t, ...pos(f, k) });
+  }
+  const dent = (c, n) => { if (c.hp > 0) { c.hp = Math.max(1, c.hp - n); c.hit = 6; } }; // ammacca, non distrugge mai
   function crater(S, x, y, r) {
     const a = Math.max(0, Math.ceil((x - r) / CELL)), b = Math.min(S.ground.length - 1, floor((x + r) / CELL));
     for (let i = a; i <= b; i++) { const d = i * CELL - x, low = y - sqrt(r * r - d * d); if (S.ground[i] > low) S.ground[i] = Math.max(-3, S.ground[i] - Math.min(S.ground[i] - low, r * 1.2)); }
@@ -142,28 +170,30 @@ const SIM = (() => {
     S.crates = S.crates.filter(q => { const dx = q.x - x, dy = q.y + .6 - y; if (dx * dx + dy * dy > (r + .8) * (r + .8)) return true; gift(S, S.forts[sh.o], q); return false; });
     for (const f of S.forts) {
       if (f.p === sh.p || f.deadTick) continue;
-      const l = local(f, x, y), cx = l.lx + HALF, cy = l.ly - BASE, ox = Math.max(0, -cx, cx - COLS), oy = Math.max(0, -cy - BASE, cy - ROWS), near = ox * ox + oy * oy;
+      const l = local(f, x, y), cx = l.lx + HALF, cy = l.ly - BASE, ox = Math.max(0, -cx, cx - COLS * Z), oy = Math.max(0, -cy - BASE, cy - ROWS * Z), near = ox * ox + oy * oy;
       if (f === df || near < r * r) {
         const k = f === df ? 1 : .6;
         if (sh.k === 'h') shove(S, f, x, 2, 7); else shove(S, f, sh.k === 'a' || sh.k === 'n' ? from : x === f.x ? from : x, sp.push * k, 0);
         if (sh.k === 'z') f.ice = 2;
       }
       if (near > (r + 1) * (r + 1) && f !== df) continue;
+      let got = 0;
       for (let k = 0; k < f.grid.length; k++) {
-        const c = f.grid[k]; if (!c) continue;
-        const gx = k % COLS, dx = gx + .5 - cx, dy = floor(k / COLS) + .5 - cy, main = f === df && k === direct, d = sqrt(dx * dx + dy * dy);
+        const c = f.grid[k]; if (!c) continue; // distanza dal bordo della stanza, non dal centro
+        const dx = (k % COLS + .5) * Z - cx, dy = (floor(k / COLS) + .5) * Z - cy, main = f === df && k === direct, d = Math.max(0, sqrt(dx * dx + dy * dy) - .6);
         if (!main && d > r) continue;
         if (sh.k === 'f') c.burn = 60;
-        if (sh.k === 'z' && c.u > 0) { c.cd = Math.max(c.cd, 2) + 1; c.ice = 2; }
-        sum += hurt(S, f, k, main ? dmg : dmg * (1 - .6 * d / r) * (c.t === 'c' ? .5 : 1));
+        if (sh.k === 'z') { c.burn = 0; if (c.o && c.o.u > 0) { c.o.cd = Math.max(c.o.cd, 2) + 1; c.o.ice = 2; } }
+        got += hurt(S, f, k, main ? dmg : dmg * (1 - .65 * d / r) * (c.t === 'c' ? .5 : 1));
       }
+      if (got) S.ev.push({ e: 'dmg', p: f.p, d: got, x, y }); sum += got;
     }
     if (sh.k === 'C' && sum) heal(S, S.forts[sh.o], Math.min(45, sum * .25));
   }
-  function heal(S, f, n) { const c = f.grid.find(c => c && c.t === 'K'); if (!c || f.deadTick) return; c.hp = Math.min(c.max, c.hp + n); f.hp = c.hp; S.ev.push({ e: 'cure', p: f.p, d: n, x: f.x, y: f.y + 5 }); }
+  function heal(S, f, n) { const it = find(f, 0), c = it && it.c; if (!c || f.deadTick) return; c.hp = Math.min(c.max, c.hp + n); f.hp = c.hp; S.ev.push({ e: 'cure', p: f.p, d: n, x: f.x, y: f.y + 5 }); }
   function gift(S, f, q) {
     if (!f || f.deadTick) return; S.ev.push({ e: 'gift', p: f.p, t: q.t, x: q.x, y: q.y });
-    if (q.t === 'h') heal(S, f, 70); if (q.t === 'r') f.rage = 100; if (q.t === 'o') f.shield = Math.max(f.shield, 150); if (q.t === 'c') for (const c of f.grid) if (c) { c.cd = 0; c.ice = 0; }
+    if (q.t === 'h') heal(S, f, 70); if (q.t === 'r') f.rage = 100; if (q.t === 'o') f.shield = Math.max(f.shield, 150); if (q.t === 'c') for (const c of f.grid) if (c && c.o) { c.o.cd = 0; c.o.ice = 0; }
   }
   function crates(S) {
     S.crates = S.crates.filter(q => {
@@ -171,7 +201,7 @@ const SIM = (() => {
       for (const f of S.forts) if (!f.deadTick && abs(f.x - q.x) < 4 && q.y < f.y + 5) { gift(S, f, q); return false; } return true;
     });
   }
-  function beam(S, sh) { // raggio dritto, fino a 3 pezzi
+  function beam(S, sh) { // raggio dritto, fino a 3 stanze, passa anche dentro
     const l = sqrt(sh.vx * sh.vx + sh.vy * sh.vy), dx = sh.vx / l * .12, dy = sh.vy / l * .12, seen = []; let x = sh.x, y = sh.y, left = 3, on = true;
     for (let i = 0; i < 520 && on; i++) {
       x += dx; y += dy; if (x < -2 || x > S.W + 2) break; if (y <= H(S, x)) { crater(S, x, y, .8); break; }
@@ -179,7 +209,7 @@ const SIM = (() => {
         if (f.p === sh.p || f.deadTick) continue; const q = local(f, x, y);
         if (f.shield > 0 && q.lx * q.lx + (q.ly - 3) * (q.ly - 3) < 30) { f.shield -= 110; S.ev.push({ e: 'block', x, y }); if (f.shield <= 0) S.ev.push({ e: 'pop', x: f.x, y: f.y + 3 }); on = false; break; }
         const k = hitCell(f, x, y), id = f.p * 100 + k; if (k === -2) { on = false; break; } if (k < 0 || seen.includes(id)) continue;
-        seen.push(id); hurt(S, f, k, spec('l').dmg * sh.pw); S.ev.push({ e: 'drill', x, y }); if (!--left) { shove(S, f, S.forts[sh.o].x, 2, 0); on = false; break; }
+        seen.push(id); S.ev.push({ e: 'dmg', p: f.p, d: hurt(S, f, k, spec('l').dmg * sh.pw, .5), x, y }, { e: 'drill', x, y }); if (!--left) { shove(S, f, S.forts[sh.o].x, 2, 0); on = false; break; }
       }
     }
     S.ev.push({ e: 'beam', p: sh.p, x: sh.x, y: sh.y, x2: x, y2: y });
@@ -188,8 +218,9 @@ const SIM = (() => {
     S.ev.push({ e: 'bolt', x, y: H(S, x) });
     for (const f of S.forts) {
       if (f.p === sh.p || f.deadTick || abs(x - f.x) > HALF + 1) continue;
-      const gx = floor(local(f, x, f.y + 4).lx + HALF);
-      for (let i = -1; i <= 1; i++) { let left = i ? 1 : 3; const g = gx + i; if (g < 0 || g >= COLS) continue; for (let gy = ROWS - 1; gy >= 0 && left; gy--) if (f.grid[gy * COLS + g]) { left--; hurt(S, f, gy * COLS + g, (i ? 105 : 190) * (sh.pw || 1)); } }
+      const gx = floor((local(f, x, f.y + 4).lx + HALF) / Z); let got = 0;
+      for (let i = -1; i <= 1; i++) { let left = i ? 1 : 2; const g = gx + i; if (g < 0 || g >= COLS) continue; for (let gy = ROWS - 1; gy >= 0 && left; gy--) { const c = f.grid[gy * COLS + g]; if (c) { if (c.t !== 'i') left--; got += hurt(S, f, gy * COLS + g, (i ? 85 : spec('x').dmg) * (sh.pw || 1), .4); } } }
+      if (got) S.ev.push({ e: 'dmg', p: f.p, d: got, x, y: f.y + 8 });
     }
   }
 
@@ -201,6 +232,10 @@ const SIM = (() => {
     if (u === 13) { if (f.rage >= 100) T.rage = T.rage ? 0 : 1; return; }
     if (u === 10) { f.mv = a > 0 ? 1 : a < 0 ? -1 : 0; return; }
     if (u === 11) { f.aim = { u: a, vx: floor(b / 10000) / 100 - 30, vy: b % 10000 / 100 - 30 }; return; }
+    if (u === 14) { // cambia stanza: mossa gratis, solo verso una stanza libera accanto
+      const m = find(f, a), g = f.grid[b]; if (T.free || !m || m.k < 0 || !g || g.o || g.hp <= 0) return; const dx = m.gx - b % COLS, dy = m.gy - floor(b / COLS); if (abs(dx) + abs(dy) !== 1) return;
+      const old = f.grid[m.k]; g.o = m.c; old.o = null; if (old.hp <= 0) { f.grid[m.k] = null; f.dirty = true; } T.free = 1; S.ev.push({ e: 'flee', p, u: a, dx, dy, own: 1, ...pos(f, b) }); return;
+    }
     const it = find(f, u); if (!it || it.c.cd > 0) return;
     const sp = spec(it.c.t); if (!sp.cd || (sp.free && T.free)) return;
     let vx = a / 100, vy = b / 100;
@@ -211,14 +246,14 @@ const SIM = (() => {
       if (it.c.t === 'o') { f.shield = 200; S.ev.push({ e: 'shield', x: f.x, y: f.y + 4 }); }
       if (it.c.t === 'j') { f.vx = vx * .5; f.vy = Math.max(3, vy * .5); f.air = true; f.soft = 1; S.ev.push({ e: 'jump', x: f.x, y: f.y }); }
       if (it.c.t === 'r') {
-        f.grid.forEach((c, k) => { if (!c) return; const dx = k % COLS - it.gx, dy = floor(k / COLS) - it.gy; if (dx * dx + dy * dy <= 9) { c.hp = Math.min(c.max, c.hp + 60); c.burn = 0; if (c.t === 'K') f.hp = c.hp; } });
+        f.grid.forEach((c, k) => { if (!c) return; const dx = k % COLS - it.gx, dy = floor(k / COLS) - it.gy; if (dx * dx + dy * dy > 4) return; c.hp = Math.min(c.max, c.hp + 70); c.burn = 0; if (c.o) { c.o.hp = Math.min(c.o.max, c.o.hp + 25); if (c.o.t === 'K') f.hp = c.o.hp; } });
         S.ev.push({ e: 'heal', x: it.x, y: it.y });
       }
       return;
     }
     const k = it.c.t, pw = T.rage ? 1.6 : 1; if (T.rage) f.rage = 0;
     for (let d = 0; d <= T.dbl; d++) {
-      const put = (w, o) => S.queue.push({ w: w + d * 24, u, s: { k, p, o: p, x: it.x, y: it.y, vx, vy, age: 0, pw, pow: sp.dmg * pw, n: k === 'p' ? 3 : 0, m: 0, ...o } });
+      const put = (w, o) => S.queue.push({ w: w + d * 24, u, s: { k, p, o: p, x: it.x, y: it.y, vx, vy, age: 0, pw, pow: sp.dmg * pw, n: k === 'p' || k === 't' ? 3 : 0, last: -1, m: 0, ...o } });
       if (k === 'u') for (let i = 0; i < 7; i++) { const e = 1 + (rnd(S) - .5) * .09, g = (rnd(S) - .5) * .07; put(i * 4, { vx: vx * e - vy * g, vy: vy * e + vx * g }); }
       else if (k === 'q') for (let i = -2; i <= 2; i++) put(14 + (i + 2) * 5, { x: vx + i * 1.5, y: H(S, Math.max(0, Math.min(S.W, vx + i * 1.5))) + 20, vx: 0, vy: -4, m: 'egg' });
       else put(0, {});
@@ -271,44 +306,38 @@ const SIM = (() => {
         const l = local(f, s.x, s.y);
         if (f.shield > 0 && l.lx * l.lx + (l.ly - 3) * (l.ly - 3) < 30) { f.shield -= s.k === 't' ? 100 : s.m && s.k !== 'h' ? 45 : spec(s.k).dmg || 50; S.ev.push({ e: 'block', x: s.x, y: s.y }); if (f.shield <= 0) S.ev.push({ e: 'pop', x: f.x, y: f.y + 3 }); return true; }
         const k = hitCell(f, s.x, s.y); if (k === -1) continue;
-        if (k >= 0 && f.grid[k].t === 'e' && s.k !== 't' && s.m !== 'back' && s.m !== 'bee') {
-          hurt(S, f, k, 26); S.ev.push({ e: 'boing', x: s.x, y: s.y }); s.p = f.p; s.o = f.p; s.m = s.k === 'g' ? 1 : 'back'; s.vx *= -.9; s.vy = abs(s.vy) * .4 + 5; s.x = px; s.y = py; s.age = 0; break;
+        if (k >= 0 && f.grid[k].t === 'e' && f.grid[k].hp > 0 && s.k !== 't' && s.m !== 'back' && s.m !== 'bee') {
+          hurt(S, f, k, 35); S.ev.push({ e: 'boing', x: s.x, y: s.y }); s.p = f.p; s.o = f.p; s.m = s.k === 'g' ? 1 : 'back'; s.vx *= -.9; s.vy = abs(s.vy) * .4 + 5; s.x = px; s.y = py; s.age = 0; break;
         }
         if (s.k === 'x') { bolt(S, s, s.x); return true; }
         if (s.k === 'A') { S.stuck.push({ f: f.p, gx: l.lx, gy: l.ly, x: s.x, y: s.y, o: s.o, pw: s.pw, due: S.turn.n + 1 }); S.ev.push({ e: 'stick', x: s.x, y: s.y }); return true; }
         if (s.k === 't') {
           if (k < 0) return true;
-          const hp = f.grid[k].hp; hurt(S, f, k, s.pow); s.pow -= hp; s.vx *= .9; s.vy *= .9; S.ev.push({ e: 'drill', x: s.x, y: s.y }); if (s.pow <= 0) { shove(S, f, S.forts[s.o].x, 1.5, 0); return true; }
+          if (k === s.last) continue; s.last = k; const got = hurt(S, f, k, s.pow, .45); s.pow *= .8; s.vx *= .92; s.vy *= .92; S.ev.push({ e: 'drill', x: s.x, y: s.y }, { e: 'dmg', p: f.p, d: got, x: s.x, y: s.y }); if (--s.n <= 0) { shove(S, f, S.forts[s.o].x, 1.5, 0); return true; }
           continue;
         }
         blast(S, s, s.x, s.y, k, f);
-        if (s.n > 0 && s.k === 'p') { s.n--; if (local(f, px, py).ly - BASE > ROWS || floor(local(f, px, py).lx) === floor(l.lx)) s.vy = -s.vy * .65; else s.vx = -s.vx * .6; s.x = px; s.y = py; break; }
+        if (s.n > 0 && s.k === 'p') { s.n--; if (local(f, px, py).ly - BASE > ROWS * Z || floor((local(f, px, py).lx + HALF) / Z) === floor((l.lx + HALF) / Z)) s.vy = -s.vy * .65; else s.vx = -s.vx * .6; s.x = px; s.y = py; break; }
         return true;
       }
     }
     return false;
   }
 
-  function inner(S, f) { // pezzi che cadono dentro il castello
+  function inner(S, f) { // le stanze rimaste senza appoggio scendono: si ammaccano, ma un crollo non ne distrugge altre
     if (f.dirty) { f.dirty = false; for (const k of unstable(k => !!f.grid[k])) { f.fall.push({ c: f.grid[k], gx: k % COLS, y: floor(k / COLS), v: 0 }); f.grid[k] = null; } }
     if (!f.fall.length) return;
     f.fall.sort((a, b) => a.y - b.y || a.gx - b.gx); const keep = [];
     for (const q of f.fall) {
-      q.v += G * DT * 1.5; q.y -= q.v * DT; let gy = floor(q.y); const under = gy >= 0 ? f.grid[gy * COLS + q.gx] : null;
+      q.v += G * DT; q.y -= q.v * DT / Z; let gy = floor(q.y); const under = gy >= 0 ? f.grid[gy * COLS + q.gx] : null;
       if (q.y > 0 && !under) { keep.push(q); continue; }
-      const imp = Math.max(0, q.v - 2.5) * 11; S.ev.push({ e: 'thud', ...cellPos(f, q.gx, Math.max(0, gy + 1)), v: q.v });
-      if (under && imp > 0) hurt(S, f, gy * COLS + q.gx, imp);
-      if (!S.over) q.c.hp -= imp * .8; if (q.c.t === 'K') f.hp = q.c.hp;
-      if (q.c.hp <= 0) { broke(S, f, q.c, q.gx, q.y); continue; }
-      if (under && !f.grid[gy * COLS + q.gx]) { q.v *= .5; keep.push(q); continue; }
-      gy = q.y <= 0 ? 0 : gy + 1; while (gy < ROWS && f.grid[gy * COLS + q.gx]) gy++;
-      if (gy >= ROWS) { broke(S, f, q.c, q.gx, q.y); continue; }
-      f.grid[gy * COLS + q.gx] = q.c;
+      gy = q.y <= 0 ? 0 : gy + 1; while (gy < ROWS - 1 && f.grid[gy * COLS + q.gx]) gy++;
+      S.ev.push({ e: 'thud', ...cellPos(f, q.gx, gy), v: q.v }); dent(q.c, q.c.max * .12); if (under) dent(under, under.max * .06); f.grid[gy * COLS + q.gx] = q.c;
     }
     f.fall = keep;
   }
-  function jolt(S, f, d) { // scossone: danneggia la fila bassa e un po' la Gran Botte
-    S.ev.push({ e: 'slam', x: f.x, y: f.y, v: d }); for (let k = 0; k < f.grid.length; k++) if (f.grid[k] && (k < COLS || f.grid[k].t === 'K')) hurt(S, f, k, f.grid[k].t === 'K' ? d * .5 : d);
+  function jolt(S, f, d) { // scossone: ammacca la fila bassa e scuote la Gran Botte
+    S.ev.push({ e: 'slam', x: f.x, y: f.y, v: d }); for (let k = 0; k < COLS; k++) if (f.grid[k]) dent(f.grid[k], Math.min(d * 1.5, f.grid[k].max * .3)); const it = find(f, 0); if (it && it.k >= 0) harm(S, f, it.k, Math.min(45, d * .6));
   }
   function roll(S, f) { // ruote, scivolate, salti
     if (f.mv && f.fuel > 0 && !f.air) {
@@ -338,21 +367,21 @@ const SIM = (() => {
       S.stuck = S.stuck.filter(b => T.n < b.due); T.ph = 'shot'; T.t = 0; T.still = 0;
       for (const b of due) { const f = b.f >= 0 && !S.forts[b.f].deadTick ? S.forts[b.f] : null, q = f ? world(f, b.gx, b.gy) : { x: b.x, y: Math.max(H(S, b.x), b.y) }; blast(S, { k: 'A', p: -1, o: b.o, pw: b.pw }, q.x, q.y, -1, f); } return;
     }
-    if (T.p >= 0) for (const f of S.forts) if (!f.deadTick && f.y < S.water - .1) { const k = f.grid.findIndex(c => c && c.t === 'K'); S.ev.push({ e: 'drown', x: f.x, y: S.water }); if (k >= 0) hurt(S, f, k, 45 + Math.max(0, T.n - FLOOD * S.n) * 6); }
-    kill(S); if (S.over) return;
+    if (T.p >= 0) for (const f of S.forts) if (!f.deadTick && f.y < S.water - .1) { const it = find(f, 0); S.ev.push({ e: 'drown', x: f.x, y: S.water }); if (it && it.k >= 0) harm(S, f, it.k, 45 + Math.max(0, T.n - FLOOD * S.n) * 6); }
+    kill(S); if (S.over) return; for (const f of S.forts) f.took = 0;
     let p = T.p < 0 ? S.first : T.p; if (T.p >= 0) do p = (p + 1) % S.n; while (S.forts[p].deadTick);
     T.p = p; T.ph = 'play'; T.t = TURN; T.free = 0; T.dbl = 0; T.rage = 0; T.n++; T.still = 0;
     if (T.n > FLOOD * S.n) { S.water += .55; S.ev.push({ e: 'flood' }); }
     if (T.n % 3 === 0 && S.crates.length < 2) for (let i = 0; i < 8; i++) { const x = 5 + rnd(S) * (S.W - 10), t = 'hrco'[floor(rnd(S) * 4)]; if (H(S, x) > S.water + .4 && !S.forts.some(f => !f.deadTick && abs(f.x - x) < 6)) { S.crates.push({ x, y: H(S, x) + 15, t, land: false }); break; } }
     S.wind = Math.round((rnd(S) * 6 - 3) * 10) / 10;
     const f = S.forts[p]; f.shield = 0; f.fuel = f.ice ? 0 : FUEL; if (f.ice) f.ice--; f.mv = 0;
-    for (const c of f.grid) if (c) { if (c.cd > 0) c.cd--; if (c.ice > 0) c.ice--; }
+    for (const c of f.grid) if (c && c.o) { if (c.o.cd > 0) c.o.cd--; if (c.o.ice > 0) c.o.ice--; }
     S.ev.push({ e: 'turn', p });
   }
   function kill(S) {
     for (const f of S.forts) if (!f.deadTick && f.hp <= 0) {
       f.deadTick = S.tick; f.shield = 0; S.ev.push({ e: 'dead', p: f.p, x: f.x, y: f.y + 3 });
-      f.grid.forEach((c, k) => { if (c) S.ev.push({ e: 'break', p: f.p, t: c.t, q: 1, ...cellPos(f, k % COLS, floor(k / COLS)) }); }); f.grid.fill(null); f.fall = [];
+      f.grid.forEach((c, k) => { if (c) for (const t of [c.t, c.o && c.o.t]) if (t) S.ev.push({ e: 'break', p: f.p, t, q: 1, ...pos(f, k) }); }); f.grid.fill(null); f.fall = [];
     }
     if (S.over) return; const live = alive(S);
     if (live.length < 2) { S.over = S.tick; S.turn.ph = 'end'; const key = f => f.deadTick || 1e9; S.ranks = S.forts.map(f => S.forts.filter(o => key(o) > key(f)).length); S.tie = !live.length; }
@@ -368,7 +397,7 @@ const SIM = (() => {
     let busy = S.shots.length > 0 || S.queue.length > 0;
     for (const f of S.forts) {
       if (f.deadTick) continue;
-      f.grid.forEach((c, k) => { if (!c) return; if (c.hit > 0) c.hit--; if (c.burn > 0) { c.burn--; busy = true; const h = c.hit; hurt(S, f, k, .85 * (MAT[c.t] ? MAT[c.t].burn : .7)); c.hit = h; } });
+      f.grid.forEach((c, k) => { if (!c) return; if (c.hit > 0) c.hit--; if (c.o && c.o.hit > 0) c.o.hit--; if (c.burn > 0) { c.burn--; busy = true; const h = c.hit; hurt(S, f, k, .9 * MAT[c.t].burn, .3); c.hit = h; } });
       inner(S, f); roll(S, f); if (f.fall.length || f.air || f.vx || f.dirty) busy = true;
     }
     S.tick++; kill(S); if (S.over) return;
@@ -386,13 +415,14 @@ const SIM = (() => {
   // Mossa del bot: gira solo da chi ospita, quindi qui il caso è permesso
   function botPlan(S, p, err) {
     const R = Math.random, f = S.forts[p], out = { move: 0, free: null, shot: null, rage: f.rage >= 100 }; const box = S.crates.find(q => abs(q.x - f.x) < 9); if (f.y < S.water + .8) out.move = H(S, f.x + 5) > H(S, f.x - 5) ? 1 : -1; else if (box) out.move = box.x > f.x ? 1 : -1; else if (R() < .35) out.move = R() < .5 ? 1 : -1;
-    const mine = f.grid.filter(c => c && c.u >= 0 && c.cd <= 0), dmg = f.grid.some(c => c && c.hp < c.max * .6);
+    const mine = f.grid.map(c => c && c.o).filter(o => o && o.u >= 0 && o.cd <= 0), dmg = f.grid.some(c => c && c.hp < c.max * .6), core = find(f, 0);
     for (const c of mine) if (c.t === 'E' || c.t === 'o' && R() < .6 || c.t === 'r' && dmg) out.free = [c.u, 0, 0];
+    if (core && core.k >= 0 && f.grid[core.k].hp <= 0) for (const [dx, dy] of [[-1, 0], [0, -1], [1, 0], [0, 1]]) { const x = core.gx + dx, y = core.gy + dy, g = x >= 0 && x < COLS && y >= 0 && y < ROWS ? f.grid[y * COLS + x] : null; if (g && !g.o && g.hp > 40) { out.free = [14, 0, y * COLS + x]; break; } }
     const guns = mine.filter(c => !spec(c.t).free), foes = S.forts.filter(o => o !== f && !o.deadTick); if (!guns.length || !foes.length) return out;
     let best = null;
     for (let n = 0; n < 60; n++) {
       const g = guns.length > 1 && R() < .8 ? guns.filter(c => c.u)[floor(R() * (guns.length - (guns.some(c => !c.u) ? 1 : 0)))] || guns[0] : guns[0], foe = foes[floor(R() * foes.length)], a = find(f, g.u), tg = [];
-      foe.grid.forEach((q, k) => { if (q) for (let i = q.t === 'K' || q.t === 'd' ? 9 : q.u > 0 ? 3 : 1; i > 0; i--) tg.push(k); }); if (!tg.length) continue;
+      foe.grid.forEach((q, k) => { if (q) for (let i = !q.o ? 1 : q.o.u > 0 ? 3 : 9; i > 0; i--) tg.push(k); }); if (!tg.length) continue;
       const k = tg[floor(R() * tg.length)], t = cellPos(foe, k % COLS, floor(k / COLS)), T = 1 + R() * 2, vm = spec(g.t).v; let vx = (t.x - a.x) / T - S.wind * T / 2, vy = (t.y - a.y) / T + G * T / 2;
       const rate = (clear, x, y) => { const s = (clear ? 10 : 0) + spec(g.t).cost / 4 + R() * 3; if (!best || s > best.s) best = { s, u: g.u, vx: x, vy: y, q: g.t === 'q' }; };
       if (g.t === 'q') { rate(true, t.x + (R() - .5) * 2, 0); continue; }
@@ -404,5 +434,5 @@ const SIM = (() => {
     if (best) { const e = () => 1 + (R() - .5) * err; out.shot = best.q ? [best.u, Math.round(best.vx * 100), 0] : [best.u, Math.round(best.vx * e() * 100), Math.round(best.vy * e() * 100)]; }
     return out;
   }
-  return { TPS, DT, COLS, ROWS, G, BASE, HALF, BUDGET, MAX_UNITS, START, TURN, FUEL, FLOOD, MAT, UNIT, TAP, GIFT, spec, check, PRESETS, create, step, find, trace, botPlan, packAim, world, local, cellPos, H, CELL };
+  return { TPS, DT, COLS, ROWS, Z, LEN, CAP, HOST, parse, hitCell, G, BASE, HALF, BUDGET, MAX_UNITS, START, TURN, FUEL, FLOOD, MAT, UNIT, TAP, GIFT, spec, check, PRESETS, create, step, find, trace, botPlan, packAim, world, local, cellPos, H, CELL };
 })();

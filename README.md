@@ -1,6 +1,6 @@
 # Rocche & Botte
 
-Gioco di artiglieria a turni per due o tre amici. Costruisci un castello su ruote, scegli la ciurma tra 23 personaggi e sfonda la Gran Botte degli altri. Nessun livello, tutto sbloccato. Il telefono si usa in orizzontale.
+Gioco di artiglieria a turni per due o tre amici. Costruisci un castello di stanze su ruote, riempilo con una ciurma scelta tra 23 personaggi e sfonda la Gran Botte degli altri. Nessun livello, tutto sbloccato. Il telefono si usa in orizzontale.
 
 ## Giocare online
 

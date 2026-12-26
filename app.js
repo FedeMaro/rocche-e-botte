@@ -1,7 +1,7 @@
 // Schermate: casa, officina, sala del torneo.
 const $ = id => document.getElementById(id);
 const mk = (t, txt, cls) => { const e = document.createElement(t); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e; };
-let slots = store.get('slots2', null); if (!Array.isArray(slots) || slots.length !== 3 || slots.some(s => typeof s !== 'string' || s.length !== SIM.COLS * SIM.ROWS)) slots = SIM.PRESETS.slice(0, 3).map(p => p.s);
+let slots = store.get('slots3', null); if (!Array.isArray(slots) || slots.length !== 3 || slots.some(s => typeof s !== 'string' || s.length !== SIM.LEN)) slots = SIM.PRESETS.slice(0, 3).map(p => p.s);
 let slot = store.get('slot', 0); if (![0, 1, 2].includes(slot)) slot = 0;
 function mySetup() { return SIM.check(slots[slot]).ok ? slots[slot] : SIM.PRESETS[0].s; }
 
@@ -87,31 +87,50 @@ const APP = (() => {
 })();
 
 const ED = (() => {
-  const cv = $('grid'), c = cv.getContext('2d'), C = SIM.COLS, R = SIM.ROWS; let tool = 's', hist = [], u = 40, mode = null; const cur = () => slots[slot];
-  function put(s, log = true) { if (s === cur()) return; if (log) hist.push(cur()); if (hist.length > 60) hist.shift(); slots[slot] = s; store.set('slots2', slots); draw(); }
-  function set(k, ch, first) {
-    let s = cur(); const old = s[k]; if (old === ch) return;
-    if (old === 'K') { if (first) APP.toast('Per spostare la Gran Botte, sceglila e tocca un’altra casella'); return; }
-    if (ch === 'K') s = s.replace('K', '.'); s = s.slice(0, k) + ch + s.slice(k + 1); const q = SIM.check(s), p = SIM.check(cur());
-    if (q.cost > SIM.BUDGET && q.cost > p.cost) return APP.toast('Monete finite'); if (q.units > SIM.MAX_UNITS && q.units > p.units) return APP.toast('Massimo 6 personaggi'); put(s, first);
+  const cv = $('grid'), c = cv.getContext('2d'), C = SIM.COLS, R = SIM.ROWS, Z = SIM.Z, SPAN = 9.4, OX = 1.2, OY = 1.05; let tool = 's', hist = [], u = 40, mode = null; const cur = () => slots[slot];
+  function put(s, log = true) { if (s === cur()) return; if (log) hist.push(cur()); if (hist.length > 60) hist.shift(); slots[slot] = s; store.set('slots3', slots); draw(); }
+  const guest = t => !!(SIM.UNIT[t] || SIM.HOST[t]), at = (s, k) => [s[k * 2], s[k * 2 + 1]], write = (s, k, w, o) => s.slice(0, k * 2) + w + o + s.slice(k * 2 + 2);
+  function set(k, ch, first) { // muri e ospiti si scelgono separatamente: chi entra in una casella vuota porta con sé una stanza di legno
+    let s = cur(), [w, o] = at(s, k);
+    if (ch === '.') { if (o === 'K') { if (first) APP.toast('La Gran Botte si sposta trascinandola'); return; } if (o !== '.') { if (!first) return; o = '.'; } else w = '.'; }
+    else if (!guest(ch)) w = ch;
+    else { if (o === 'K' && ch !== 'K') return APP.toast('Questa stanza è della Gran Botte'); if (w === '.') w = 'w'; if (ch === 'K') { const j = [...s].findIndex((c, i) => i % 2 && c === 'K'); if (j >= 0) s = s.slice(0, j) + '.' + s.slice(j + 1); } o = ch; }
+    apply(write(s, k, w, o), first);
   }
-  const pos = e => { const p = VIEW.pt(e), x = Math.floor((p.x - cv.offsetLeft - 4) / u - .5), y = R - 1 - Math.floor((p.y - cv.offsetTop - 4) / u - .5); return x < 0 || x >= C || y < 0 || y >= R ? -1 : y * C + x; };
-  cv.onpointerdown = e => { const k = pos(e); if (k < 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} mode = cur()[k] === tool ? '.' : tool; set(k, mode, true); if (SIM.UNIT[mode] || mode === 'K') mode = null; };
-  cv.onpointermove = e => { if (mode) { const k = pos(e); if (k >= 0) set(k, mode, false); } }; cv.onpointerup = cv.onpointercancel = () => { mode = null; };
+  function apply(s, log) { const q = SIM.check(s), p = SIM.check(cur()); if (q.cost > SIM.BUDGET && q.cost > p.cost) return APP.toast('Monete finite'); if (q.units > SIM.MAX_UNITS && q.units > p.units) return APP.toast('Massimo 6 personaggi'); put(s, log); }
+  const loc = e => { const p = VIEW.pt(e); return { x: (p.x - cv.offsetLeft - 4) / u - OX, y: (p.y - cv.offsetTop - 4) / u - OY }; };
+  const pos = e => { const p = loc(e), x = Math.floor(p.x / Z), y = R - 1 - Math.floor(p.y / Z); return x < 0 || x >= C || y < 0 || y >= R ? -1 : y * C + x; };
+  let carry = null; // ospite trascinato da una stanza all'altra
+  cv.onpointerdown = e => {
+    const k = pos(e); if (k < 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} const [w, o] = at(cur(), k);
+    if (o !== '.') { carry = { k, o, on: false, ...loc(e) }; return; } mode = !guest(tool) && w === tool ? '.' : tool; set(k, mode, true); if (guest(mode)) mode = null;
+  };
+  cv.onpointermove = e => { if (carry) { const p = loc(e); if (pos(e) !== carry.k) carry.on = true; carry.x = p.x; carry.y = p.y; if (carry.on) draw(); } else if (mode) { const k = pos(e); if (k >= 0) set(k, mode, false); } };
+  cv.onpointerup = e => {
+    mode = null; if (!carry) return; const { k, o, on } = carry, j = pos(e); carry = null; if (!on) { const w = at(cur(), k)[0]; if (tool === o && o !== 'K') set(k, '.', true); else if (tool !== w) set(k, tool, true); return; }
+    if (j < 0 || j === k) return draw(); let s = cur(); const [w1] = at(s, k), [w2, o2] = at(s, j); s = write(s, k, w1, o2); s = write(s, j, w2 === '.' ? 'w' : w2, o); apply(s, true); draw();
+  };
+  cv.onpointercancel = () => { mode = carry = null; draw(); };
   function draw() {
-    if ($('ed').hidden) return; const side = Math.floor(Math.min($('ed').clientHeight - $('edtop').offsetHeight - 26, $('ed').clientWidth * .5)); u = (side - 8) / 8.8; const w = side - 8, d = 2; cv.style.width = cv.style.height = side + 'px'; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); ART.sky(c, w, w, 0, 3, 0);
-    const q = SIM.check(cur()), x0 = u * .5, y0 = u * .5, gy = y0 + (R + SIM.BASE) * u; c.fillStyle = '#7ed23f'; c.fillRect(0, gy, w, w); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x0, y0, C * u, R * u); c.strokeStyle = 'rgba(42,20,48,.25)'; c.lineWidth = 1; for (let i = 0; i <= C; i++) { c.beginPath(); c.moveTo(x0 + i * u, y0); c.lineTo(x0 + i * u, y0 + R * u); c.moveTo(x0, y0 + i * u); c.lineTo(x0 + C * u, y0 + i * u); c.stroke(); }
-    c.save(); c.translate(x0 + C / 2 * u, gy); c.scale(u, u); ART.cart(c, 0, 0, 0); c.restore();
-    for (const pass of [0, 1]) [...cur()].forEach((t, k) => { const ch = SIM.UNIT[t] || t === 'K' || t === 'd'; if (t === '.' || !!ch !== !!pass) return; const x = k % C, y = (k - x) / C; c.save(); c.translate(x0 + (x + .5) * u, y0 + (R - y - .5) * u); c.scale(u, u); ART.piece(c, t, { team: 0, k, mark: t === 'd', time: 1 }); if (q.bad.includes(k)) { c.fillStyle = 'rgba(226,40,40,.6)'; c.fillRect(-.5, -.5, 1, 1); } c.restore(); });
+    if ($('ed').hidden) return; const side = Math.floor(Math.min($('ed').clientHeight - $('edtop').offsetHeight - 26, $('ed').clientWidth * .5)); u = (side - 8) / SPAN; const w = side - 8, d = 2; cv.style.width = cv.style.height = side + 'px'; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); ART.sky(c, w, w, 0, 3, 0);
+    const q = SIM.check(cur()), x0 = u * OX, y0 = u * OY, gy = y0 + (R * Z + SIM.BASE) * u; c.fillStyle = '#7ed23f'; c.fillRect(0, gy, w, w); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x0, y0, C * Z * u, R * Z * u); c.strokeStyle = 'rgba(42,20,48,.25)'; c.lineWidth = 1; for (let i = 0; i <= C; i++) { const z = i * Z * u, l = C * Z * u; c.beginPath(); c.moveTo(x0 + z, y0); c.lineTo(x0 + z, y0 + l); c.moveTo(x0, y0 + z); c.lineTo(x0 + l, y0 + z); c.stroke(); }
+    c.save(); c.translate(x0 + C * Z / 2 * u, gy); c.scale(u, u); ART.cart(c, 0, 0, 0); c.restore();
+    const G = SIM.parse(cur()), has = (x, y) => x >= 0 && x < C && y >= 0 && y < R && G[y * C + x][0] !== '.', who = (t, x, y) => { c.save(); c.translate(x, y + .1 * u); c.scale(u * .96, u * .96); ART.piece(c, t, { team: 0, mark: t === 'd', time: 1 }); c.restore(); };
+    G.forEach(([t, o], k) => {
+      if (t === '.') return; const x = k % C, y = (k - x) / C, px = x0 + (x + .5) * Z * u, py = y0 + (R - y - .5) * Z * u, lifted = carry && carry.on && carry.k === k, box = f => { c.save(); c.translate(px, py); c.scale(u * Z, u * Z); f(); c.restore(); };
+      box(() => { if (!has(x, y + 1)) { c.save(); c.translate(0, -.5); if (!has(x - 1, y) && !has(x + 1, y) && y > 1) ART.roof(c, 0, 1); else if (t !== 'e') ART.merlon(c, t, 0, 0); c.restore(); } ART.room(c, t, k, { team: 0, empty: o === '.' || lifted, time: 1 }); }); if (o !== '.' && !lifted) who(o, px, py);
+      box(() => { ART.wall(c, t, k, { time: 1 }); if (q.bad.includes(k)) { c.fillStyle = 'rgba(226,40,40,.55)'; c.fillRect(-.5, -.5, 1, 1); } });
+    });
+    if (carry && carry.on) who(carry.o, x0 + carry.x * u, y0 + carry.y * u);
     $('cost').textContent = q.cost + ' / ' + SIM.BUDGET + ' monete'; $('meter').firstChild.style.width = Math.min(100, q.cost / SIM.BUDGET * 100) + '%'; $('meter').className = 'meter' + (q.ok ? '' : ' bad'); $('msg').textContent = q.ok ? q.units + ' in squadra' : q.err; [...$('slots').children].forEach((b, i) => b.classList.toggle('on', i === slot));
     for (const b of document.querySelectorAll('.pal button')) { b.classList.toggle('on', b.dataset.t === tool); b.setAttribute('aria-pressed', b.dataset.t === tool); }
-    const e = $('info'), i = SIM.spec(tool), t = mk('div'); e.textContent = ''; if (tool === '.') { t.append(mk('strong', 'Gomma'), mk('div', 'Tocca o trascina per togliere i pezzi.')); e.append(mk('span'), t); return; }
+    const e = $('info'), i = SIM.spec(tool), t = mk('div'); e.textContent = ''; if (tool === '.') { t.append(mk('strong', 'Gomma'), mk('div', 'Tocca una stanza: prima esce chi ci abita, poi si toglie il muro.')); e.append(mk('span'), t); return; }
     const st = ['Vita ' + i.hp]; if (i.dmg) st.push(('gyq'.includes(tool) ? 'danno 5 × ' : tool === 'u' ? 'danno 7 × ' : 'danno ') + i.dmg); if (Math.abs(i.push) > 3) st.push(i.push < 0 ? 'attira' : 'spinge'); if (i.mode) st.unshift(i.mode); if (SIM.TAP[tool]) st.push('in volo: tocca per ' + SIM.TAP[tool]); if (i.cd) st.push(i.cd === 1 ? 'pronto ogni turno' : 'ogni ' + i.cd + ' turni'); t.append(mk('strong', i.name), mk('div', i.info), mk('div', st.join(', '))); t.lastChild.style.opacity = .75; e.append(ART.icon(tool, 66, 0, { mood: 'happy', time: 1 }), t);
   }
   const btn = (box, t, n, cost) => { const b = mk('button'); b.dataset.t = t; b.setAttribute('aria-label', n); if (t === '.') { b.append(mk('b', '✕')); b.firstChild.style.cssText = 'font-size:28px;line-height:56px'; } else b.append(ART.icon(t, 58, 0), mk('span', cost)); b.onclick = () => { tool = t; draw(); }; box.append(b); };
-  for (const t of 'wsicedK') btn($('pm'), t, SIM.MAT[t].name, SIM.MAT[t].cost); btn($('pm'), '.', 'Gomma', ''); for (const t in SIM.UNIT) btn($('pu'), t, SIM.UNIT[t].name, SIM.UNIT[t].cost);
+  for (const t of 'wsice') btn($('pm'), t, SIM.MAT[t].name, SIM.MAT[t].cost); for (const t of 'Kd') btn($('pu'), t, SIM.HOST[t].name, SIM.HOST[t].cost); btn($('pm'), '.', 'Gomma', ''); for (const t in SIM.UNIT) btn($('pu'), t, SIM.UNIT[t].name, SIM.UNIT[t].cost);
   for (let i = 0; i < 3; i++) { const b = mk('button', String(i + 1)); b.setAttribute('aria-label', 'Castello ' + (i + 1)); b.onclick = () => { slot = i; hist = []; store.set('slot', i); draw(); }; $('slots').append(b); }
   $('preset').append(new Option('Modelli…', '')); SIM.PRESETS.forEach((p, i) => $('preset').append(new Option(p.name, i))); $('preset').onchange = e => { if (e.target.value) put(SIM.PRESETS[e.target.value].s); e.target.value = ''; };
-  $('undo').onclick = () => { if (hist.length) put(hist.pop(), false); }; $('clear').onclick = () => put('...K'.padEnd(C * R, '.')); addEventListener('resize', () => draw()); return { draw };
+  $('undo').onclick = () => { if (hist.length) put(hist.pop(), false); }; $('clear').onclick = () => put('....wK'.padEnd(SIM.LEN, '.')); addEventListener('resize', () => draw()); return { draw };
 })();
 APP.route();

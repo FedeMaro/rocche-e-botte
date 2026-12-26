@@ -1,7 +1,7 @@
 // Stanza per GitHub Pages: collegamento diretto tra browser con PeerJS, a stella attorno a chi ospita.
 // Offre le stesse quattro chiamate usate da net.js: presence, peers, onPeers, onConnection.
 const P2P = window.claude ? null : (() => {
-  const CODE = /^[a-z0-9]{8}$/, PRE = 'rocche-botte-', LOST = 6000;
+  const CODE = /^[a-z0-9]{8}$/, PRE = 'rocche-botte3-', LOST = 6000;
   const inHash = location.hash.slice(1), client = CODE.test(inHash);
   const fresh = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
   let code = client ? inHash : store.get('code', ''); if (!CODE.test(code)) store.set('code', code = fresh());

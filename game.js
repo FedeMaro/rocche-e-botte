@@ -7,8 +7,9 @@ const VIEW = { rot: false, w: 0, h: 0 }; // telefono dritto = schermata ruotata 
 })();
 const GAME = (() => {
   const $ = id => document.getElementById(id), cv = $('cv'), c = cv.getContext('2d'), game = $('game');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), COLS = SIM.COLS;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), COLS = SIM.COLS, Z = SIM.Z;
   let W = 0, H = 0, key = '', size = '', parts = [], texts = [], bolts = [], beams = [], tails = [], shake = 0, punch = 0, flash = 0, time = 0, sel = 0, aims = {}, drag = null, pend = 0, tray = [], hud = [], muted = store.get('mute', false);
+  let info = null, spots = {}, missed = false; // riquadro della stanza toccata, spostamenti in corso, tiro a vuoto
   let trail = [], ghost = [], focus = null, pops = {}, joy = {}, big = { s: '', t: 0 }, endAt = 0, moving = 0, theme = 0;
   const V = { x: 20, y: 5, u: 20 };
 
@@ -29,7 +30,7 @@ const GAME = (() => {
   const names = M => M.pl.map(i => NET.t && NET.t.pl[i] ? NET.t.pl[i].n : '?');
   const mine = M => M.me >= 0 && !M.S.forts[M.me].deadTick ? M.S.forts[M.me] : null;
   const myTurn = M => M.S.turn.p === M.me && M.S.turn.ph === 'play' && !M.S.over && performance.now() > pend;
-  const top = f => { let m = 1; f.grid.forEach((q, k) => { if (q) m = Math.max(m, Math.floor(k / COLS) + 1); }); return m + SIM.BASE; };
+  const top = f => { let m = 1; f.grid.forEach((q, k) => { if (q) m = Math.max(m, (Math.floor(k / COLS) + 1) * Z); }); return m + SIM.BASE; };
 
   // ---- effetti
   const add = p => { if (parts.length < 420) parts.push(p); };
@@ -44,8 +45,13 @@ const GAME = (() => {
     for (const e of S.ev) {
       if (e.e === 'boom') { add({ k: 'star', x: e.x, y: e.y, r: e.r * 1.25, t: 1, col: e.k === 'f' ? '#ff7a1f' : e.k === 'z' ? '#a9e8ff' : e.k === 'n' ? '#ff6f91' : '#ffe14a' }); smoke(e.x, e.y, 5 + e.r * 2, e.r, e.k === 'z' ? '#d8f6ff' : '#fff'); burst(e.x, e.y, ART.THEME[theme].dirt, 6, 7); shake = Math.min(18, shake + e.r * 5); punch = Math.min(.16, punch + e.r * .05); add({ k: 'ring', x: e.x, y: e.y, r: e.r * 2.6, t: 1, col: '#fff' }); for (let i = 0; i < (calm.matches ? 0 : 7); i++) { const a = Math.random() * 7, v = 5 + Math.random() * 8; add({ k: 'ember', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 5, r: .13, col: e.k === 'z' ? '#c9f1ff' : '#ffb52b', t: 1 }); } sound(1000, 50, .2 + e.r * .16, .3, 'n'); sound(150, 40, .3, .25, 'sine'); focus = { x: e.x, y: e.y }; }
       if (e.e === 'break') { burst(e.x, e.y, DUST[e.t] || ART.TINT[e.t], e.q ? 3 : 7, 7); if (!e.q) sound(320, 90, .1, .06, 'square'); if (SIM.UNIT[e.t]) { add({ k: 'fly', c: e.t, p: e.p, x: e.x, y: e.y, vx: (Math.random() - .5) * 9, vy: 10 + Math.random() * 4, t: 2, a: 0, r: 1 }); if (!e.q) say(e.x, e.y + 1, SIM.UNIT[e.t].name + ' è fuori!'); } if (e.t === 'd' && !e.q) say(e.x, e.y + 1, 'Era finta!', '#ffc62b', 1.3); S.forts.forEach(f => { if (f.p !== e.p) joy[f.p] = 1.6; }); }
+      if (e.e === 'dmg' && e.d > 4) { missed = false; say(e.x, e.y + .4, '−' + Math.round(e.d), '#fff', .8 + Math.min(.7, e.d / 300)); }
+      if (e.e === 'ouch' && Math.random() < .6) say(e.x, e.y + .7, ['Ahi!', 'Ehi!', 'Uffa!', 'Oplà!', 'Mamma!'][Math.floor(Math.random() * 5)], '#ffe14a', .85);
+      if (e.e === 'flee') { spots[e.p + '.' + e.u] = { dx: e.dx, dy: e.dy, t: 1 }; if (!e.own) say(e.x, e.y + .8, 'Cambio stanza!', '#b4ec5c', .9); sound(420, 760, .16, .12, 'sine'); }
+      if (e.e === 'trap') say(e.x, e.y + .9, e.t === 'K' ? 'Botte scoperta!' : 'Reggo io!', '#ffc62b', 1.1);
+      if (e.e === 'cap') say(e.x, e.y + 2, 'La botte regge!', '#ffe14a', 1.3);
       if (e.e === 'core') { flash = Math.max(flash, .25); say(e.x, e.y + 1.2, '−' + Math.round(e.d), '#ff4d3d', 1.5); sound(220, 110, .25, .15, 'sawtooth'); joy[S.turn.p] = 2; }
-      if (e.e === 'fire') { smoke(e.x, e.y, 5, .8); say(e.x, e.y + 1.2, CRY[e.k], '#fff', 1.1); if (e.pw > 1) { say(e.x, e.y + 2.4, 'FURIA!', '#ff4d3d', 1.8); sound(120, 500, .5, .25, 'sawtooth'); } if (e.k === 'l' || e.k === 'q') sound(300, 1600, .3, .15, 'sawtooth'); sound(e.k === 'm' ? 140 : 340, 60, .25, .28); shake = Math.min(16, shake + 3); trail = []; focus = null; }
+      if (e.e === 'fire') { smoke(e.x, e.y, 5, .8); say(e.x, e.y + 1.2, CRY[e.k], '#fff', 1.1); if (e.pw > 1) { say(e.x, e.y + 2.4, 'FURIA!', '#ff4d3d', 1.8); sound(120, 500, .5, .25, 'sawtooth'); } if (e.k === 'l' || e.k === 'q') sound(300, 1600, .3, .15, 'sawtooth'); sound(e.k === 'm' ? 140 : 340, 60, .25, .28); shake = Math.min(16, shake + 3); trail = []; focus = null; missed = true; }
       if (e.e === 'bolt') { bolts.push({ x: e.x, y: e.y, t: 1, z: Array.from({ length: 9 }, () => Math.random() * 1.4 - .7) }); shake = 16; sound(2400, 80, .6, .35, 'n'); focus = { x: e.x, y: e.y + 2 }; }
       if (e.e === 'puff') { pops[e.p + '.' + e.u] = 1; if (e.k === 'u') { smoke(e.x, e.y, 2, .4); sound(500, 120, .07, .16, 'square'); } }
       if (e.e === 'beam') { beams.push({ ...e, t: 1 }); shake = 12; sound(1800, 200, .5, .22, 'sawtooth'); focus = { x: e.x2, y: e.y2 }; add({ k: 'star', x: e.x2, y: e.y2, r: 1.6, t: 1, col: '#d6ff5a' }); }
@@ -69,11 +75,12 @@ const GAME = (() => {
       if (e.e === 'dead') { shake = 18; punch = .25; flash = .8; smoke(e.x, e.y, 26, 4); add({ k: 'star', x: e.x, y: e.y, r: 5, t: 1, col: '#ff7a1f' }); sound(500, 30, 1.2, .45, 'n'); focus = { x: e.x, y: e.y }; }
       if (e.e === 'flood') { say(S.W / 2, S.water + 3, 'L’acqua sale!', '#bfe9ff', 2); sound(200, 400, .6, .1, 'n'); }
       if (e.e === 'late') shout('Tempo scaduto!');
-      if (e.e === 'turn') { focus = null; keys = false; if (e.p === M.me) { shout('Tocca a te!'); sound(520, 780, .18, .14, 'sine'); pickBest(M); } else shout('Tocca a ' + nm[e.p]); if (trail.length && ghostOwner === M.me) ghost = trail; trail = []; }
+      if (e.e === 'block' || e.e === 'boing' || e.e === 'slam' || e.e === 'stick') missed = false;
+      if (e.e === 'turn') { if (missed) S.forts.forEach(f => { if (!f.deadTick && f.p !== lastP) { say(f.x, f.y + top(f) + 1.6, ['Mancato!', 'Ah ah!', 'Troppo storto!'][Math.floor(Math.random() * 3)], '#fff', 1.2); joy[f.p] = 1.6; } }); missed = false; lastP = e.p; info = null; focus = null; keys = false; if (e.p === M.me) { shout('Tocca a te!'); sound(520, 780, .18, .14, 'sine'); pickBest(M); } else shout('Tocca a ' + nm[e.p]); if (trail.length && ghostOwner === M.me) ghost = trail; trail = []; }
     }
     S.ev.length = 0;
   }
-  let ghostOwner = -1;
+  let ghostOwner = -1, lastP = -1;
 
   // ---- comandi
   const at = (M, u) => { const f = mine(M); return f ? SIM.find(f, u) : null; };
@@ -81,7 +88,7 @@ const GAME = (() => {
   const vec = (a, t) => { const v = (SIM.spec(t).v || 0) * (t === 'l' ? 100 : a.p) / 100, r = a.a * Math.PI / 180; return [Math.cos(r) * v, Math.sin(r) * v]; };
   function buildTray(M) {
     const el = $('tray'); el.textContent = ''; tray = []; sel = -1; aims = {}; if (M.me < 0) return;
-    M.S.forts[M.me].grid.filter(q => q && q.u >= 0).sort((a, b) => a.u - b.u).forEach((q, i) => {
+    M.S.forts[M.me].grid.map(q => q && q.o).filter(q => q && q.u >= 0).sort((a, b) => a.u - b.u).forEach((q, i) => {
       const b = document.createElement('button'), s = document.createElement('b'); b.setAttribute('aria-label', SIM.spec(q.t).name); b.title = SIM.spec(q.t).name; b.append(ART.icon(q.t, 60, M.me), s); if (SIM.spec(q.t).free) b.className = 'free'; b.onclick = () => { sel = q.u; showAim(M); }; el.append(b); tray.push({ u: q.u, t: q.t, b, s, i });
     });
   }
@@ -111,19 +118,28 @@ const GAME = (() => {
   function pull(e) {
     const M = NET.match, a = M && at(M, sel); if (!a || !drag) return; const p = VIEW.pt(e), t = a.c.t; drag.px = p.x; drag.py = p.y; const dx = drag.x - p.x, dy = p.y - drag.y, l = Math.hypot(dx, dy), q = aimOf(M, sel); drag.far = Math.max(drag.far, l);
     if (t === 'q') { drag.live = p.y < H - 88 && (!drag.own || drag.far > 12); q.x = Math.max(1, Math.min(M.S.W - 1, V.x + (p.x - W / 2) / V.u)); return; }
-    drag.live = l > FULL() * .14; if (!drag.live) return; q.a = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360; q.p = Math.max(12, Math.min(100, l / FULL() * 100));
+    drag.live = l > FULL() * .14; if (!drag.live) return; info = null; q.a = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360; q.p = Math.max(12, Math.min(100, l / FULL() * 100));
     const k = Math.floor(q.p / 10); if (k !== drag.k) { drag.k = k; sound(140 + k * 28, 150 + k * 30, .05, .07); } // scricchiolio dell'elastico
     if (performance.now() - drag.sent > 350 && !SIM.spec(t).self) { drag.sent = performance.now(); NET.act(11, sel, SIM.packAim(...vec(q, t))); }
   }
+  const under = (M, p) => { const x = V.x + (p.x - W / 2) / V.u, y = V.y - (p.y - H / 2) / V.u; for (const f of M.S.forts) if (!f.deadTick) { const k = SIM.hitCell(f, x, y); if (k >= 0) return { f, k, q: f.grid[k] }; } return null; };
+  const near = (a, k) => a && a.k >= 0 && Math.abs(a.gx - k % COLS) + Math.abs(a.gy - Math.floor(k / COLS)) === 1;
+  const canMove = (M, k) => { const f = mine(M), q = f && f.grid[k]; return !!q && myTurn(M) && !M.S.turn.free && !q.o && q.hp > 0 && near(at(M, sel), k); };
+  let press = null;
+  function touch(M, h) { // tocco senza trascinare: scegli chi c'è dentro, spostalo o guarda com'è messa la stanza
+    if (!h) { info = null; return; } const old = info; info = { p: h.f.p, k: h.k, t: 3.2 }; if (h.f.p !== M.me) return;
+    if (h.q.o && h.q.o.u >= 0) { sel = h.q.o.u; return; }
+    if (canMove(M, h.k)) { if (old && old.p === M.me && old.k === h.k && old.move) { info = null; NET.act(14, sel, h.k); } else info.move = 1; }
+  }
   cv.addEventListener('pointerdown', e => {
-    const M = NET.match, f = M && mine(M); if (!f) return; if (canTap(M)) return tap(); const p = VIEW.pt(e);
-    let own = false; for (const t of tray) { const a = at(M, t.u); if (a && Math.hypot(X(a.x) - p.x, Y(a.y) - p.y) < Math.max(V.u * .7, 18)) { sel = t.u; own = true; } }
+    const M = NET.match; if (!M) return; const p = VIEW.pt(e), f = mine(M), h = under(M, p); press = { x: p.x, y: p.y, h }; if (!f) return; if (canTap(M)) { press = null; return tap(); }
+    const own = !!h && h.f === f; if (own && h.q.o && h.q.o.u >= 0) sel = h.q.o.u;
     if (!myTurn(M)) return; const a = at(M, sel), sp = a && SIM.spec(a.c.t); if (!a || sp.self) return; if (a.c.cd > 0) return APP.toast(sp.name + ' torna tra ' + a.c.cd + (a.c.cd > 1 ? ' turni' : ' turno'));
     drag = { x: p.x, y: p.y, px: p.x, py: p.y, far: 0, own, live: false, k: 0, sent: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch {} if (a.c.t === 'q') pull(e);
   });
   cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) pull(e); });
-  cv.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; pull(e); const go = drag.live; drag = null; if (go) fire(); });
-  cv.addEventListener('pointercancel', () => { drag = null; });
+  cv.addEventListener('pointerup', e => { const M = NET.match, p = VIEW.pt(e); if (press && M && Math.hypot(p.x - press.x, p.y - press.y) < 10 && !(drag && drag.live)) touch(M, press.h); press = null; if (!drag || e.pointerId !== drag.id) return; pull(e); const go = drag.live; drag = null; if (go) fire(); });
+  cv.addEventListener('pointercancel', () => { drag = press = null; });
 
   // ---- telecamera
   function camera(M, dt, snap) {
@@ -131,42 +147,59 @@ const GAME = (() => {
     if (S.shots.length || (T.ph !== 'play' && T.ph !== 'intro' && focus)) {
       const p = S.shots.length ? { x: S.shots.reduce((a, s) => a + s.x, 0) / S.shots.length, y: Math.max(...S.shots.map(s => s.y)) } : focus, g = SIM.H(S, p.x), w = S.n > 2 ? 26 : 22;
       x0 = p.x - w / 2; x1 = p.x + w / 2; y0 = Math.min(g, S.water + 1) - 1.5; y1 = Math.max(g + 9, Math.min(p.y + 2.5, 24));
+    } else if (T.ph === 'play' && T.t > SIM.TURN - 42 && !drag && !S.forts[T.p].deadTick && !calm.matches) { // a inizio turno si guarda da vicino chi gioca
+      const f = S.forts[T.p]; x0 = f.x - 7; x1 = f.x + 7; y0 = f.y - 1.2; y1 = f.y + top(f) + 2.2;
     } else { const bx = S.crates.map(q => q.x); x0 = Math.min(...fs.map(f => f.x), ...bx.map(x => x + 3)) - 5.4; x1 = Math.max(...fs.map(f => f.x), ...bx.map(x => x - 3)) + 5.4; y0 = Math.min(...fs.map(f => f.y)) - 1.4; y1 = Math.max(...fs.map(f => f.y + top(f))) + 2.2; }
-    const side = 0, pt = 58, pb = Math.min(96, H * .2), u = Math.min((W - side) / (x1 - x0), (H - pt - pb) / (y1 - y0), 64), k = snap ? 1 : 1 - Math.exp(-dt * 3.6); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < S.W + 6) cx = Math.max(hw - 3, Math.min(S.W + 3 - hw, cx)); cx = Math.max(cx, x1 - (W / 2 - side) / u);
+    const side = 0, pt = 58, pb = Math.min(96, H * .2), u = Math.min((W - side) / (x1 - x0), (H - pt - pb) / (y1 - y0), 72), k = snap ? 1 : 1 - Math.exp(-dt * 3.6); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < S.W + 6) cx = Math.max(hw - 3, Math.min(S.W + 3 - hw, cx)); cx = Math.max(cx, x1 - (W / 2 - side) / u);
     // terreno appoggiato sopra i pulsanti
     const cy = y0 + (H / 2 - pb) / u; V.u += (u - V.u) * k; V.x += (cx - V.x) * k; V.y += (cy - V.y) * k;
   }
 
   // ---- disegno
-  function piece(M, f, q, gx, gy, k) {
-    const S = M.S, ch = SIM.UNIT[q.t] || q.t === 'K' || q.t === 'd', id = f.p + '.' + q.u; c.save(); c.translate((gx + .5 - COLS / 2) * f.dir, -(gy + .5 + SIM.BASE)); if (drag && drag.live && f.p === M.me && q.u === sel && q.t !== 'q') { const m = aimOf(M, sel), z = m.p / 100 * .62, w = m.a * Math.PI / 180; c.translate(-Math.cos(w) * z + (m.p > 96 ? (Math.random() - .5) * .06 : 0), Math.sin(w) * z); } const lunge = pops[id] || 0; if (lunge > .55) c.translate(f.dir * (lunge - .55) * .9, -(lunge - .55) * .5); const flipX = ch && f.dir < 0 && !(q.t === 'd' && f.p === M.me); if (flipX) c.scale(-1, 1);
-    const o = { team: f.p, k, hp: q.hp / q.max, time: time + k * .7, mark: q.t === 'd' && f.p === M.me };
-    if (ch) {
-      const near = S.shots.some(s => s.p !== f.p && Math.abs(s.x - f.x) < 9) || f.air || f.fall.length; o.mood = q.ice > 0 ? 'ice' : near ? 'scared' : joy[f.p] > 0 ? 'happy' : 'ok'; o.blink = (time * .9 + k * .37) % 3.1 < .13; if (drag && drag.live && f.p === M.me && q.u === sel) o.mood = 'angry'; o.sq = calm.matches ? 0 : drag && drag.live && f.p === M.me && q.u === sel ? aimOf(M, sel).p / 100 * .22 : Math.sin(time * 3 + k) * .025 + (pops[id] || 0) * .3 * Math.sin((pops[id] || 0) * 9) + (joy[f.p] > 0 ? Math.abs(Math.sin(time * 11 + k)) * -.09 : 0);
-      if (q.t === 'b') { let a = 30; if (f.p === M.me && sel === q.u) a = aimOf(M, sel).a; else if (f.aim && f.aim.u === q.u) a = Math.atan2(f.aim.vy, f.aim.vx) * 180 / Math.PI; if (f.dir < 0) a = 180 - a; o.aim = -a * Math.PI / 180; }
-    }
-    ART.piece(c, q.t, o);
-    if (q.hit > 0) { c.globalAlpha = q.hit / 8; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-.5, -.5, 1, 1, .15); c.fill(); c.globalAlpha = 1; }
-    if (q.burn > 0) for (let i = 0; i < 2; i++) { const w = Math.sin(time * 20 + k + i * 2) * .12; c.fillStyle = i ? '#ffe14a' : '#ff5a1f'; const z = i ? .55 : 1; c.beginPath(); c.moveTo(-.4 * z, .5); c.quadraticCurveTo(-.45 * z, -.1, w, -.75 * z); c.quadraticCurveTo(.5 * z, 0, .4 * z, .5); c.fill(); }
-    c.restore();
+  function guest(M, f, r, gx, gy, k) { // chi abita la stanza
+    const S = M.S, q = r.o, id = f.p + '.' + q.u, hot = f.p === M.me && q.u === sel && q.u >= 0, pulled = drag && drag.live && hot && q.t !== 'q'; c.save(); c.translate(((gx + .5) * Z - SIM.HALF) * f.dir, -((gy + .5) * Z + SIM.BASE) + .1);
+    const mv = spots[id]; if (mv) { const e = mv.t * mv.t; c.translate(mv.dx * Z * f.dir * e, -mv.dy * Z * e - Math.sin(mv.t * Math.PI) * .5); }
+    if (pulled) { const m = aimOf(M, sel), z = m.p / 100 * .62, w = m.a * Math.PI / 180; c.translate(-Math.cos(w) * z + (m.p > 96 ? (Math.random() - .5) * .06 : 0), Math.sin(w) * z); }
+    const lunge = pops[id] || 0; if (lunge > .55) c.translate(f.dir * (lunge - .55) * .9, -(lunge - .55) * .5); if (r.hp <= 0) c.translate((Math.random() - .5) * .03, 0);
+    if (f.dir < 0 && !(q.t === 'd' && f.p === M.me)) c.scale(-1, 1); const z = q.t === 'K' || q.t === 'd' ? .92 : .98; c.scale(z, z);
+    const o = { team: f.p, k, hp: q.hp / q.max, time: time + k * .7, mark: q.t === 'd' && f.p === M.me }, scared = S.shots.some(s => s.p !== f.p && Math.abs(s.x - f.x) < 9) || f.air || f.fall.length || r.burn > 0 || r.hp <= 0;
+    o.mood = q.ice > 0 ? 'ice' : pulled ? 'angry' : scared || q.hit > 0 ? 'scared' : joy[f.p] > 0 ? 'happy' : 'ok'; o.blink = (time * .9 + k * .37) % 3.1 < .13; o.sq = calm.matches ? 0 : pulled ? aimOf(M, sel).p / 100 * .22 : Math.sin(time * 3 + k) * .025 + (pops[id] || 0) * .3 * Math.sin((pops[id] || 0) * 9) + (joy[f.p] > 0 ? Math.abs(Math.sin(time * 11 + k)) * -.09 : 0);
+    if (q.t === 'b') { let a = 30; if (hot) a = aimOf(M, sel).a; else if (f.aim && f.aim.u === q.u) a = Math.atan2(f.aim.vy, f.aim.vx) * 180 / Math.PI; if (f.dir < 0) a = 180 - a; o.aim = -a * Math.PI / 180; }
+    ART.piece(c, q.t, o); if (q.hit > 0) { c.globalAlpha = q.hit / 9; c.fillStyle = '#ff4d3d'; c.beginPath(); c.arc(0, 0, .5, 0, 7); c.fill(); c.globalAlpha = 1; } c.restore();
+  }
+  function chamber(M, f, r, gx, gy, k) { // fondo, abitante, muro davanti
+    const box = fn => { c.save(); c.translate(((gx + .5) * Z - SIM.HALF) * f.dir, -((gy + .5) * Z + SIM.BASE)); c.scale(Z, Z); fn(); c.restore(); }, o = { ruin: r.hp <= 0, hp: r.hp / r.max, team: f.p, empty: !r.o, time }, id = r.o && f.p + '.' + r.o.u, out = r.o && (spots[id] || (pops[id] || 0) > .5 || (drag && drag.live && f.p === M.me && r.o.u === sel));
+    box(() => ART.room(c, r.t, k, o)); if (r.o && !out) guest(M, f, r, gx, gy, k);
+    box(() => { ART.wall(c, r.t, k, o); if (r.hit > 0) { c.globalAlpha = r.hit / 9; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-.5, -.5, 1, 1, .06); c.fill(); c.globalAlpha = 1; }
+      if (r.burn > 0) for (let i = 0; i < 4; i++) { const w = Math.sin(time * 20 + k + i * 2) * .06, x = i % 2 ? .22 : -.2, z = i > 1 ? .55 : 1; c.fillStyle = i > 1 ? '#ffe14a' : '#ff5a1f'; c.beginPath(); c.moveTo(x - .2 * z, .5); c.quadraticCurveTo(x - .24 * z, .1, x + w, .5 - .8 * z); c.quadraticCurveTo(x + .26 * z, .15, x + .2 * z, .5); c.fill(); } });
+    return out ? () => guest(M, f, r, gx, gy, k) : null;
   }
   function fort(M, f, fr) {
     const S = M.S, x = f.x + f.vx * fr, y = f.y + (f.air ? f.vy * fr : 0); c.save(); c.translate(X(x), Y(y)); c.scale(V.u, V.u); c.transform(f.c, -f.s, f.s, f.c, 0, 0);
     c.save(); c.translate(-3.3 * f.dir, -.95); if (f.dir < 0) c.scale(-1, 1); c.translate(-.1, 0); ART.flag(c, f.p, time); c.restore();
-    const G = f.grid, solid = (x, y) => x >= 0 && x < COLS && y >= 0 && y < SIM.ROWS && !!G[y * COLS + x];
-    for (let k = 0; k < G.length; k++) { // stanze: parete di fondo dove c'è un tetto o due muri
-      const x = k % COLS, y = Math.floor(k / COLS), q = G[k], open = !q || SIM.UNIT[q.t] || q.t === 'K' || q.t === 'd'; if (!open) continue; let roof = false; for (let j = y + 1; j < SIM.ROWS; j++) if (solid(x, j)) roof = true;
-      if (roof && (solid(x - 1, y) || solid(x + 1, y))) ART.room(c, (x + .5 - COLS / 2) * f.dir, -(y + .5 + SIM.BASE), k, !q);
-    }
-    f.grid.forEach((q, k) => { if (q && 'wsic'.includes(q.t) && !solid(k % COLS, Math.floor(k / COLS) + 1) && k < COLS * (SIM.ROWS - 1) + COLS) ART.merlon(c, q.t, (k % COLS + .5 - COLS / 2) * f.dir, -(Math.floor(k / COLS) + 1 + SIM.BASE)); });
-    f.grid.forEach((q, k) => { if (q && !SIM.UNIT[q.t] && q.t !== 'K' && q.t !== 'd') piece(M, f, q, k % COLS, Math.floor(k / COLS), k); }); f.grid.forEach((q, k) => { if (q && (SIM.UNIT[q.t] || q.t === 'K' || q.t === 'd')) piece(M, f, q, k % COLS, Math.floor(k / COLS), k); });
-    for (const q of f.fall) piece(M, f, q.c, q.gx, Math.max(0, q.y - q.v * fr), q.gx);
+    const G = f.grid, solid = (x, y) => x >= 0 && x < COLS && y >= 0 && y < SIM.ROWS && !!G[y * COLS + x], late = [];
+    G.forEach((q, k) => { // merli sui tetti piatti, punta sulle torrette
+      const x = k % COLS, y = Math.floor(k / COLS); if (!q || solid(x, y + 1) || q.hp <= 0) return; c.save(); c.translate(((x + .5) * Z - SIM.HALF) * f.dir, -((y + 1) * Z + SIM.BASE)); c.scale(Z, Z);
+      if (!solid(x - 1, y) && !solid(x + 1, y) && y > 1) ART.roof(c, f.p, time); else if (q.t !== 'e') ART.merlon(c, q.t, 0, 0); c.restore();
+    });
+    G.forEach((q, k) => { if (q) late.push(chamber(M, f, q, k % COLS, Math.floor(k / COLS), k)); });
+    for (const q of f.fall) late.push(chamber(M, f, q.c, q.gx, Math.max(0, q.y - q.v * fr / Z), q.gx));
     ART.cart(c, f.p, (f.turn || 0) / .44, f.ice > 0);
-    if (f.p === M.me) { const a = SIM.find(f, sel); if (a) { c.strokeStyle = '#fff'; c.lineWidth = .1; c.setLineDash([.35, .2]); c.lineDashOffset = -time; c.beginPath(); c.arc((a.gx + .5 - COLS / 2) * f.dir, -(a.gy + .5 + SIM.BASE), .8, 0, 7); c.stroke(); c.setLineDash([]); } }
+    if (f.p === M.me) { // stanza scelta e stanze libere in cui può spostarsi
+      const a = SIM.find(f, sel), box = (gx, gy, d) => { c.beginPath(); c.roundRect((gx * Z - SIM.HALF) * f.dir - (f.dir < 0 ? Z : 0) - d, -((gy + 1) * Z + SIM.BASE) - d, Z + 2 * d, Z + 2 * d, .16); };
+      if (a && myTurn(M)) { box(a.gx, a.gy, .05); c.strokeStyle = '#ffe14a'; c.lineWidth = .16; c.stroke(); for (let k = 0; k < G.length; k++) if (canMove(M, k)) { box(k % COLS, Math.floor(k / COLS), -.12); c.strokeStyle = '#fff'; c.globalAlpha = .55 + Math.sin(time * 4) * .25; c.lineWidth = .09; c.setLineDash([.28, .2]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; } }
+    }
+    for (const g of late) if (g) g();
     if (f.shield > 0) { c.fillStyle = 'rgba(255,111,145,.28)'; c.strokeStyle = '#fff'; c.lineWidth = .14; c.beginPath(); c.arc(0, -3, 5.5 + Math.sin(time * 4) * .08, 0, 7); c.fill(); c.stroke(); c.lineWidth = .3; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(0, -3, 4.9, 3.6, 4.4); c.stroke(); }
     c.restore();
     const ty = Y(y + top(f) + .7), nm = names(M)[f.p]; if (S.turn.p === f.p && !S.over && S.turn.ph === 'play') { const b = calm.matches ? 0 : Math.abs(Math.sin(time * 4)) * 8, q = 10; c.fillStyle = ART.TEAM[f.p]; c.strokeStyle = ART.INK; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(x) - q, ty - 28 - b); c.lineTo(X(x) + q, ty - 28 - b); c.lineTo(X(x), ty - 14 - b); c.closePath(); c.fill(); c.stroke(); }
     label(nm + (f.p === M.me ? ' (tu)' : ''), X(x), ty, 15, '#fff');
+  }
+  function card(M) { // com'è messa la stanza toccata
+    const f = M.S.forts[info.p], r = f && !f.deadTick && f.grid[info.k]; if (!r) { info = null; return; } const o = r.o, pc = (a, b) => Math.max(1, Math.ceil(a / b * 100)) + '%', who = o ? (o.t === 'd' && f.p !== M.me ? SIM.spec('K') : SIM.spec(o.t)).name : '';
+    const L = [r.hp > 0 ? SIM.MAT[r.t].name + ' ' + pc(r.hp, r.max) : 'Muro sfondato', o ? who + (o.t === 'd' && f.p !== M.me ? '' : ' ' + pc(o.hp, o.max)) : 'Libera']; if (info.move) L.push('Tocca ancora: ' + SIM.spec(at(M, sel).c.t).name + ' va qui');
+    const a = SIM.cellPos(f, info.k % COLS, Math.floor(info.k / COLS)); c.font = "800 15px Nunito,sans-serif"; const w = Math.max(...L.map(t => c.measureText(t).width)) + 24, h = L.length * 20 + 12, x = Math.max(6, Math.min(W - w - 6, X(a.x) - w / 2)), up = Y(a.y) - V.u * .9 - h, y = up < 62 ? Y(a.y) + V.u * .9 : up;
+    c.beginPath(); c.roundRect(x, y, w, h, 12); c.fillStyle = '#fffaf0'; c.fill(); c.strokeStyle = ART.INK; c.lineWidth = 3; c.stroke(); c.textAlign = 'center'; L.forEach((t, i) => { c.fillStyle = i === 2 ? '#e0322a' : ART.INK; c.fillText(t, x + w / 2, y + 22 + i * 20); });
   }
   function label(s, x, y, z, col) { c.font = `400 ${z}px 'Lilita One',Nunito,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = z * .32; c.strokeStyle = ART.INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
   function scenery(S) { // alberi e cespugli dietro i castelli, spariscono dove il terreno è saltato
@@ -242,6 +275,7 @@ const GAME = (() => {
     }
     if (flash > .02 && !calm.matches) { c.globalAlpha = Math.min(.55, flash); c.fillStyle = '#fff'; c.fillRect(-30, -30, W + 60, H + 60); c.globalAlpha = 1; } flash *= Math.exp(-dt * 6);
     texts = texts.filter(t => (t.t -= dt * .75) > 0); for (const t of texts) label(t.s, X(t.x), Y(t.y + 1.8 * (1 - t.t)), Math.max(16, V.u * .8) * t.z * Math.min(1, (1 - t.t) * 9 + .3), t.col); c.restore();
+    if (info) { info.t -= dt; if (info.t <= 0) info = null; else card(M); }
     if (S.over && !calm.matches && Math.random() < .5) { const w = S.ranks.indexOf(0); add({ x: V.x + (Math.random() - .5) * W / V.u, y: V.y + H / V.u / 2, vx: 0, vy: -2, r: .16, col: ['#ff4d3d', '#ffe14a', '#59d64a', '#1f9df0'][Math.floor(Math.random() * 4)], t: 2, a: Math.random() * 7 }); if (w >= 0) joy[w] = 1; }
   }
   const put = (e, t) => { if (e.textContent !== t) e.textContent = t; }; let clock, wind;
@@ -254,8 +288,8 @@ const GAME = (() => {
   function frame(now) {
     requestAnimationFrame(frame); const M = NET.match, dt = Math.min(.05, (now - last) / 1000); last = now; if (!M || game.hidden) return; NET.advance(); time += dt;
     if (size !== VIEW.w + 'x' + VIEW.h || cv.width === 300) { const d = Math.min(2, devicePixelRatio || 1); size = VIEW.w + 'x' + VIEW.h; W = VIEW.w; H = VIEW.h; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); }
-    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; theme = M.S.rs0 % 3; base0 = SIM.create(NET.t.su, M.S.rs0).ground; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
-    for (const k in pops) pops[k] = Math.max(0, pops[k] - dt * 2); for (const k in joy) joy[k] -= dt;
+    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; theme = M.S.rs0 % 3; info = null; spots = {}; missed = false; lastP = -1; base0 = SIM.create(NET.t.su, M.S.rs0).ground; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
+    for (const k in pops) pops[k] = Math.max(0, pops[k] - dt * 2); for (const k in joy) joy[k] -= dt; for (const k in spots) if ((spots[k].t -= dt * 2.6) <= 0) delete spots[k];
     effects(M); camera(M, dt, snap); draw(M, dt); const S = M.S, T = S.turn, nm = names(M), me = myTurn(M);
     hud.forEach((h, k) => { const f = S.forts[k], v = Math.max(0, f.hp); put(h.s, nm[k] + ' ' + Math.ceil(v)); h.b.style.width = v / f.max * 100 + '%'; h.d.classList.toggle('out', !!f.deadTick); h.d.classList.toggle('now', T.p === k && !S.over); });
     put(wind, 'Vento ' + (S.wind < 0 ? '← ' : S.wind > 0 ? '→ ' : '') + Math.abs(S.wind).toFixed(1).replace('.', ',')); const sec = Math.ceil(T.t / SIM.TPS); put(clock, T.ph === 'play' ? String(sec) : '…'); clock.classList.toggle('hot', T.ph === 'play' && sec <= 8);

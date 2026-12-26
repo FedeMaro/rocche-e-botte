@@ -56,7 +56,7 @@ const NET = (() => {
       if (!h || !['lobby', 'prep', 'play', 'res', 'end'].includes(h.ph) || !Array.isArray(h.pl) || !h.pl.length || h.pl.length > 3) return null;
       const n = h.pl.length, num = a => h.pl.map((_, i) => Number(a && a[i]) || 0);
       const sch = (Array.isArray(h.sch) ? h.sch : []).slice(0, 30).map(m => m.filter(i => int(i, 0, n - 1)).slice(0, 3)).filter(m => m.length > 1);
-      return { id: text(h.id, 12), ph: h.ph, fmt: text(h.fmt, 1), legs: int(h.legs, 1, 3) ? h.legs : 1, pl: h.pl.map(p => ({ id: text(p.id, 24), n: text(p.n, 14) || 'Botte', b: p.b ? 1 : 0 })), sch, i: int(h.i, 0, 99) ? h.i : 0, sc: num(h.sc), w: num(h.w), mk: text(h.mk, 30), su: (Array.isArray(h.su) ? h.su : []).slice(0, 3).map(s => text(s, 49)), sd: int(h.sd, 1, 2147483647) ? h.sd : 1, last: Array.isArray(h.last) ? h.last.map(Number) : null };
+      return { id: text(h.id, 12), ph: h.ph, fmt: text(h.fmt, 1), legs: int(h.legs, 1, 3) ? h.legs : 1, pl: h.pl.map(p => ({ id: text(p.id, 24), n: text(p.n, 14) || 'Botte', b: p.b ? 1 : 0 })), sch, i: int(h.i, 0, 99) ? h.i : 0, sc: num(h.sc), w: num(h.w), mk: text(h.mk, 30), su: (Array.isArray(h.su) ? h.su : []).slice(0, 3).map(s => text(s, 60)), sd: int(h.sd, 1, 2147483647) ? h.sd : 1, last: Array.isArray(h.last) ? h.last.map(Number) : null };
     } catch { return null; }
   }
 
@@ -90,7 +90,7 @@ const NET = (() => {
       for (const p of ps) {
         const k = M.pl.findIndex(i => t.pl[i].id === p.presence.id), q = p.presence.q;
         if (k < 0 || !Array.isArray(q) || q[0] !== M.key || !Array.isArray(q[1])) continue;
-        for (const c of q[1].slice(0, 8)) if (Array.isArray(c) && Number.isSafeInteger(c[0]) && c[0] > (M.seq[k] || 0) && int(c[1], 0, 13) && int(c[2], -9999, 9999) && int(c[3], -9999, 59999999)) {
+        for (const c of q[1].slice(0, 8)) if (Array.isArray(c) && Number.isSafeInteger(c[0]) && c[0] > (M.seq[k] || 0) && int(c[1], 0, 14) && int(c[2], -9999, 9999) && int(c[3], -9999, 59999999)) {
           M.seq[k] = c[0]; if (M.log.length < 4000) M.log.push([M.T, k, c[1], c[2], c[3]]);
         }
       }
