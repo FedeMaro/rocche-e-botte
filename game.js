@@ -36,7 +36,10 @@ const GAME = (() => {
   const add = p => { if (parts.length < 420) parts.push(p); };
   function burst(x, y, col, n, sp) { if (calm.matches) n = Math.ceil(n / 4); for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = sp * (.3 + Math.random()); add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 3, r: .1 + Math.random() * .2, col, t: 1, a: Math.random() * 7 }); } }
   function smoke(x, y, n, r, col = '#fff') { if (calm.matches) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) { const a = Math.random() * 7; add({ k: 'smoke', x: x + Math.cos(a) * r * .5, y: y + Math.sin(a) * r * .5, vx: Math.cos(a) * r, vy: Math.sin(a) * r + 1, r: r * (.25 + Math.random() * .3), col, t: 1 }); } }
-  const say = (x, y, s, col = '#fff', z = 1) => texts.push({ x, y, s, col, z, t: 1 });
+  const say = (x, y, s, col = '#fff', z = 1) => { if (texts.some(t => t.s === s && t.t > .5 && Math.abs(t.x - x) < 9)) return; texts.push({ x, y, s, col, z, t: 1, dy: 0 }); if (texts.length > 6) { const i = texts.findIndex(t => t.z < 1); texts.splice(Math.max(0, i), 1); } };
+  function tally(id, x, y, d, col, z) { // colpi ravvicinati sullo stesso castello: un numero solo, che cresce
+    const o = texts.find(t => t.id === id && t.t > .45); if (o) { o.d += d; o.t = Math.max(o.t, .85); } else texts.push({ id, x, y, d, col, t: 1, dy: 0 }); const t = o || texts[texts.length - 1]; t.s = '−' + Math.round(t.d); t.z = z || .8 + Math.min(.7, t.d / 300);
+  }
   const CRY = { b: 'Botto!', p: 'Boing!', g: 'Assaggia!', t: 'Permesso!', f: 'Scotta!', m: 'Bum bum!', a: 'Incornata!', n: 'Vieni qui!', h: 'Scavo!', x: 'Tuono!', y: 'All’attacco!', z: 'Brrr!', K: 'Ptùh!', l: 'Zzzap!', u: 'Ratatà!', q: 'Bombe via!', v: 'Rotolo!', A: 'Splat!', B: 'Vado e torno!', C: 'Muahaha!' };
   const DUST = { w: '#d38b45', s: '#b4b1c4', i: '#66788f', c: '#efc98a', e: '#ff8ad0' };
   const shout = s => { big = { s, t: 1.5 }; };
@@ -45,12 +48,12 @@ const GAME = (() => {
     for (const e of S.ev) {
       if (e.e === 'boom') { add({ k: 'star', x: e.x, y: e.y, r: e.r * 1.25, t: 1, col: e.k === 'f' ? '#ff7a1f' : e.k === 'z' ? '#a9e8ff' : e.k === 'n' ? '#ff6f91' : '#ffe14a' }); smoke(e.x, e.y, 5 + e.r * 2, e.r, e.k === 'z' ? '#d8f6ff' : '#fff'); burst(e.x, e.y, ART.THEME[theme].dirt, 6, 7); shake = Math.min(18, shake + e.r * 5); punch = Math.min(.16, punch + e.r * .05); add({ k: 'ring', x: e.x, y: e.y, r: e.r * 2.6, t: 1, col: '#fff' }); for (let i = 0; i < (calm.matches ? 0 : 7); i++) { const a = Math.random() * 7, v = 5 + Math.random() * 8; add({ k: 'ember', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 5, r: .13, col: e.k === 'z' ? '#c9f1ff' : '#ffb52b', t: 1 }); } sound(1000, 50, .2 + e.r * .16, .3, 'n'); sound(150, 40, .3, .25, 'sine'); focus = { x: e.x, y: e.y }; }
       if (e.e === 'break') { burst(e.x, e.y, DUST[e.t] || ART.TINT[e.t], e.q ? 3 : 7, 7); if (!e.q) sound(320, 90, .1, .06, 'square'); if (SIM.UNIT[e.t]) { add({ k: 'fly', c: e.t, p: e.p, x: e.x, y: e.y, vx: (Math.random() - .5) * 9, vy: 10 + Math.random() * 4, t: 2, a: 0, r: 1 }); if (!e.q) say(e.x, e.y + 1, SIM.UNIT[e.t].name + ' è fuori!'); } if (e.t === 'd' && !e.q) say(e.x, e.y + 1, 'Era finta!', '#ffc62b', 1.3); S.forts.forEach(f => { if (f.p !== e.p) joy[f.p] = 1.6; }); }
-      if (e.e === 'dmg' && e.d > 4) { missed = false; say(e.x, e.y + .4, '−' + Math.round(e.d), '#fff', .8 + Math.min(.7, e.d / 300)); }
-      if (e.e === 'ouch' && Math.random() < .6) say(e.x, e.y + .7, ['Ahi!', 'Ehi!', 'Uffa!', 'Oplà!', 'Mamma!'][Math.floor(Math.random() * 5)], '#ffe14a', .85);
+      if (e.e === 'dmg' && e.d > 4) { missed = false; tally('d' + e.p, e.x, e.y + .4, e.d, '#fff'); }
+      if (e.e === 'ouch' && texts.length < 3 && Math.random() < .5) say(e.x, e.y + .7, ['Ahi!', 'Ehi!', 'Uffa!', 'Oplà!', 'Mamma!'][Math.floor(Math.random() * 5)], '#ffe14a', .85);
       if (e.e === 'flee') { spots[e.p + '.' + e.u] = { dx: e.dx, dy: e.dy, t: 1 }; if (!e.own) say(e.x, e.y + .8, 'Cambio stanza!', '#b4ec5c', .9); sound(420, 760, .16, .12, 'sine'); }
       if (e.e === 'trap') say(e.x, e.y + .9, e.t === 'K' ? 'Botte scoperta!' : 'Reggo io!', '#ffc62b', 1.1);
       if (e.e === 'cap') say(e.x, e.y + 2, 'La botte regge!', '#ffe14a', 1.3);
-      if (e.e === 'core') { flash = Math.max(flash, .25); say(e.x, e.y + 1.2, '−' + Math.round(e.d), '#ff4d3d', 1.5); sound(220, 110, .25, .15, 'sawtooth'); joy[S.turn.p] = 2; }
+      if (e.e === 'core') { flash = Math.max(flash, .25); tally('k' + e.p, e.x, e.y + 1.2, e.d, '#ff4d3d', 1.5); sound(220, 110, .25, .15, 'sawtooth'); joy[S.turn.p] = 2; }
       if (e.e === 'fire') { smoke(e.x, e.y, 5, .8); say(e.x, e.y + 1.2, CRY[e.k], '#fff', 1.1); if (e.pw > 1) { say(e.x, e.y + 2.4, 'FURIA!', '#ff4d3d', 1.8); sound(120, 500, .5, .25, 'sawtooth'); } if (e.k === 'l' || e.k === 'q') sound(300, 1600, .3, .15, 'sawtooth'); sound(e.k === 'm' ? 140 : 340, 60, .25, .28); shake = Math.min(16, shake + 3); trail = []; focus = null; missed = true; }
       if (e.e === 'bolt') { bolts.push({ x: e.x, y: e.y, t: 1, z: Array.from({ length: 9 }, () => Math.random() * 1.4 - .7) }); shake = 16; sound(2400, 80, .6, .35, 'n'); focus = { x: e.x, y: e.y + 2 }; }
       if (e.e === 'puff') { pops[e.p + '.' + e.u] = 1; if (e.k === 'u') { smoke(e.x, e.y, 2, .4); sound(500, 120, .07, .16, 'square'); } }
@@ -85,11 +88,11 @@ const GAME = (() => {
       if (e.e === 'flood') { say(S.W / 2, S.water + 3, 'L’acqua sale!', '#bfe9ff', 2); sound(200, 400, .6, .1, 'n'); }
       if (e.e === 'late') shout('Tempo scaduto!');
       if (e.e === 'block' || e.e === 'boing' || e.e === 'slam' || e.e === 'stick') missed = false;
-      if (e.e === 'turn') { if (missed) S.forts.forEach(f => { if (!f.deadTick && f.p !== lastP) { say(f.x, f.y + top(f) + 1.6, ['Mancato!', 'Ah ah!', 'Troppo storto!'][Math.floor(Math.random() * 3)], '#fff', 1.2); joy[f.p] = 1.6; } }); missed = false; lastP = e.p; info = null; focus = null; keys = false; if (e.p === M.me) { shout('Tocca a te!'); sound(520, 780, .18, .14, 'sine'); pickBest(M); } else shout('Tocca a ' + nm[e.p]); if (trail.length && ghostOwner === M.me) ghost = trail; trail = []; }
+      if (e.e === 'turn') { turnAt = performance.now(); if (missed) S.forts.forEach(f => { if (!f.deadTick && f.p !== lastP) { say(f.x, f.y + top(f) + 1.6, ['Mancato!', 'Ah ah!', 'Troppo storto!'][Math.floor(Math.random() * 3)], '#fff', 1.2); joy[f.p] = 1.6; } }); missed = false; lastP = e.p; info = null; focus = null; keys = false; if (e.p === M.me) { shout('Tocca a te!'); sound(520, 780, .18, .14, 'sine'); pickBest(M); } else shout('Tocca a ' + nm[e.p]); if (trail.length && ghostOwner === M.me) ghost = trail; trail = []; }
     }
     S.ev.length = 0;
   }
-  let ghostOwner = -1, lastP = -1;
+  let ghostOwner = -1, lastP = -1, turnAt = 0;
 
   // ---- comandi
   const at = (M, u) => { const f = mine(M); return f ? SIM.find(f, u) : null; };
@@ -174,13 +177,14 @@ const GAME = (() => {
     if (S.shots.length || (T.ph !== 'play' && T.ph !== 'intro' && focus)) {
       const p = S.shots.length ? { x: S.shots.reduce((a, s) => a + s.x, 0) / S.shots.length, y: Math.max(...S.shots.map(s => s.y)) } : focus, g = SIM.H(S, p.x), w = S.n > 2 ? 26 : 22, edge = S.shots.some(s => s.x < 7 || s.x > S.W - 7 || s.wr && s.age < 330 && (s.x < 14 || s.x > S.W - 14));
       x0 = edge ? 0 : p.x - w / 2; x1 = edge ? S.W : p.x + w / 2; y0 = Math.min(g, S.water + 1) - 1.5; y1 = Math.max(g + 9, Math.min(p.y + 2.5, 24)); // vicino al bordo si vede tutto il campo, così il rientro si segue
+      for (const f of fs) if (f.x > x0 - 2 && f.x < x1 + 2) y1 = Math.max(y1, f.y + top(f) + 1.8);
 
     } else if (warp) { const f = S.forts[T.p]; x0 = Math.max(0, f.x - SIM.WARP - 2); x1 = Math.min(S.W, f.x + SIM.WARP + 2); y0 = 0; y1 = Math.max(12, ...S.plat.map(P => P.y + 8.5), f.y + 9);
     } else if (T.ph === 'play' && T.t > SIM.TURN - 42 && !drag && !S.forts[T.p].deadTick && !calm.matches) { // a inizio turno si guarda da vicino chi gioca
       const f = S.forts[T.p]; x0 = f.x - 7; x1 = f.x + 7; y0 = f.y - 1.2; y1 = f.y + top(f) + 2.2;
     } else { const bx = S.crates.map(q => q.x); x0 = Math.min(...fs.map(f => f.x), ...bx.map(x => x + 3)) - 5.4; x1 = Math.max(...fs.map(f => f.x), ...bx.map(x => x - 3)) + 5.4; y0 = Math.min(...fs.map(f => f.y)) - 1.4; y1 = Math.max(...fs.map(f => f.y + top(f) + (f.fly > 0 ? 3.5 : 0))) + 2.2; for (const P of S.plat) if (P.x < x1 && P.x + P.hp.length > x0) y1 = Math.max(y1, (P.hi || P.y) + 1.6); if (S.map === 2) y0 = Math.min(y0, 1.2); if (S.map === 1) y0 = Math.min(y0, 2.4); }
     const high = Math.max(0, Math.min(1, (y1 - y0 - 13) / 5)); // con i castelli a piani diversi si usa anche lo spazio dietro ai pulsanti
-    const side = 0, pt = 58 - high * 22, pb = Math.min(96, H * .2) * (1 - high * .25), u = Math.min((W - side) / (x1 - x0), (H - pt - pb) / (y1 - y0), 72), k = snap ? 1 : 1 - Math.exp(-dt * 3.6); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < S.W + 6) cx = Math.max(hw - 3, Math.min(S.W + 3 - hw, cx)); cx = Math.max(cx, x1 - (W / 2 - side) / u);
+    const side = 0, pt = 58 - high * 8, pb = Math.min(96, H * .2) * (1 - high * .25), u = Math.min((W - side) / (x1 - x0), (H - pt - pb) / (y1 - y0), 72), k = snap ? 1 : 1 - Math.exp(-dt * 3.6); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < S.W + 6) cx = Math.max(hw - 3, Math.min(S.W + 3 - hw, cx)); cx = Math.max(cx, x1 - (W / 2 - side) / u);
     // terreno appoggiato sopra i pulsanti
     const cy = y0 + (H / 2 - pb) / u; V.u += (u - V.u) * k; V.x += (cx - V.x) * k; V.y += (cy - V.y) * k;
   }
@@ -223,15 +227,35 @@ const GAME = (() => {
     for (const g of late) if (g) g();
     if (f.shield > 0) { c.fillStyle = 'rgba(255,111,145,.28)'; c.strokeStyle = '#fff'; c.lineWidth = .14; c.beginPath(); c.arc(0, -3, 5.5 + Math.sin(time * 4) * .08, 0, 7); c.fill(); c.stroke(); c.lineWidth = .3; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(0, -3, 4.9, 3.6, 4.4); c.stroke(); }
     c.restore();
-    const ty = Y(y + top(f) + .7), nm = names(M)[f.p]; if (S.turn.p === f.p && !S.over && S.turn.ph === 'play') { const b = calm.matches ? 0 : Math.abs(Math.sin(time * 4)) * 8, q = 10; c.fillStyle = ART.TEAM[f.p]; c.strokeStyle = ART.INK; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(x) - q, ty - 28 - b); c.lineTo(X(x) + q, ty - 28 - b); c.lineTo(X(x), ty - 14 - b); c.closePath(); c.fill(); c.stroke(); }
-    label(nm + (f.p === M.me ? ' (tu)' : ''), X(x), ty, 15, '#fff');
+    tags.push({ p: f.p, x: X(x), y: Y(y + top(f) + .7) });
   }
   function card(M) { // com'è messa la stanza toccata
     const f = M.S.forts[info.p], r = f && !f.deadTick && f.grid[info.k]; if (!r) { info = null; return; } const o = r.o, pc = (a, b) => Math.max(1, Math.ceil(a / b * 100)) + '%', who = o ? (o.t === 'd' && f.p !== M.me ? SIM.spec('K') : SIM.spec(o.t)).name : '';
     const L = [r.hp > 0 ? SIM.MAT[r.t].name + ' ' + pc(r.hp, r.max) : 'Muro sfondato', o ? who + (o.t === 'd' && f.p !== M.me ? '' : ' ' + pc(o.hp, o.max)) : 'Libera']; if (info.move) L.push('Tocca ancora: ' + SIM.spec(at(M, sel).c.t).name + ' va qui');
-    const a = SIM.cellPos(f, info.k % COLS, Math.floor(info.k / COLS)); c.font = "800 15px Nunito,sans-serif"; const w = Math.max(...L.map(t => c.measureText(t).width)) + 24, h = L.length * 20 + 12, x = Math.max(6, Math.min(W - w - 6, X(a.x) - w / 2)), up = Y(a.y) - V.u * .9 - h, y = up < 62 ? Y(a.y) + V.u * .9 : up;
+    const a = SIM.cellPos(f, info.k % COLS, Math.floor(info.k / COLS)); c.font = "800 15px Nunito,sans-serif"; const w = Math.max(...L.map(t => c.measureText(t).width)) + 24, h = L.length * 20 + 12, x = Math.max(6, Math.min(W - w - 6, X(a.x) - w / 2)), up = Y(a.y) - V.u * .9 - h, y = up < 62 ? Y(a.y) + V.u * .9 : up; info.box = { x: x - 4, y: y - 4, w: w + 8, h: h + 8 };
     c.beginPath(); c.roundRect(x, y, w, h, 12); c.fillStyle = '#fffaf0'; c.fill(); c.strokeStyle = ART.INK; c.lineWidth = 3; c.stroke(); c.textAlign = 'center'; L.forEach((t, i) => { c.fillStyle = i === 2 ? '#e0322a' : ART.INK; c.fillText(t, x + w / 2, y + 22 + i * 20); });
   }
+  // ---- scritte: ognuna cerca un posto libero, così non si coprono tra loro né finiscono sotto i riquadri
+  let tags = [], taken = [], page = [], pageAt = -1, tagDy = {}, bigS = '';
+  const wide = (s, z) => { c.font = `400 ${z}px 'Lilita One',Nunito,sans-serif`; return c.measureText(s).width + z * .35; };
+  function claim(s, x, y, z, dy, up) { // spostamento verticale libero più vicino, o null se non c'è posto
+    const w = wide(s, z), h = z * 1.2 + (up || 0), cx = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x)), st = Math.max(5, z * .4), lo = h + 2, hi = H - 92;
+    const free = d => { const b = y + d + z * .25, t = b - h; return b >= lo && b <= hi && !taken.some(q => cx - w / 2 < q.x + q.w && cx + w / 2 > q.x && t < q.y + q.h && b > q.y); };
+    for (let i = 0; i < 26; i++) for (const d of i ? [dy - i * st, dy + i * st] : [dy]) if (free(d)) { taken.push({ x: cx - w / 2, y: y + d + z * .25 - h, w, h }); return { x: cx, d }; } return null;
+  }
+  function areas(M) { // cosa occupa già lo schermo: riquadri della pagina, titolo, scheda aperta, mira
+    if (Math.abs(time - pageAt) > .1) { pageAt = time; page = []; const box = (e, dx = 0, dy = 0, mid) => { if (e && !e.hidden && e.offsetWidth) page.push({ x: e.offsetLeft + dx - (mid ? e.offsetWidth / 2 : 0) - 4, y: e.offsetTop + dy - 3, w: e.offsetWidth + 8, h: e.offsetHeight + 6 }); }, h = $('hud'); for (const e of h.children) if (e.className !== 'sp') box(e, h.offsetLeft, h.offsetTop); if (!game.classList.contains('idle') || game.classList.contains('tapnow')) box($('tip')); box($('gad')); const t = $('toast'); if (t.parentNode === game) box(t, 0, 0, true); }
+    taken = page.slice(); if (bigS) { const z = Math.max(28, Math.min(64, W * .05)), w = wide(bigS, z) + 14; taken.push({ x: W / 2 - w / 2, y: 58, w, h: z + 12 }); }
+    if (info && info.box) taken.push(info.box);
+  }
+  function signs(M) { // nomi dei castelli e segnalino del turno
+    const S = M.S, nm = names(M); for (const g of tags.sort((a, b) => (b.p === S.turn.p) - (a.p === S.turn.p) || a.p - b.p)) {
+      if (g.x < -30 || g.x > W + 30) continue; const s = nm[g.p] + (g.p === M.me ? ' (tu)' : ''), on = S.turn.p === g.p && !S.over && S.turn.ph === 'play', q = claim(s, g.x, g.y, 15, 0, on ? 26 : 0); if (!q) continue; const o = tagDy[g.p], d = tagDy[g.p] = o === undefined || Math.abs(q.d) > Math.abs(o) ? q.d : o + (q.d - o) * .4, y = g.y + d;
+      if (on) { const b = calm.matches ? 0 : Math.abs(Math.sin(time * 4)) * 6, z = 10; c.fillStyle = ART.TEAM[g.p]; c.strokeStyle = ART.INK; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(q.x - z, y - 30 - b); c.lineTo(q.x + z, y - 30 - b); c.lineTo(q.x, y - 16 - b); c.closePath(); c.fill(); c.stroke(); }
+      label(s, q.x, y, 15, '#fff');
+    }
+  }
+  function bubbles() { for (const t of texts) { const z = Math.max(16, V.u * .8) * t.z, x = X(t.x), y = Y(t.y + 1.8 * (1 - t.t)); if (x < -40 || x > W + 40) continue; const q = claim(t.s, x, y, z, t.dy); if (!q) continue; t.dy = q.d; label(t.s, q.x, y + q.d, z * Math.min(1, (1 - t.t) * 9 + .3), t.col); } }
   function label(s, x, y, z, col) { c.font = `400 ${z}px 'Lilita One',Nunito,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = z * .32; c.strokeStyle = ART.INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
   function scenery(S) { // alberi e cespugli dietro i castelli, spariscono dove il terreno è saltato
     for (let i = 0; i < S.W / 3.4; i++) { const x = i * 3.4 + (i * i * 7 % 10) * .2, h = SIM.H(S, x), h0 = base0[Math.round(x / SIM.CELL)]; if (h < S.water + .2 || Math.abs(h - h0) > .3) continue; c.save(); c.translate(X(x), Y(h)); c.scale(V.u, V.u); ART.plant(c, theme, (i * 5 + S.rs0) % 4, Math.sin(time * 1.4 + i) * .03 + S.wind * .02); c.restore(); }
@@ -296,7 +320,6 @@ const GAME = (() => {
     // guida sotto il dito: quanto stai tirando
     const f = FULL(); c.globalAlpha = .5; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(drag.x, drag.y, f, 0, 7); c.stroke(); c.globalAlpha = 1; const l = Math.min(1, Math.hypot(drag.px - drag.x, drag.py - drag.y) / f), g = Math.atan2(drag.py - drag.y, drag.px - drag.x), hx = drag.x + Math.cos(g) * f * l, hy = drag.y + Math.sin(g) * f * l;
     for (const [q, col] of [[12, ART.INK], [6, m.p > 80 ? '#ff4d3d' : '#ffb800']]) { c.strokeStyle = col; c.lineWidth = q; c.beginPath(); c.moveTo(drag.x, drag.y); c.lineTo(hx, hy); c.stroke(); } c.fillStyle = '#fff'; c.strokeStyle = ART.INK; c.lineWidth = 4; c.beginPath(); c.arc(hx, hy, 15, 0, 7); c.fill(); c.stroke();
-    const deg = m.a > 90 && m.a < 270 ? 180 - m.a : m.a > 180 ? m.a - 360 : m.a; label(Math.round(m.p) + '%  ' + Math.round(deg) + '°', drag.x, drag.y - f - 10 < 76 ? drag.y + f + 24 : drag.y - f - 10, 22, '#fff');
   }
   function foeAim(M) { // gli altri vedono dove stai mirando
     const T = M.S.turn, f = T.ph === 'play' && T.p !== M.me ? M.S.forts[T.p] : null; if (!f || !f.aim) return; const a = SIM.find(f, f.aim.u); if (!a) return; const l = Math.hypot(f.aim.vx, f.aim.vy) || 1;
@@ -305,7 +328,7 @@ const GAME = (() => {
   function draw(M, dt) {
     const S = M.S, fr = M.frac * SIM.DT; ART.sky(c, W, H, theme, time, (V.x - S.W / 2) / 10); c.save(); if (shake > .3 && !calm.matches) c.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake *= Math.exp(-dt * 7); if (punch > .003 && !calm.matches) { c.translate(W / 2, H / 2); c.scale(1 + punch, 1 + punch); c.translate(-W / 2, -H / 2); } punch *= Math.exp(-dt * 6);
     for (const i in boing) if ((boing[i] -= dt * 1.4) <= 0) delete boing[i];
-    scenery(S); decks(S, fr); for (const f of S.forts) if (!f.deadTick) fort(M, f, fr); ground(S); for (const q of S.crates) { c.save(); c.translate(X(q.x), Y(q.y)); c.scale(V.u, V.u); ART.crate(c, q.t, q.land, time); c.restore(); } for (const b of S.stuck) bomb(S, b); sea(S);
+    tags = []; scenery(S); decks(S, fr); for (const f of S.forts) if (!f.deadTick) fort(M, f, fr); ground(S); for (const q of S.crates) { c.save(); c.translate(X(q.x), Y(q.y)); c.scale(V.u, V.u); ART.crate(c, q.t, q.land, time); c.restore(); } for (const b of S.stuck) bomb(S, b); sea(S);
     for (const f of S.forts) if (f.deadTick) { c.save(); c.translate(X(f.x), Y(SIM.surf(S, f.x, f.y).y) - V.u * .1); c.scale(V.u, V.u); ART.flag(c, f.p, 0); c.restore(); }
     edges(S); if (warp) target(M); ribbons(S, dt); for (const s of S.shots) shot(s, fr); if (S.shots.length) { const s = S.shots[0]; trail.push([s.x, s.y]); }
     for (const b of beams) { c.lineCap = 'round'; for (const [w, col] of [[.9, '#d6ff5a'], [.35, '#fff']]) { c.globalAlpha = Math.max(0, b.t); c.strokeStyle = col; c.lineWidth = V.u * w * b.t; c.beginPath(); c.moveTo(X(b.x), Y(b.y)); c.lineTo(X(b.x2), Y(b.y2)); c.stroke(); } c.globalAlpha = 1; b.t -= dt * 1.8; } beams = beams.filter(b => b.t > 0);
@@ -325,12 +348,14 @@ const GAME = (() => {
       if (ghost.length) { c.fillStyle = '#ffffff70'; along(M, ghost, ghost[0][0], ghost[0][1], reach(M) * 1.2, .6, (x, y) => { c.beginPath(); c.arc(X(x), Y(y), Math.max(1.5, V.u * .07), 0, 7); c.fill(); }); }
       const m = aimOf(M, sel), sp = SIM.spec(a.c.t), ok = a.c.cd <= 0; let v = vec(m, a.c.t), o = { x: a.x, y: a.y }; if (a.c.t === 'j') { const f = mine(M); o = { x: f.x, y: f.y + 1 }; v = [v[0] * .5, Math.max(3, v[1] * .5)]; }
       if (drag && drag.live && a.c.t !== 'q') elastic(a, m);
-      if (a.c.t === 'q' && (drag || keys)) { const x = X(m.x), g = Y(SIM.surf(S, m.x, 30).y), z = V.u * 3.6; c.fillStyle = 'rgba(255,77,61,.28)'; c.fillRect(x - z, 0, z * 2, g); c.strokeStyle = '#fff'; c.lineWidth = 4; for (const r of [.5, 1.1]) { c.beginPath(); c.arc(x, g, V.u * r, 0, 7); c.stroke(); } label('Oca in arrivo', x, 80, 18, '#fff'); }
+      if (a.c.t === 'q' && (drag || keys)) { const x = X(m.x), g = Y(SIM.surf(S, m.x, 30).y), z = V.u * 3.6; c.fillStyle = 'rgba(255,77,61,.28)'; c.fillRect(x - z, 0, z * 2, g); c.strokeStyle = '#fff'; c.lineWidth = 4; for (const r of [.5, 1.1]) { c.beginPath(); c.arc(x, g, V.u * r, 0, 7); c.stroke(); } }
       else if (a.c.t === 'l' && (drag ? drag.live : keys)) { const l = Math.hypot(v[0], v[1]); c.setLineDash([10, 8]); c.lineDashOffset = -time * 40; for (const [w, col] of [[8, ART.INK], [4, ok ? '#d6ff5a' : '#a59ab0']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(X(a.x), Y(a.y)); let e = 0; while (e < 12 && inside(M, a.x + v[0] / l * e, a.y + v[1] / l * e)) e += .2; e += reach(M); c.lineTo(X(a.x + v[0] / l * e), Y(a.y + v[1] / l * e)); c.stroke(); } c.setLineDash([]); }
       else if (drag ? drag.live : keys) along(M, SIM.trace(a.c.t === 'j' ? { ...S, wind: 0, plat: [], gad: [] } : S, o.x, o.y, v[0], v[1], sp.v, 40, a.c.t, M.me), o.x, o.y, reach(M), .72, (x, y, k) => { const r = Math.max(2.2, V.u * .2 * (1.1 - k * .6)); c.fillStyle = ART.INK; c.beginPath(); c.arc(X(x), Y(y), r + 2, 0, 7); c.fill(); c.fillStyle = ok ? '#fff' : '#a59ab0'; c.beginPath(); c.arc(X(x), Y(y), r, 0, 7); c.fill(); });
     }
     if (flash > .02 && !calm.matches) { c.globalAlpha = Math.min(.55, flash); c.fillStyle = '#fff'; c.fillRect(-30, -30, W + 60, H + 60); c.globalAlpha = 1; } flash *= Math.exp(-dt * 6);
-    texts = texts.filter(t => (t.t -= dt * .75) > 0); for (const t of texts) label(t.s, X(t.x), Y(t.y + 1.8 * (1 - t.t)), Math.max(16, V.u * .8) * t.z * Math.min(1, (1 - t.t) * 9 + .3), t.col); c.restore();
+    texts = texts.filter(t => (t.t -= dt * .75) > 0); areas(M); if (a && a.c.t === 'q' && (drag || keys)) { const q = claim('Oca in arrivo', X(aimOf(M, sel).x), 84, 18, 0); if (q) label('Oca in arrivo', q.x, 84 + q.d, 18, '#fff'); } if (a && drag && a.c.t !== 'q' && (drag.live || drag.far > FULL() * .14)) { // forza e angolo, piccoli, dalla parte opposta al dito
+      const m = aimOf(M, sel), r = m.a * Math.PI / 180, deg = m.a > 90 && m.a < 270 ? 180 - m.a : m.a > 180 ? m.a - 360 : m.a, s = drag.live ? Math.round(m.p) + '%  ' + Math.round(deg) + '°' : 'Lascia per annullare', x = drag.x + (drag.live ? Math.cos(r) * 44 : 0), y = drag.y - (drag.live ? Math.sin(r) * 26 : 0) + (drag.live && deg < 0 ? 22 : -8), q = claim(s, x, y, 17, 0); if (q) label(s, q.x, y + q.d, 17, '#fff');
+    } signs(M); bubbles(); c.restore();
     if (info) { info.t -= dt; if (info.t <= 0) info = null; else card(M); }
     if (S.over && !calm.matches && Math.random() < .5) { const w = S.ranks.indexOf(0); add({ x: V.x + (Math.random() - .5) * W / V.u, y: V.y + H / V.u / 2, vx: 0, vy: -2, r: .16, col: ['#ff4d3d', '#ffe14a', '#59d64a', '#1f9df0'][Math.floor(Math.random() * 4)], t: 2, a: Math.random() * 7 }); if (w >= 0) joy[w] = 1; }
   }
@@ -344,7 +369,7 @@ const GAME = (() => {
   function frame(now) {
     requestAnimationFrame(frame); const M = NET.match, dt = Math.min(.05, (now - last) / 1000); last = now; if (!M || game.hidden) return; NET.advance(); time += dt;
     if (size !== VIEW.w + 'x' + VIEW.h || cv.width === 300) { const d = Math.min(2, devicePixelRatio || 1); size = VIEW.w + 'x' + VIEW.h; W = VIEW.w; H = VIEW.h; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); }
-    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; theme = M.S.rs0 % 3; info = null; unhow(); selAt = 0; spots = {}; missed = false; lastP = -1; base0 = M.S.g0; boing = {}; warp = null; lastDir = 0; $('kit').hidden = true; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
+    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; tagDy = {}; turnAt = 0; theme = M.S.rs0 % 3; info = null; unhow(); selAt = 0; spots = {}; missed = false; lastP = -1; base0 = M.S.g0; boing = {}; warp = null; lastDir = 0; $('kit').hidden = true; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
     for (const k in pops) pops[k] = Math.max(0, pops[k] - dt * 2); for (const k in joy) joy[k] -= dt; for (const k in spots) if ((spots[k].t -= dt * 2.6) <= 0) delete spots[k];
     effects(M); camera(M, dt, snap); draw(M, dt); const S = M.S, T = S.turn, nm = names(M), me = myTurn(M);
     hud.forEach((h, k) => { const f = S.forts[k], v = Math.max(0, f.hp); put(h.s, nm[k] + ' ' + Math.ceil(v)); h.b.style.width = v / f.max * 100 + '%'; h.d.classList.toggle('out', !!f.deadTick); h.d.classList.toggle('now', T.p === k && !S.over); });
@@ -357,8 +382,8 @@ const GAME = (() => {
     if (warp) { put($('tip'), 'Tocca dove vuoi arrivare e lascia. Tocca lo zaino per annullare'); }
     else if (f && f.fly > 0 && can) { put($('tip'), 'Tieni ▲ per salire, usa le frecce per spostarti: ' + Math.ceil(f.fly / SIM.TPS)); }
     else if (ct) { put($('tip'), 'Tocca per ' + SIM.TAP[sh.k]); put($('fire'), 'Ora!'); }
-    else if (cur && f) { const sp = SIM.spec(cur.t), q = cur.t === 'q'; put($('tip'), sp.self ? sp.name + ': ' + sp.info : drag ? (q ? 'Lascia per bombardare, scendi sui pulsanti per annullare' : drag.live ? 'Lascia per lanciare, torna indietro per annullare' : 'Tira indietro…') : now - selAt < 5000 ? sp.name + ': ' + sp.info : T.n <= S.n ? (q ? 'Tocca il punto da bombardare e lascia' : 'Tira indietro col dito e lascia per lanciare') : T.n <= S.n * 2 ? 'Tieni premuto un personaggio per vedere come funziona' : T.n <= S.n * 3 && !SIM.spec(cur.t).free ? 'Puoi tirare anche verso l’esterno: il colpo rientra dall’altro lato' : sp.name + ': ' + sp.info); put($('fire'), 'Usa!'); game.classList.toggle('self', !!sp.self); if (!at(M, sel)) pickBest(M); }
-    big.t -= dt; let b = big.t > 0 ? big.s : ''; if (NET.lost && !NET.host) b = 'Chi ospita è scollegato…'; else if (M.quiet) b = 'Recupero la partita…'; else if (S.over) { const w = S.ranks.indexOf(0); b = S.tie ? 'Pareggio!' : w === M.me ? 'Hai vinto!' : 'Vince ' + nm[w] + '!'; } else if (T.ph === 'intro') b = SIM.MAPS[S.map].name; if (drag) b = ''; put($('big'), b);
+    else if (cur && f) { const sp = SIM.spec(cur.t), q = cur.t === 'q', fresh = now - turnAt < 5000; put($('tip'), drag ? (q && !drag.live && drag.far > 12 ? 'Lascia per annullare' : '') : now - selAt < 5000 ? sp.name + ': ' + sp.info : !fresh ? '' : sp.self ? sp.name + ': ' + sp.info : T.n <= S.n ? (q ? 'Tocca il punto da bombardare e lascia' : 'Tira indietro col dito e lascia per lanciare') : T.n <= S.n * 2 ? 'Tieni premuto un personaggio per vedere come funziona' : T.n <= S.n * 3 && !SIM.spec(cur.t).free ? 'Puoi tirare anche verso l’esterno: il colpo rientra dall’altro lato' : ''); put($('fire'), 'Usa!'); game.classList.toggle('self', !!sp.self); if (!at(M, sel)) pickBest(M); }
+    big.t -= dt; let b = big.t > 0 ? big.s : ''; if (NET.lost && !NET.host) b = 'Chi ospita è scollegato…'; else if (M.quiet) b = 'Recupero la partita…'; else if (S.over) { const w = S.ranks.indexOf(0); b = S.tie ? 'Pareggio!' : w === M.me ? 'Hai vinto!' : 'Vince ' + nm[w] + '!'; } else if (T.ph === 'intro') b = SIM.MAPS[S.map].name; if (drag || !$('toast').hidden) b = ''; put($('big'), b); bigS = b; $('tip').hidden = !$('tip').textContent; game.classList.toggle('aiming', !!(drag && drag.live));
     if (S.over) { endAt = endAt || now; if (now - endAt > 4200) { endAt = 0; APP.finished(M.key); } }
   }
   requestAnimationFrame(frame);
