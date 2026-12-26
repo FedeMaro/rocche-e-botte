@@ -10,7 +10,7 @@ const GAME = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), COLS = SIM.COLS, Z = SIM.Z;
   let W = 0, H = 0, key = '', size = '', parts = [], texts = [], bolts = [], beams = [], tails = [], shake = 0, punch = 0, flash = 0, time = 0, sel = 0, aims = {}, drag = null, pend = 0, tray = [], hud = [], muted = store.get('mute', false);
   let info = null, spots = {}, missed = false; // riquadro della stanza toccata, spostamenti in corso, tiro a vuoto
-  let trail = [], ghost = [], focus = null, pops = {}, joy = {}, big = { s: '', t: 0 }, endAt = 0, moving = 0, theme = 0;
+  let boing = {}, warp = null, trail = [], ghost = [], focus = null, pops = {}, joy = {}, big = { s: '', t: 0 }, endAt = 0, moving = 0, theme = 0;
   const V = { x: 20, y: 5, u: 20 };
 
   // ---- suoni sintetizzati
@@ -67,6 +67,15 @@ const GAME = (() => {
       if (e.e === 'dig') { burst(e.x, e.y, ART.THEME[theme].dirt, 3, 4); sound(120, 60, .08, .08, 'n'); }
       if (e.e === 'heal') { for (let i = 0; i < 10; i++) add({ k: 'plus', x: e.x + Math.random() * 6 - 3, y: e.y + Math.random() * 4 - 2, vx: 0, vy: 2, r: .35, t: 1, col: '#59d64a' }); sound(400, 900, .3, .15, 'sine'); }
       if (e.e === 'shield') sound(250, 700, .35, .15, 'sine');
+      if (e.e === 'wrap') { for (const x of [e.x, e.x2]) { add({ k: 'ring', x, y: e.y, r: 2.4, t: 1, col: '#ffe14a' }); burst(x, e.y, '#ffe14a', 4, 5); } say(Math.max(3, Math.min(S.W - 3, e.x2)), e.y + 1, 'Giro largo!', '#ffe14a', 1.1); sound(500, 1200, .18, .12, 'sine'); }
+      if (e.e === 'gate') { add({ k: 'ring', x: e.x, y: e.y, r: 1.8, t: 1, col: ART.GATE[e.col] }, 0); add({ k: 'ring', x: e.x2, y: e.y2, r: 1.8, t: 1, col: ART.GATE[e.col] }); sound(900, 300, .16, .1, 'sine'); }
+      if (e.e === 'warp') { add({ k: 'ring', x: e.x, y: e.y + 4, r: 6, t: 1, col: ART.GATE[e.col] }); smoke(e.x, e.y + 3, 12, 3, ART.GATE[e.col]); burst(e.x, e.y + 4, ART.GATE[e.col], 10, 8); if (e.swap) say(e.x, e.y + 9, 'Scambio di posto!', '#fff', 1.4); sound(300, 1400, .4, .15, 'sine'); }
+      if (e.e === 'spring') { boing[e.i] = 1; smoke(e.x, e.y, 8, 2); say(e.x, e.y + 8, 'Boing!', '#ffe14a', 1.6); sound(160, 900, .35, .22, 'sine'); }
+      if (e.e === 'lift') sound(140, 260, .5, .14, 'square');
+      if (e.e === 'fly') { say(e.x, e.y + 10, 'Si vola!', '#ffc0d0', 1.6); sound(300, 700, .6, .12, 'sine'); }
+      if (e.e === 'bridge') { smoke(e.x, e.y, 10, 3, '#f3e3cf'); say(e.x, e.y + 1.5, 'Ponte pronto!', '#ffe0a0', 1.2); for (let i = 0; i < 4; i++) setTimeout(() => sound(260, 120, .07, .14, 'square'), i * 90); }
+      if (e.e === 'plank') { burst(e.x, e.y, e.k === 'r' ? ART.THEME[theme].dirt : '#c9803f', 7, 6); sound(240, 70, .12, .12, 'square'); }
+      if (e.e === 'wall') { say(e.x, e.y + 1.5, e.low ? 'Poca benzina!' : 'Troppo ripido!', '#fff', 1.1); if (e.p === M.me) APP.toast(e.low ? 'Per salire il gradino servono 3 tacche di benzina: riprova al prossimo turno' : 'Parete alta: usa la molla o un oggetto dello zaino'); }
       if (e.e === 'jump') { smoke(e.x, e.y, 10, 2); say(e.x, e.y + 8, 'Opplà!', '#b4ec5c', 1.4); sound(200, 800, .4, .2, 'sine'); }
       if (e.e === 'split') { smoke(e.x, e.y, 4, .6); sound(800, 500, .1, .14); }
       if (e.e === 'thud' && e.v > 2) { shake = Math.min(16, shake + 1); smoke(e.x, e.y, 2, .5, '#f3e3cf'); sound(200, 50, .12, .12, 'n'); }
@@ -105,17 +114,32 @@ const GAME = (() => {
   let tapAt = 0; function tap() { if (performance.now() - tapAt < 250) return; tapAt = performance.now(); NET.act(12, 0, 0); }
   $('rage').onclick = () => { const M = NET.match, f = M && mine(M); if (!f || !myTurn(M)) return; if (f.rage < 100) return APP.toast('La Furia si carica facendo e subendo danni'); NET.act(13, 0, 0); };
   const steer = M => M.S.turn.p === M.me && M.S.turn.ph === 'play' && !M.S.over;
-  function go(d) { const M = NET.match; if (d === moving) return; if (d && (!M || !steer(M))) return; moving = d; if (M && M.me >= 0) NET.act(10, d, 0); }
+  function go(d) { const M = NET.match; if (d === moving) return; if (d && (!M || !steer(M))) return; moving = d; if (d) lastDir = d; if (M && M.me >= 0) NET.act(10, d, 0); }
   $('fire').onclick = fire;
   for (const [id, d] of [['ml', -1], ['mr', 1]]) { const b = $(id); b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} go(d); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => go(0); b.oncontextmenu = e => e.preventDefault(); }
+  // Salto, congegni della mappa e oggetti da viaggio
+  const reach15 = M => { const f = mine(M); return f && steer(M) ? SIM.reach(M.S, f) : -1; };
+  function leap(on) { const M = NET.match, f = M && mine(M); if (!f || !steer(M)) return; if (f.fly > 0) return NET.act(17, on ? 1 : 0, 0); if (!on || f.air) return; if (f.ice || f.fuel < SIM.JUMP) return APP.toast(f.ice ? 'Ruote ghiacciate: niente salti' : 'Per saltare serve più benzina'); NET.act(16, moving, 0); }
+  function gadget() { const M = NET.match, i = M ? reach15(M) : -1; if (i >= 0) { go(0); NET.act(15, i, 0); } }
+  function kit(open) { const M = NET.match, f = M && mine(M), e = $('kit'); if (warp) { warp = null; return; } if (open === undefined) open = e.hidden; e.hidden = !open || !f; if (e.hidden) return; e.textContent = '';
+    SIM.ITEM.forEach((it, i) => { const b = document.createElement('button'), d = document.createElement('span'), s = document.createElement('strong'); s.textContent = it.name + ' ×' + f.bag[i]; d.append(s, it.info); b.append(ART.tool(it.k, 44), d); b.disabled = !f.bag[i] || !!M.S.turn.item; b.onclick = () => { e.hidden = true; if (!steer(M)) return; if (i === 1) { warp = { x: f.x, y: f.y, on: false }; return; } if (i === 2) { let d = lastDir; if (!d) { d = 1; let m = 1e9; for (const o of M.S.forts) if (o !== f && !o.deadTick && Math.abs(o.x - f.x) < m) { m = Math.abs(o.x - f.x); d = o.x > f.x ? 1 : -1; } } NET.act(18, 2, d); } else NET.act(18, 0, 0); }; e.append(b); });
+    if (M.S.turn.item) { const p = document.createElement('p'); p.textContent = 'Un oggetto a turno: ne riparli al prossimo.'; e.append(p); }
+  }
+  let lastDir = 0; $('bag').onclick = () => kit(); $('gad').onclick = gadget;
+  { const b = $('mj'); b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} leap(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { const M = NET.match, f = M && mine(M); if (f && f.fly > 0) leap(false); }; b.oncontextmenu = e => e.preventDefault(); }
+  function place(p) { if (warp) { warp.x = V.x + (p.x - W / 2) / V.u; warp.y = V.y - (p.y - H / 2) / V.u; warp.on = true; } }
+  function land() { // conferma il punto d'arrivo del teletrasporto
+    const M = NET.match, f = M && mine(M), q = warp; if (!f || !steer(M)) { warp = null; return; } if (!q.on) return; if (!SIM.spot(M.S, f, q.x, q.y)) return APP.toast(Math.abs(q.x - f.x) > SIM.WARP ? 'Troppo lontano: scegli un punto più vicino' : 'Lì non ci stai: scegli un altro punto');
+    warp = null; NET.act(18, 1, Math.round(q.x * 100) * 10000 + Math.round(Math.max(0, Math.min(40, q.y)) * 100));
+  }
   let keys = false; // mira da tastiera: frecce per regolare, spazio per lanciare
   function nudge(da, dp) { keys = true; const M = NET.match; if (!M || !mine(M)) return; const a = aimOf(M, sel), it = at(M, sel); if (it && it.c.t === 'q') { a.x = Math.max(1, Math.min(M.S.W - 1, a.x + (da ? -da * flip() : dp) * .3)); return; } a.a = (a.a + da + 360) % 360; a.p = Math.max(10, Math.min(100, a.p + dp)); showAim(M); }
   const flip = () => { const M = NET.match; return M && mine(M) && aimOf(M, sel).a > 90 && aimOf(M, sel).a < 270 ? -1 : 1; };
   addEventListener('keydown', e => {
     if (game.hidden || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(), t = tray[+k - 1], M = NET.match; if (t && M) { sel = t.u; showAim(M); }
-    if (k === 'escape') drag = null; else if (k === 'a') go(-1); else if (k === 'd') go(1); else if (k === 'arrowup') nudge(flip(), 0); else if (k === 'arrowdown') nudge(-flip(), 0); else if (k === 'arrowright') nudge(0, 1); else if (k === 'arrowleft') nudge(0, -1); else if (k === ' ' && !e.repeat) fire(); else if (k === 'f') $('rage').click(); else return; e.preventDefault();
+    if (k === 'escape') { drag = warp = null; $('kit').hidden = true; } else if (k === 'w') { if (!e.repeat) leap(true); } else if (k === 'e') gadget(); else if (k === 'q') kit(); else if (k === 'a') go(-1); else if (k === 'd') go(1); else if (k === 'arrowup') nudge(flip(), 0); else if (k === 'arrowdown') nudge(-flip(), 0); else if (k === 'arrowright') nudge(0, 1); else if (k === 'arrowleft') nudge(0, -1); else if (k === ' ' && !e.repeat) fire(); else if (k === 'f') $('rage').click(); else return; e.preventDefault();
   });
-  addEventListener('keyup', e => { if ('ad'.includes(e.key.toLowerCase())) go(0); }); addEventListener('blur', () => go(0));
+  addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'a' || k === 'd') go(0); if (k === 'w') { const M = NET.match, f = M && mine(M); if (f && f.fly > 0) leap(false); } }); addEventListener('blur', () => go(0));
   // Fionda: premi ovunque, tira indietro, lascia e il colpo parte. Tornare al punto di partenza annulla.
   const FULL = () => Math.min(170, H * .4, W * .22);
   function pull(e) {
@@ -135,25 +159,28 @@ const GAME = (() => {
     if (canMove(M, h.k)) { if (old && old.p === M.me && old.k === h.k && old.move) { info = null; NET.act(14, sel, h.k); } else info.move = 1; }
   }
   cv.addEventListener('pointerdown', e => {
-    const M = NET.match; if (!M) return; const p = VIEW.pt(e), f = mine(M), h = under(M, p); press = { x: p.x, y: p.y, h }; unhow(); if (h) { const me = press; holdT = setTimeout(() => { if (press !== me) return; const o = h.q.o; info = null; press.held = true; how(o ? (o.t === 'd' && h.f.p !== M.me ? 'K' : o.t) : h.q.t); }, 320); } if (!f) return; if (canTap(M)) { press = null; return tap(); }
+    const M = NET.match; if (!M) return; const p = VIEW.pt(e); $('kit').hidden = true; if (warp) { try { cv.setPointerCapture(e.pointerId); } catch {} place(p); return; } const f = mine(M), h = under(M, p); press = { x: p.x, y: p.y, h }; unhow(); if (h) { const me = press; holdT = setTimeout(() => { if (press !== me) return; const o = h.q.o; info = null; press.held = true; how(o ? (o.t === 'd' && h.f.p !== M.me ? 'K' : o.t) : h.q.t); }, 320); } if (!f) return; if (canTap(M)) { press = null; return tap(); }
     const own = !!h && h.f === f; if (own && h.q.o && h.q.o.u >= 0) sel = h.q.o.u;
     if (!myTurn(M)) return; const a = at(M, sel), sp = a && SIM.spec(a.c.t); if (!a || sp.self) return; if (a.c.cd > 0) return APP.toast(sp.name + ' torna tra ' + a.c.cd + (a.c.cd > 1 ? ' turni' : ' turno'));
     drag = { x: p.x, y: p.y, px: p.x, py: p.y, far: 0, own, live: false, k: 0, sent: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch {} if (a.c.t === 'q') pull(e);
   });
-  cv.addEventListener('pointermove', e => { if (press) { const p = VIEW.pt(e); if (Math.hypot(p.x - press.x, p.y - press.y) > 10) { press = null; unhow(); } } if (drag && e.pointerId === drag.id) pull(e); });
-  cv.addEventListener('pointerup', e => { const M = NET.match, p = VIEW.pt(e), held = press && press.held; unhow(); if (held) { press = drag = null; return; } if (press && M && Math.hypot(p.x - press.x, p.y - press.y) < 10 && !(drag && drag.live)) touch(M, press.h); press = null; if (!drag || e.pointerId !== drag.id) return; pull(e); const go = drag.live; drag = null; if (go) fire(); });
+  cv.addEventListener('pointermove', e => { if (warp && (warp.on ? e.buttons || e.pointerType === 'mouse' : e.pointerType === 'mouse')) place(VIEW.pt(e)); if (press) { const p = VIEW.pt(e); if (Math.hypot(p.x - press.x, p.y - press.y) > 10) { press = null; unhow(); } } if (drag && e.pointerId === drag.id) pull(e); });
+  cv.addEventListener('pointerup', e => { if (warp) { place(VIEW.pt(e)); land(); return; } const M = NET.match, p = VIEW.pt(e), held = press && press.held; unhow(); if (held) { press = drag = null; return; } if (press && M && Math.hypot(p.x - press.x, p.y - press.y) < 10 && !(drag && drag.live)) touch(M, press.h); press = null; if (!drag || e.pointerId !== drag.id) return; pull(e); const go = drag.live; drag = null; if (go) fire(); });
   cv.addEventListener('pointercancel', () => { unhow(); drag = press = null; });
 
   // ---- telecamera
   function camera(M, dt, snap) {
     const S = M.S, live = S.forts.filter(f => !f.deadTick), fs = live.length ? live : S.forts; let x0, x1, y0, y1; const T = S.turn;
     if (S.shots.length || (T.ph !== 'play' && T.ph !== 'intro' && focus)) {
-      const p = S.shots.length ? { x: S.shots.reduce((a, s) => a + s.x, 0) / S.shots.length, y: Math.max(...S.shots.map(s => s.y)) } : focus, g = SIM.H(S, p.x), w = S.n > 2 ? 26 : 22;
-      x0 = p.x - w / 2; x1 = p.x + w / 2; y0 = Math.min(g, S.water + 1) - 1.5; y1 = Math.max(g + 9, Math.min(p.y + 2.5, 24));
+      const p = S.shots.length ? { x: S.shots.reduce((a, s) => a + s.x, 0) / S.shots.length, y: Math.max(...S.shots.map(s => s.y)) } : focus, g = SIM.H(S, p.x), w = S.n > 2 ? 26 : 22, edge = S.shots.some(s => s.x < 7 || s.x > S.W - 7 || s.wr && s.age < 330 && (s.x < 14 || s.x > S.W - 14));
+      x0 = edge ? 0 : p.x - w / 2; x1 = edge ? S.W : p.x + w / 2; y0 = Math.min(g, S.water + 1) - 1.5; y1 = Math.max(g + 9, Math.min(p.y + 2.5, 24)); // vicino al bordo si vede tutto il campo, così il rientro si segue
+
+    } else if (warp) { const f = S.forts[T.p]; x0 = Math.max(0, f.x - SIM.WARP - 2); x1 = Math.min(S.W, f.x + SIM.WARP + 2); y0 = 0; y1 = Math.max(12, ...S.plat.map(P => P.y + 8.5), f.y + 9);
     } else if (T.ph === 'play' && T.t > SIM.TURN - 42 && !drag && !S.forts[T.p].deadTick && !calm.matches) { // a inizio turno si guarda da vicino chi gioca
       const f = S.forts[T.p]; x0 = f.x - 7; x1 = f.x + 7; y0 = f.y - 1.2; y1 = f.y + top(f) + 2.2;
-    } else { const bx = S.crates.map(q => q.x); x0 = Math.min(...fs.map(f => f.x), ...bx.map(x => x + 3)) - 5.4; x1 = Math.max(...fs.map(f => f.x), ...bx.map(x => x - 3)) + 5.4; y0 = Math.min(...fs.map(f => f.y)) - 1.4; y1 = Math.max(...fs.map(f => f.y + top(f))) + 2.2; }
-    const side = 0, pt = 58, pb = Math.min(96, H * .2), u = Math.min((W - side) / (x1 - x0), (H - pt - pb) / (y1 - y0), 72), k = snap ? 1 : 1 - Math.exp(-dt * 3.6); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < S.W + 6) cx = Math.max(hw - 3, Math.min(S.W + 3 - hw, cx)); cx = Math.max(cx, x1 - (W / 2 - side) / u);
+    } else { const bx = S.crates.map(q => q.x); x0 = Math.min(...fs.map(f => f.x), ...bx.map(x => x + 3)) - 5.4; x1 = Math.max(...fs.map(f => f.x), ...bx.map(x => x - 3)) + 5.4; y0 = Math.min(...fs.map(f => f.y)) - 1.4; y1 = Math.max(...fs.map(f => f.y + top(f) + (f.fly > 0 ? 3.5 : 0))) + 2.2; for (const P of S.plat) if (P.x < x1 && P.x + P.hp.length > x0) y1 = Math.max(y1, (P.hi || P.y) + 1.6); if (S.map === 2) y0 = Math.min(y0, 1.2); if (S.map === 1) y0 = Math.min(y0, 2.4); }
+    const high = Math.max(0, Math.min(1, (y1 - y0 - 13) / 5)); // con i castelli a piani diversi si usa anche lo spazio dietro ai pulsanti
+    const side = 0, pt = 58 - high * 22, pb = Math.min(96, H * .2) * (1 - high * .25), u = Math.min((W - side) / (x1 - x0), (H - pt - pb) / (y1 - y0), 72), k = snap ? 1 : 1 - Math.exp(-dt * 3.6); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < S.W + 6) cx = Math.max(hw - 3, Math.min(S.W + 3 - hw, cx)); cx = Math.max(cx, x1 - (W / 2 - side) / u);
     // terreno appoggiato sopra i pulsanti
     const cy = y0 + (H / 2 - pb) / u; V.u += (u - V.u) * k; V.x += (cx - V.x) * k; V.y += (cy - V.y) * k;
   }
@@ -178,7 +205,8 @@ const GAME = (() => {
     return out ? () => guest(M, f, r, gx, gy, k) : null;
   }
   function fort(M, f, fr) {
-    const S = M.S, x = f.x + (f.vx + f.dv) * fr, y = f.y + (f.air ? f.vy * fr : f.dv * fr * f.s / f.c); c.save(); c.translate(X(x), Y(y)); c.scale(V.u, V.u); c.transform(f.c, -f.s, f.s, f.c, 0, 0);
+    const S = M.S, x = f.x + (f.vx + f.dv) * fr, y = f.y + (f.air ? f.vy * fr : f.dv * fr * f.s / f.c + f.ride * fr); c.save(); c.translate(X(x), Y(y)); c.scale(V.u, V.u); c.transform(f.c, -f.s, f.s, f.c, 0, 0);
+    if (f.fly > 0) { c.save(); ART.balloon(c, f.p, top(f), time); c.restore(); }
     c.save(); c.translate(-3.3 * f.dir, -.95); if (f.dir < 0) c.scale(-1, 1); c.translate(-.1, 0); ART.flag(c, f.p, time); c.restore();
     const G = f.grid, solid = (x, y) => x >= 0 && x < COLS && y >= 0 && y < SIM.ROWS && !!G[y * COLS + x], late = [];
     G.forEach((q, k) => { // merli sui tetti piatti, punta sulle torrette
@@ -209,6 +237,24 @@ const GAME = (() => {
     for (let i = 0; i < S.W / 3.4; i++) { const x = i * 3.4 + (i * i * 7 % 10) * .2, h = SIM.H(S, x), h0 = base0[Math.round(x / SIM.CELL)]; if (h < S.water + .2 || Math.abs(h - h0) > .3) continue; c.save(); c.translate(X(x), Y(h)); c.scale(V.u, V.u); ART.plant(c, theme, (i * 5 + S.rs0) % 4, Math.sin(time * 1.4 + i) * .03 + S.wind * .02); c.restore(); }
   }
   let base0 = [];
+  function decks(S, fr) { // piattaforme e congegni, dietro ai castelli
+    const at = (x, y, fn) => { c.save(); c.translate(X(x), Y(y)); c.scale(V.u, V.u); fn(); c.restore(); };
+    for (const P of S.plat) if (P.k === 'l') at(P.x, SIM.H(S, P.x + 3.5), () => ART.rails(c, P.hi - SIM.H(S, P.x + 3.5)));
+    if (S.map === 3) for (const P of S.plat) if (P.k === 'b' && P.max > 90 - 6 && P.hp.length > 10) for (const i of [Math.floor(P.hp.length / 3), Math.ceil(P.hp.length * 2 / 3)]) if (P.hp[i] > 0) at(P.x + i, P.y, () => { c.fillStyle = '#8a4f2a'; c.strokeStyle = ART.INK; c.lineWidth = .1; c.beginPath(); c.roundRect(-.22, .3, .44, P.y - SIM.H(S, P.x + i), .06); c.fill(); c.stroke(); });
+    for (const P of S.plat) at(P.x, P.y + P.v * fr, () => ART.deck(c, P, theme));
+    S.gad.forEach((g, i) => { if (g.k === 's') at(g.x, g.y, () => ART.spring(c, boing[i] ? Math.abs(Math.sin(boing[i] * 12)) * boing[i] : Math.sin(time * 3 + i) * .06 + .06, g.tx - g.x)); if (g.k === 'w') at(g.x, g.y, () => ART.portal(c, g.col, time)); });
+  }
+  function edges(S) { // bordi del campo: i colpi escono di qui e rientrano dall'altra parte
+    for (const [x, d] of [[X(0), -1], [X(S.W), 1]]) {
+      const out = d < 0 ? x : W - x; if (out > 0) { c.fillStyle = 'rgba(42,20,48,.42)'; c.fillRect(d < 0 ? -30 : x, -30, out + 30, H + 60); } if (x < -30 || x > W + 30) continue;
+      c.setLineDash([V.u * .5, V.u * .4]); c.lineDashOffset = -time * V.u * 1.2; c.lineCap = 'round'; for (const [w, col] of [[.32, ART.INK], [.16, '#ffe14a']]) { c.strokeStyle = col; c.lineWidth = V.u * w; c.beginPath(); c.moveTo(x, -20); c.lineTo(x, H + 20); c.stroke(); } c.setLineDash([]);
+      for (let i = 0; i < 4; i++) { const y = H * (.22 + i * .16), z = V.u * .42, m = x + d * V.u * (.9 + Math.sin(time * 3 + i) * .15); c.fillStyle = '#ffe14a'; c.strokeStyle = ART.INK; c.lineWidth = Math.max(2, V.u * .1); c.lineJoin = 'round'; c.beginPath(); c.moveTo(m - d * z * .6, y - z); c.lineTo(m + d * z * .7, y); c.lineTo(m - d * z * .6, y + z); c.closePath(); c.stroke(); c.fill(); }
+    }
+  }
+  function target(M) { // dove arriverebbe il castello col teletrasporto
+    const S = M.S, f = mine(M); if (!f) return; const a = X(Math.max(0, f.x - SIM.WARP)), b = X(Math.min(S.W, f.x + SIM.WARP)); c.fillStyle = 'rgba(47,208,200,.2)'; c.fillRect(a, -20, b - a, H + 40); if (!warp.on) return;
+    const q = SIM.spot(S, f, warp.x, warp.y), y = q ? q.y : warp.y; c.fillStyle = q ? 'rgba(180,236,92,.6)' : 'rgba(255,77,61,.5)'; c.strokeStyle = '#fff'; c.lineWidth = 4; c.setLineDash([10, 8]); c.lineDashOffset = -time * 40; c.beginPath(); c.roundRect(X(warp.x - 3.5), Y(y + 7.9), V.u * 7, V.u * 7.9, V.u * .4); c.fill(); c.stroke(); c.setLineDash([]); label(q ? 'Arrivi qui' : 'Qui no', X(warp.x), Y(y + 4), 20, '#fff');
+  }
   function ground(S) {
     const q = ART.THEME[theme], g = S.ground, n = g.length, C = SIM.CELL, a = Math.max(0, Math.floor((V.x - W / V.u / 2) / C) - 2), b = Math.min(n - 1, Math.ceil((V.x + W / V.u / 2) / C) + 2);
     const path = d => { c.beginPath(); if (a === 0) c.lineTo(-20, Y(g[0]) + d); for (let i = a; i <= b; i++) c.lineTo(X(i * C), Y(g[i]) + d); if (b === n - 1) c.lineTo(W + 20, Y(g[n - 1]) + d); };
@@ -242,7 +288,7 @@ const GAME = (() => {
   const reach = M => { const f = mine(M); let gap = 99; if (f) for (const o of M.S.forts) if (o !== f && !o.deadTick) gap = Math.min(gap, Math.abs(o.x - f.x) - 7); return Math.max(1.5, Math.min(4, gap * .33)); };
   const inside = (M, x, y) => { const f = mine(M); return !!f && Math.abs(x - f.x) < 3.7 && y < f.y + top(f) && y > f.y; };
   function along(M, path, x, y, max, gap, fn) { // punti a distanza regolare lungo la traiettoria
-    let run = 0, next = gap, out = 0; for (const [px, py] of path) { const d = Math.hypot(px - x, py - y); while (d > 0 && run + d >= next) { const k = (next - run) / d, qx = x + (px - x) * k, qy = y + (py - y) * k; if (!inside(M, qx, qy)) out += gap; if (out > max) return; fn(qx, qy, out / max); next += gap; } run += d; x = px; y = py; }
+    let run = 0, next = gap, out = 0; for (const [px, py] of path) { const d = Math.hypot(px - x, py - y); if (d > 4) { x = px; y = py; continue; } while (d > 0 && run + d >= next) { const k = (next - run) / d, qx = x + (px - x) * k, qy = y + (py - y) * k; if (!inside(M, qx, qy)) out += gap; if (out > max) return; fn(qx, qy, out / max); next += gap; } run += d; x = px; y = py; }
   }
   function elastic(a, m) {
     const w = m.a * Math.PI / 180, x = X(a.x), y = Y(a.y), z = m.p / 100 * V.u * .62, bx = x - Math.cos(w) * z, by = y + Math.sin(w) * z, nx = Math.sin(w) * V.u * .55, ny = Math.cos(w) * V.u * .55; c.lineCap = 'round';
@@ -258,9 +304,10 @@ const GAME = (() => {
   }
   function draw(M, dt) {
     const S = M.S, fr = M.frac * SIM.DT; ART.sky(c, W, H, theme, time, (V.x - S.W / 2) / 10); c.save(); if (shake > .3 && !calm.matches) c.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake *= Math.exp(-dt * 7); if (punch > .003 && !calm.matches) { c.translate(W / 2, H / 2); c.scale(1 + punch, 1 + punch); c.translate(-W / 2, -H / 2); } punch *= Math.exp(-dt * 6);
-    scenery(S); for (const f of S.forts) if (!f.deadTick) fort(M, f, fr); ground(S); for (const q of S.crates) { c.save(); c.translate(X(q.x), Y(q.y)); c.scale(V.u, V.u); ART.crate(c, q.t, q.land, time); c.restore(); } for (const b of S.stuck) bomb(S, b); sea(S);
-    for (const f of S.forts) if (f.deadTick) { c.save(); c.translate(X(f.x), Y(SIM.H(S, f.x)) - V.u * .1); c.scale(V.u, V.u); ART.flag(c, f.p, 0); c.restore(); }
-    ribbons(S, dt); for (const s of S.shots) shot(s, fr); if (S.shots.length) { const s = S.shots[0]; trail.push([s.x, s.y]); }
+    for (const i in boing) if ((boing[i] -= dt * 1.4) <= 0) delete boing[i];
+    scenery(S); decks(S, fr); for (const f of S.forts) if (!f.deadTick) fort(M, f, fr); ground(S); for (const q of S.crates) { c.save(); c.translate(X(q.x), Y(q.y)); c.scale(V.u, V.u); ART.crate(c, q.t, q.land, time); c.restore(); } for (const b of S.stuck) bomb(S, b); sea(S);
+    for (const f of S.forts) if (f.deadTick) { c.save(); c.translate(X(f.x), Y(SIM.surf(S, f.x, f.y).y) - V.u * .1); c.scale(V.u, V.u); ART.flag(c, f.p, 0); c.restore(); }
+    edges(S); if (warp) target(M); ribbons(S, dt); for (const s of S.shots) shot(s, fr); if (S.shots.length) { const s = S.shots[0]; trail.push([s.x, s.y]); }
     for (const b of beams) { c.lineCap = 'round'; for (const [w, col] of [[.9, '#d6ff5a'], [.35, '#fff']]) { c.globalAlpha = Math.max(0, b.t); c.strokeStyle = col; c.lineWidth = V.u * w * b.t; c.beginPath(); c.moveTo(X(b.x), Y(b.y)); c.lineTo(X(b.x2), Y(b.y2)); c.stroke(); } c.globalAlpha = 1; b.t -= dt * 1.8; } beams = beams.filter(b => b.t > 0);
     for (const b of bolts) { c.lineJoin = 'miter'; for (const [w, col] of [[.7, '#ffe14a'], [.28, '#fff']]) { c.globalAlpha = Math.max(0, b.t); c.strokeStyle = col; c.lineWidth = V.u * w; c.beginPath(); b.z.forEach((d, i) => c.lineTo(X(b.x + (i === 8 ? 0 : d)), Y(b.y + (8 - i) * 2.4))); c.stroke(); } c.globalAlpha = b.t * .3; c.fillStyle = '#fff'; c.fillRect(-20, -20, W + 40, H + 40); c.globalAlpha = 1; b.t -= dt * 2.4; } bolts = bolts.filter(b => b.t > 0);
     parts = parts.filter(p => (p.t -= dt * (p.k === 'star' ? 2.8 : 1.3)) > 0);
@@ -278,9 +325,9 @@ const GAME = (() => {
       if (ghost.length) { c.fillStyle = '#ffffff70'; along(M, ghost, ghost[0][0], ghost[0][1], reach(M) * 1.2, .6, (x, y) => { c.beginPath(); c.arc(X(x), Y(y), Math.max(1.5, V.u * .07), 0, 7); c.fill(); }); }
       const m = aimOf(M, sel), sp = SIM.spec(a.c.t), ok = a.c.cd <= 0; let v = vec(m, a.c.t), o = { x: a.x, y: a.y }; if (a.c.t === 'j') { const f = mine(M); o = { x: f.x, y: f.y + 1 }; v = [v[0] * .5, Math.max(3, v[1] * .5)]; }
       if (drag && drag.live && a.c.t !== 'q') elastic(a, m);
-      if (a.c.t === 'q' && (drag || keys)) { const x = X(m.x), g = Y(SIM.H(S, m.x)), z = V.u * 3.6; c.fillStyle = 'rgba(255,77,61,.28)'; c.fillRect(x - z, 0, z * 2, g); c.strokeStyle = '#fff'; c.lineWidth = 4; for (const r of [.5, 1.1]) { c.beginPath(); c.arc(x, g, V.u * r, 0, 7); c.stroke(); } label('Oca in arrivo', x, 80, 18, '#fff'); }
+      if (a.c.t === 'q' && (drag || keys)) { const x = X(m.x), g = Y(SIM.surf(S, m.x, 30).y), z = V.u * 3.6; c.fillStyle = 'rgba(255,77,61,.28)'; c.fillRect(x - z, 0, z * 2, g); c.strokeStyle = '#fff'; c.lineWidth = 4; for (const r of [.5, 1.1]) { c.beginPath(); c.arc(x, g, V.u * r, 0, 7); c.stroke(); } label('Oca in arrivo', x, 80, 18, '#fff'); }
       else if (a.c.t === 'l' && (drag ? drag.live : keys)) { const l = Math.hypot(v[0], v[1]); c.setLineDash([10, 8]); c.lineDashOffset = -time * 40; for (const [w, col] of [[8, ART.INK], [4, ok ? '#d6ff5a' : '#a59ab0']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(X(a.x), Y(a.y)); let e = 0; while (e < 12 && inside(M, a.x + v[0] / l * e, a.y + v[1] / l * e)) e += .2; e += reach(M); c.lineTo(X(a.x + v[0] / l * e), Y(a.y + v[1] / l * e)); c.stroke(); } c.setLineDash([]); }
-      else if (drag ? drag.live : keys) along(M, SIM.trace(a.c.t === 'j' ? { ...S, wind: 0 } : S, o.x, o.y, v[0], v[1], sp.v, 40, a.c.t), o.x, o.y, reach(M), .72, (x, y, k) => { const r = Math.max(2.2, V.u * .2 * (1.1 - k * .6)); c.fillStyle = ART.INK; c.beginPath(); c.arc(X(x), Y(y), r + 2, 0, 7); c.fill(); c.fillStyle = ok ? '#fff' : '#a59ab0'; c.beginPath(); c.arc(X(x), Y(y), r, 0, 7); c.fill(); });
+      else if (drag ? drag.live : keys) along(M, SIM.trace(a.c.t === 'j' ? { ...S, wind: 0, plat: [], gad: [] } : S, o.x, o.y, v[0], v[1], sp.v, 40, a.c.t, M.me), o.x, o.y, reach(M), .72, (x, y, k) => { const r = Math.max(2.2, V.u * .2 * (1.1 - k * .6)); c.fillStyle = ART.INK; c.beginPath(); c.arc(X(x), Y(y), r + 2, 0, 7); c.fill(); c.fillStyle = ok ? '#fff' : '#a59ab0'; c.beginPath(); c.arc(X(x), Y(y), r, 0, 7); c.fill(); });
     }
     if (flash > .02 && !calm.matches) { c.globalAlpha = Math.min(.55, flash); c.fillStyle = '#fff'; c.fillRect(-30, -30, W + 60, H + 60); c.globalAlpha = 1; } flash *= Math.exp(-dt * 6);
     texts = texts.filter(t => (t.t -= dt * .75) > 0); for (const t of texts) label(t.s, X(t.x), Y(t.y + 1.8 * (1 - t.t)), Math.max(16, V.u * .8) * t.z * Math.min(1, (1 - t.t) * 9 + .3), t.col); c.restore();
@@ -297,18 +344,21 @@ const GAME = (() => {
   function frame(now) {
     requestAnimationFrame(frame); const M = NET.match, dt = Math.min(.05, (now - last) / 1000); last = now; if (!M || game.hidden) return; NET.advance(); time += dt;
     if (size !== VIEW.w + 'x' + VIEW.h || cv.width === 300) { const d = Math.min(2, devicePixelRatio || 1); size = VIEW.w + 'x' + VIEW.h; W = VIEW.w; H = VIEW.h; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); }
-    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; theme = M.S.rs0 % 3; info = null; unhow(); selAt = 0; spots = {}; missed = false; lastP = -1; base0 = SIM.create(NET.t.su, M.S.rs0).ground; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
+    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; theme = M.S.rs0 % 3; info = null; unhow(); selAt = 0; spots = {}; missed = false; lastP = -1; base0 = M.S.g0; boing = {}; warp = null; lastDir = 0; $('kit').hidden = true; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
     for (const k in pops) pops[k] = Math.max(0, pops[k] - dt * 2); for (const k in joy) joy[k] -= dt; for (const k in spots) if ((spots[k].t -= dt * 2.6) <= 0) delete spots[k];
     effects(M); camera(M, dt, snap); draw(M, dt); const S = M.S, T = S.turn, nm = names(M), me = myTurn(M);
     hud.forEach((h, k) => { const f = S.forts[k], v = Math.max(0, f.hp); put(h.s, nm[k] + ' ' + Math.ceil(v)); h.b.style.width = v / f.max * 100 + '%'; h.d.classList.toggle('out', !!f.deadTick); h.d.classList.toggle('now', T.p === k && !S.over); });
     put(wind, 'Vento ' + (S.wind < 0 ? '← ' : S.wind > 0 ? '→ ' : '') + Math.abs(S.wind).toFixed(1).replace('.', ',')); const sec = Math.ceil(T.t / SIM.TPS); put(clock, T.ph === 'play' ? String(sec) : '…'); clock.classList.toggle('hot', T.ph === 'play' && sec <= 8);
-    game.classList.toggle('idle', !(T.p === M.me && T.ph === 'play') || M.me < 0); if (moving && !steer(M)) moving = 0;
+    game.classList.toggle('idle', !(T.p === M.me && T.ph === 'play') || M.me < 0); if (moving && !steer(M)) moving = 0; const can = steer(M); if (!can) { warp = null; $('kit').hidden = true; }
+    { const i = reach15(M), g = i >= 0 ? S.gad[i] : null; $('gad').hidden = !g; if (g) { const n = SIM.near(S, S.forts[M.me], g); put($('gad'), g.k === 's' ? 'Usa la molla' : g.k === 'w' ? 'Entra nel portale' : n === 2 ? 'Chiama l’ascensore' : S.plat[g.p].to ? 'Scendi' : 'Sali con l’ascensore'); } const q = mine(M), k = q ? q.bag[0] + q.bag[1] + q.bag[2] : 0; put($('bagn'), String(k)); $('bag').classList.toggle('on', !!warp); $('mj').classList.toggle('off', !q || (!q.fly && (q.fuel < SIM.JUMP || q.ice > 0))); }
     const f = mine(M); $('fuel').firstChild.style.width = (f ? Math.max(0, f.fuel) / SIM.FUEL * 100 : 0) + '%'; let cur = null;
     for (const t of tray) { const a = at(M, t.u); t.b.classList.toggle('dead', !a); t.b.classList.toggle('sel', t.u === sel); const used = a && a.c.cd > 0; t.s.hidden = !used; if (used) put(t.s, String(a.c.cd)); if (t.u === sel) cur = t; }
     const ct = canTap(M), sh = ct ? S.shots.find(s => s.o === M.me && !s.tap && !s.m) : null; game.classList.toggle('tapnow', ct); $('rage').hidden = !f; if (f) { $('rage').firstChild.style.height = f.rage + '%'; $('rage').classList.toggle('full', f.rage >= 100); $('rage').classList.toggle('armed', !!T.rage && T.p === M.me); }
-    if (ct) { put($('tip'), 'Tocca per ' + SIM.TAP[sh.k]); put($('fire'), 'Ora!'); }
-    else if (cur && f) { const sp = SIM.spec(cur.t), q = cur.t === 'q'; put($('tip'), sp.self ? sp.name + ': ' + sp.info : drag ? (q ? 'Lascia per bombardare, scendi sui pulsanti per annullare' : drag.live ? 'Lascia per lanciare, torna indietro per annullare' : 'Tira indietro…') : now - selAt < 5000 ? sp.name + ': ' + sp.info : T.n <= S.n ? (q ? 'Tocca il punto da bombardare e lascia' : 'Tira indietro col dito e lascia per lanciare') : T.n <= S.n * 2 ? 'Tieni premuto un personaggio per vedere come funziona' : sp.name + ': ' + sp.info); put($('fire'), 'Usa!'); game.classList.toggle('self', !!sp.self); if (!at(M, sel)) pickBest(M); }
-    big.t -= dt; let b = big.t > 0 ? big.s : ''; if (NET.lost && !NET.host) b = 'Chi ospita è scollegato…'; else if (M.quiet) b = 'Recupero la partita…'; else if (S.over) { const w = S.ranks.indexOf(0); b = S.tie ? 'Pareggio!' : w === M.me ? 'Hai vinto!' : 'Vince ' + nm[w] + '!'; } else if (T.ph === 'intro') b = 'Pronti?'; if (drag) b = ''; put($('big'), b);
+    if (warp) { put($('tip'), 'Tocca dove vuoi arrivare e lascia. Tocca lo zaino per annullare'); }
+    else if (f && f.fly > 0 && can) { put($('tip'), 'Tieni ▲ per salire, usa le frecce per spostarti: ' + Math.ceil(f.fly / SIM.TPS)); }
+    else if (ct) { put($('tip'), 'Tocca per ' + SIM.TAP[sh.k]); put($('fire'), 'Ora!'); }
+    else if (cur && f) { const sp = SIM.spec(cur.t), q = cur.t === 'q'; put($('tip'), sp.self ? sp.name + ': ' + sp.info : drag ? (q ? 'Lascia per bombardare, scendi sui pulsanti per annullare' : drag.live ? 'Lascia per lanciare, torna indietro per annullare' : 'Tira indietro…') : now - selAt < 5000 ? sp.name + ': ' + sp.info : T.n <= S.n ? (q ? 'Tocca il punto da bombardare e lascia' : 'Tira indietro col dito e lascia per lanciare') : T.n <= S.n * 2 ? 'Tieni premuto un personaggio per vedere come funziona' : T.n <= S.n * 3 && !SIM.spec(cur.t).free ? 'Puoi tirare anche verso l’esterno: il colpo rientra dall’altro lato' : sp.name + ': ' + sp.info); put($('fire'), 'Usa!'); game.classList.toggle('self', !!sp.self); if (!at(M, sel)) pickBest(M); }
+    big.t -= dt; let b = big.t > 0 ? big.s : ''; if (NET.lost && !NET.host) b = 'Chi ospita è scollegato…'; else if (M.quiet) b = 'Recupero la partita…'; else if (S.over) { const w = S.ranks.indexOf(0); b = S.tie ? 'Pareggio!' : w === M.me ? 'Hai vinto!' : 'Vince ' + nm[w] + '!'; } else if (T.ph === 'intro') b = SIM.MAPS[S.map].name; if (drag) b = ''; put($('big'), b);
     if (S.over) { endAt = endAt || now; if (now - endAt > 4200) { endAt = 0; APP.finished(M.key); } }
   }
   requestAnimationFrame(frame);

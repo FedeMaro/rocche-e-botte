@@ -38,6 +38,8 @@ const APP = (() => {
     const r = $('rooms'), list = NET.on && !P2P ? NET.rooms() : [], sig = JSON.stringify(list.map(t => [t.id, t.pl[0].n, t.ph]));
     if (r.dataset.s !== sig) { r.dataset.s = sig; r.textContent = ''; for (const t of list) { const b = mk('button', 'Entra nel torneo di ' + t.pl[0].n, 'go'); b.onclick = () => { NET.join(t.id); route(); }; r.append(b); } }
   }
+  const MAPN = { 0: 'A sorpresa' }; SIM.MAPS.forEach((m, i) => { MAPN[i + 1] = m.name; });
+  for (const k in MAPN) { const o = mk('option', MAPN[k]); o.value = k; $('tmap').append(o); } $('tmap').value = store.get('map', 0); $('tmap').onchange = e => store.set('map', +e.target.value);
   const FMT = { x: 'Duelli e mischia finale', d: 'Solo duelli', m: 'Solo mischia' };
   let sig = '';
   function lobby() {
@@ -50,7 +52,7 @@ const APP = (() => {
     const best = Math.max(...t.sc), win = t.pl.filter((_, i) => t.sc[i] === best).map(p => p.n);
     $('ls').textContent = NET.stale ? 'Un amico ha una versione diversa del gioco: aggiornate la pagina tutti e due, poi rientrate col codice.' : NET.lost && !H ? 'Chi ospita si è scollegato: attendo che torni.' :
       t.ph === 'lobby' ? (me < 0 ? 'Il torneo è al completo: puoi guardare.' : H ? (t.pl.length < 2 ? P2P ? 'Detta il codice ai tuoi amici: lo scrivono nella prima schermata e premono Entra. Tieni aperta questa pagina.' : 'Fai aprire questa pagina ai tuoi amici: vedranno il pulsante per entrare.' : 'Quando ci siete tutti, dai il via.') : 'Sei dentro. Si parte quando ' + nm(0) + ' dà il via.') :
-      t.ph === 'prep' ? `Incontro ${t.i + 1} di ${t.sch.length}: ${m.map(nm).join(' contro ')}. ` + (plays ? (rd[me] ? 'Sei pronto, attendo gli altri.' : 'Ritocca il castello e premi Pronto.') : 'Tu guardi in diretta.') :
+      t.ph === 'prep' ? `Incontro ${t.i + 1} di ${t.sch.length}: ${m.map(nm).join(' contro ')}. Mappa: ${SIM.MAPS[t.mp].name}. ` + (plays ? (rd[me] ? 'Sei pronto, attendo gli altri.' : 'Ritocca il castello e premi Pronto.') : 'Tu guardi in diretta.') :
       t.ph === 'end' ? (win.length > 1 ? 'Parità in testa: ' + win.join(' e ') + '.' : 'Vince ' + win[0] + '!') :
       t.ph === 'res' ? 'Incontro finito.' : 'Partita in corso.';
     const tb = $('tab'); tb.textContent = ''; const hr = mk('tr'); hr.append(mk('th', 'Giocatore'), mk('th', 'Vinte', 'n'), mk('th', 'Punti', 'n'), mk('th', '')); tb.append(hr);
@@ -63,6 +65,7 @@ const APP = (() => {
     if (t.ph === 'lobby' && H) {
       const sel = (lab, o, v, f) => { const l = mk('label', lab), e = mk('select'); for (const k in o) { const q = mk('option', o[k]); q.value = k; e.append(q); } e.value = v; e.onchange = () => f(e.value); l.append(e); l.style.flex = '1 1 180px'; hs.append(l); };
       if (t.pl.length === 3) sel('Formula', FMT, t.fmt, v => NET.set('fmt', v));
+      sel('Mappa', MAPN, t.map || 0, v => NET.set('map', +v));
       sel('Durata', { 1: 'Breve', 2: 'Media (doppia)', 3: 'Lunga (tripla)' }, t.legs, v => NET.set('legs', +v));
       if (P2P) {
         const l = mk('div', undefined, 'code'), q = mk('strong', P2P.code), b = mk('button', 'Copia codice', 'go'); q.id = 'bigcode'; l.append(mk('span', 'Codice del torneo'), q); l.style.flex = '1 1 100%';

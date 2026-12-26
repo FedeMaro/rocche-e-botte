@@ -26,7 +26,7 @@ const NET = (() => {
   const pub = () => { if (N.host && !N.local) send({ h: N.t }); save(); N.changed(); };
   function newTour(local) {
     N.leave(); N.host = true; N.local = !!local; N.match = null;
-    N.t = { id: Math.random().toString(36).slice(2, 8), ph: 'lobby', fmt: 'x', legs: 1, pl: [{ id: N.me, n: nick() }], sch: [], i: 0, sc: [0], w: [0], mk: '', su: [], last: null };
+    N.t = { id: Math.random().toString(36).slice(2, 8), ph: 'lobby', fmt: 'x', legs: 1, map: store.get('map', 0), mp: -1, pl: [{ id: N.me, n: nick() }], sch: [], i: 0, sc: [0], w: [0], mk: '', su: [], last: null };
     if (!local) pub();
   }
   N.create = () => { if (P2P && P2P.client) P2P.own(); newTour(false); };
@@ -39,9 +39,10 @@ const NET = (() => {
   const BOTS = ['Bot Barbera', 'Bot Malvasia'];
   N.addBot = () => { const t = N.t; if (t.pl.length > 2) return; const n = BOTS.find(b => !t.pl.some(p => p.n === b)); t.pl.push({ id: 'bot-' + n, n, b: 1 }); t.sc.push(0); t.w.push(0); pub(); };
   N.kick = i => { const t = N.t; if (t.ph !== 'lobby' || !i) return; t.pl.splice(i, 1); t.sc.pop(); t.w.pop(); pub(); };
-  N.set = (k, v) => { N.t[k] = v; pub(); };
+  N.set = (k, v) => { N.t[k] = v; if (k === 'map') store.set('map', v); pub(); };
   N.start = () => { const t = N.t; t.sc = t.pl.map(() => 0); t.w = t.pl.map(() => 0); t.i = 0; t.last = null; t.sch = schedule(t); prep(); };
-  function prep() { const t = N.t; t.ph = 'prep'; t.mk = t.id + '-' + t.i + '-' + Math.random().toString(36).slice(2, 5); t.su = []; N.ready = ''; pub(); }
+  function prep() { const t = N.t; t.ph = 'prep'; t.mk = t.id + '-' + t.i + '-' + Math.random().toString(36).slice(2, 5); t.su = []; N.ready = '';
+    if (t.map) t.mp = t.map - 1; else { const l = SIM.MAPS.map((_, i) => i).filter(i => i !== t.mp); t.mp = l[Math.floor(Math.random() * l.length)]; } pub(); } // la mappa si sa prima, così si può adattare il castello
   N.next = () => { const t = N.t; if (t.ph === 'lobby') return; t.i++; if (t.i >= t.sch.length) { t.ph = 'end'; N.match = null; pub(); } else prep(); };
   N.again = () => { N.t.ph = 'lobby'; N.match = null; pub(); };
   N.setReady = () => { N.ready = N.t.mk; send({ rd: N.ready, su: mySetup() }); hostTick(); N.changed(); };
@@ -57,14 +58,14 @@ const NET = (() => {
       if (!h || !['lobby', 'prep', 'play', 'res', 'end'].includes(h.ph) || !Array.isArray(h.pl) || !h.pl.length || h.pl.length > 3) return null;
       const n = h.pl.length, num = a => h.pl.map((_, i) => Number(a && a[i]) || 0);
       const sch = (Array.isArray(h.sch) ? h.sch : []).slice(0, 30).map(m => m.filter(i => int(i, 0, n - 1)).slice(0, 3)).filter(m => m.length > 1);
-      return { id: text(h.id, 12), ph: h.ph, fmt: text(h.fmt, 1), legs: int(h.legs, 1, 3) ? h.legs : 1, pl: h.pl.map(p => ({ id: text(p.id, 24), n: text(p.n, 14) || 'Botte', b: p.b ? 1 : 0 })), sch, i: int(h.i, 0, 99) ? h.i : 0, sc: num(h.sc), w: num(h.w), mk: text(h.mk, 30), su: (Array.isArray(h.su) ? h.su : []).slice(0, 3).map(s => text(s, 60)), sd: int(h.sd, 1, 2147483647) ? h.sd : 1, last: Array.isArray(h.last) ? h.last.map(Number) : null };
+      return { id: text(h.id, 12), ph: h.ph, fmt: text(h.fmt, 1), legs: int(h.legs, 1, 3) ? h.legs : 1, pl: h.pl.map(p => ({ id: text(p.id, 24), n: text(p.n, 14) || 'Botte', b: p.b ? 1 : 0 })), sch, i: int(h.i, 0, 99) ? h.i : 0, sc: num(h.sc), w: num(h.w), mk: text(h.mk, 30), su: (Array.isArray(h.su) ? h.su : []).slice(0, 3).map(s => text(s, 60)), sd: int(h.sd, 1, 2147483647) ? h.sd : 1, map: int(h.map, 0, SIM.MAPS.length) ? h.map : 0, mp: int(h.mp, 0, SIM.MAPS.length - 1) ? h.mp : 0, last: Array.isArray(h.last) ? h.last.map(Number) : null };
     } catch { return null; }
   }
 
   // ---- partita
   function newMatch(t) {
     const m = t.sch[t.i]; if (!m || t.su.length !== m.length) return null;
-    return { key: t.mk, S: SIM.create(t.su, t.sd), pl: m, me: m.indexOf(N.myIdx()), log: [], T: 0, at: performance.now(), rest: 0, frac: 0, done: false, seq: {}, q: [], ptr: 0, bots: {}, lag: 0 };
+    return { key: t.mk, S: SIM.create(t.su, t.sd, t.mp), pl: m, me: m.indexOf(N.myIdx()), log: [], T: 0, at: performance.now(), rest: 0, frac: 0, done: false, seq: {}, q: [], ptr: 0, bots: {}, lag: 0 };
   }
   N.act = (u, vx, vy) => { // interi: vedi il formato dei comandi in sim.js
     const M = N.match; if (!M || M.me < 0) return; vx = Math.round(vx); vy = Math.round(vy);
@@ -91,16 +92,16 @@ const NET = (() => {
       for (const p of ps) {
         const k = M.pl.findIndex(i => t.pl[i].id === p.presence.id), q = p.presence.q;
         if (k < 0 || !Array.isArray(q) || q[0] !== M.key || !Array.isArray(q[1])) continue;
-        for (const c of q[1].slice(0, 8)) if (Array.isArray(c) && Number.isSafeInteger(c[0]) && c[0] > (M.seq[k] || 0) && int(c[1], 0, 14) && int(c[2], -9999, 9999) && int(c[3], -9999, 59999999)) {
+        for (const c of q[1].slice(0, 8)) if (Array.isArray(c) && Number.isSafeInteger(c[0]) && c[0] > (M.seq[k] || 0) && int(c[1], 0, 18) && int(c[2], -9999, 9999) && int(c[3], -9999, 59999999)) {
           M.seq[k] = c[0]; if (M.log.length < 4000) M.log.push([M.T, k, c[1], c[2], c[3]]);
         }
       }
       const U = M.S.turn, k = U.p, B = M.bots; // il bot pensa, si muove, mira e spara
       if (U.ph === 'play' && t.pl[M.pl[k]].b && M.S.tick >= M.T - 1) {
-        if (B.n !== U.n) { B.n = U.n; B.at = M.T; B.i = 0; B.plan = SIM.botPlan(M.S, k, .1); }
-        const age = M.T - B.at, add = (...c) => M.log.push([M.T, k, ...c]);
-        if (B.i === 0 && age > 25) { B.i = 1; if (B.plan.move) add(10, B.plan.move, 0); }
-        if (B.i === 1 && age > 50) { B.i = 2; if (B.plan.move) add(10, 0, 0); }
+        if (B.n !== U.n) { B.n = U.n; B.at = M.T; B.i = 0; B.plan = SIM.botPlan(M.S, k, .1); B.late = B.plan.go ? 95 : 0; }
+        const age = M.T - B.at - (B.i > 1 ? B.late : 0), add = (...c) => M.log.push([M.T, k, ...c]);
+        if (B.i === 0 && age > 25) { B.i = 1; if (B.plan.go) add(...B.plan.go); else if (B.plan.move) add(10, B.plan.move, 0); }
+        if (B.i === 1 && age > 50) { B.i = 2; if (B.plan.move && !B.plan.go) add(10, 0, 0); }
         if (B.i === 2 && age > 58) { B.i = 3; B.plan = SIM.botPlan(M.S, k, .1); if (B.plan.free) add(...B.plan.free); if (B.plan.rage) add(13, 0, 0); }
         if (B.i === 3 && age > 72) { B.i = 4; const c = B.plan.shot; if (c && c[2]) add(11, c[0], SIM.packAim(c[1] / 100, c[2] / 100)); }
         if (B.i === 4 && age > 98) { B.i = 5; if (B.plan.shot) add(...B.plan.shot); }

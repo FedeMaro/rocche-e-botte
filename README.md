@@ -10,6 +10,10 @@ Gioco di artiglieria a turni per due o tre amici. Costruisci un castello di stan
 
 I browser provano a collegarsi direttamente con [PeerJS](https://peerjs.com) (licenza MIT, file incluso): in quel caso si scambiano gli indirizzi IP, quindi dai il codice solo a chi conosci. Se le reti non lo permettono, i messaggi passano da server MQTT pubblici e gratuiti (EMQX, HiveMQ, Eclipse), cifrati con una chiave ricavata dal codice. Sono servizi di terzi senza garanzie: non scrivere dati personali nel nome.
 
+## Mappe
+
+Chi ospita sceglie la mappa, oppure lascia **A sorpresa** e ne esce una diversa a ogni incontro: Colline, Ponte sul canyon, Isole nel cielo, Miniera a due piani, Rocca dei portali. Ci si muove con frecce, salto (▲), molle, ascensori, portali e tre oggetti da viaggio: mongolfiera, teletrasporto, ponte portatile. Il campo è chiuso ad anello: un colpo che esce da un lato rientra dall'altro.
+
 ## File
 
 `sim.js` motore deterministico e valori di armi e blocchi, `draw.js` disegni, `game.js` partita, `net.js` torneo e sincronizzazione, `p2p.js` collegamento, `app.js` schermate.
