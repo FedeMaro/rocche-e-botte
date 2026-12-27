@@ -3,11 +3,13 @@ const $ = id => document.getElementById(id);
 const mk = (t, txt, cls) => { const e = document.createElement(t); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e; };
 let slots = store.get('slots3', null); if (!Array.isArray(slots) || slots.length !== 3 || slots.some(s => typeof s !== 'string' || s.length !== SIM.LEN)) slots = SIM.PRESETS.slice(0, 3).map(p => p.s);
 let slot = store.get('slot', 0); if (![0, 1, 2].includes(slot)) slot = 0;
+// Castelli salvati con i vecchi prezzi: la gelatina di troppo diventa pietra
+let traded = 0; slots = slots.map(s => { while (SIM.check(s).cost > SIM.BUDGET) { let k = -1; for (let i = 0; i < s.length; i += 2) if (s[i] === 'e') k = i; if (k < 0) break; s = s.slice(0, k) + 's' + s.slice(k + 1); traded++; } return s; }); if (traded) store.set('slots3', slots);
 function mySetup() { return SIM.check(slots[slot]).ok ? slots[slot] : SIM.PRESETS[0].s; }
 
 // Scheda di un pezzo: nome, spiegazione e numeri. Usata in officina e tenendo premuto durante la partita
 function facts(t) {
-  const i = SIM.spec(t), st = ['Vita ' + i.hp]; if (i.mode) st.unshift(i.mode); if (i.free) st.unshift('Mossa gratis');
+  const i = SIM.spec(t), st = ['Resistenza ' + i.hp]; if (i.mode) st.unshift(i.mode); if (i.free) st.unshift('Mossa gratis');
   if (i.dmg) st.push(('gyq'.includes(t) ? 'danno 5 × ' : t === 'u' ? 'danno 7 × ' : 'danno ') + i.dmg); if (Math.abs(i.push) > 3) st.push(i.push < 0 ? 'attira' : 'spinge'); if (i.cd) st.push(i.cd === 1 ? 'pronto ogni turno' : 'ogni ' + i.cd + ' turni');
   const e = mk('div'), n = mk('div', st.join(', ')); n.style.opacity = .75; e.append(mk('strong', i.name), mk('div', i.info.replace('Mossa gratis: ', ''))); if (SIM.TAP[t]) e.append(mk('div', 'In volo: tocca per ' + SIM.TAP[t] + '.')); e.append(n); return [ART.icon(t, 66, 0, { mood: 'happy', time: 1 }), e];
 }
@@ -151,9 +153,9 @@ const ED = (() => {
     e.append(...facts(look || tool));
   }
   const btn = (box, t, n, cost) => { const b = mk('button'); b.dataset.t = t; b.setAttribute('aria-label', n); if (t === '.') { b.append(mk('b', '✕')); b.firstChild.style.cssText = 'font-size:28px;line-height:56px'; } else b.append(ART.icon(t, 58, 0), mk('span', cost)); const pick = () => { tool = t; look = ''; draw(); }; b.onclick = pick; hold(b, pick); box.append(b); };
-  for (const t of 'wsice') btn($('pm'), t, SIM.MAT[t].name, SIM.MAT[t].cost); for (const t of 'Kd') btn($('pu'), t, SIM.HOST[t].name, SIM.HOST[t].cost); btn($('pm'), '.', 'Gomma', ''); for (const t in SIM.UNIT) btn($('pu'), t, SIM.UNIT[t].name, SIM.UNIT[t].cost);
+  for (const t of 'FwscVRQeiZ') btn($('pm'), t, SIM.MAT[t].name, SIM.MAT[t].cost); for (const t of 'Kd') btn($('pu'), t, SIM.HOST[t].name, SIM.HOST[t].cost); btn($('pm'), '.', 'Gomma', ''); for (const t in SIM.UNIT) btn($('pu'), t, SIM.UNIT[t].name, SIM.UNIT[t].cost);
   for (let i = 0; i < 3; i++) { const b = mk('button', String(i + 1)); b.setAttribute('aria-label', 'Castello ' + (i + 1)); b.onclick = () => { slot = i; hist = []; store.set('slot', i); draw(); }; $('slots').append(b); }
   $('preset').append(new Option('Modelli…', '')); SIM.PRESETS.forEach((p, i) => $('preset').append(new Option(p.name, i))); $('preset').onchange = e => { if (e.target.value) put(SIM.PRESETS[e.target.value].s); e.target.value = ''; };
   $('undo').onclick = () => { if (hist.length) put(hist.pop(), false); }; $('clear').onclick = () => put('....wK'.padEnd(SIM.LEN, '.')); addEventListener('resize', () => draw()); return { draw };
 })();
-APP.route();
+APP.route(); if (traded) APP.toast('La gelatina ora costa di più: nei tuoi castelli ne ho cambiata una parte in pietra');

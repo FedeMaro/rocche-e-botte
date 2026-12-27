@@ -131,7 +131,8 @@ const ART = (() => {
   };
   CHAR.d = o => { CHAR.K(o); if (o.mark) { rr(-.3, .12, .6, .26, .05); fs('#fff', .04); c.fillStyle = INK; c.font = '800 .2px Nunito,sans-serif'; c.textAlign = 'center'; c.fillText('FINTA', 0, .32); } };
   // Stanza in sezione, lato 1, centrata. Prima il fondo con l'arredo, poi (sopra a chi ci abita) i muri
-  const WALL = { w: ['#d38b45', '#f0b26c', '#a8632a', '#8a5732', '#a06a40'], s: ['#b4b1c4', '#dcdaea', '#8a86a0', '#6f6690', '#8a80ad'], i: ['#66788f', '#9db1c8', '#46566a', '#3f4d66', '#566884'], c: ['#efc98a', '#fdeabf', '#cf9d55', '#a97a45', '#c39256'], e: ['#ff8ad0', '#ffd0ee', '#d957a8', '#c04c98', '#dd6fb4'] };
+  const WALL = { w: ['#d38b45', '#f0b26c', '#a8632a', '#8a5732', '#a06a40'], s: ['#b4b1c4', '#dcdaea', '#8a86a0', '#6f6690', '#8a80ad'], i: ['#66788f', '#9db1c8', '#46566a', '#3f4d66', '#566884'], c: ['#efc98a', '#fdeabf', '#cf9d55', '#a97a45', '#c39256'], e: ['#ff8ad0', '#ffd0ee', '#d957a8', '#c04c98', '#dd6fb4'],
+    F: ['#f2cf5b', '#fff0a6', '#c99a2e', '#a8812f', '#c9a04a'], V: ['#6fb04a', '#a9dc74', '#437a34', '#4c6b45', '#648a58'], Z: ['#5b5f7d', '#8a8fb3', '#383b57', '#34374f', '#484c69'], R: ['#d9783f', '#ffb884', '#a04c22', '#7e4530', '#a05c40'], Q: ['#8fe3ee', '#e6fdff', '#4fb0c8', '#4c93ab', '#6fb6c9'], flat: ['#d59abc', '#e8bcd3', '#a86a8d', '#8a5674', '#a56d8e'] };
   function room(ctx, t, k, o = {}) {
     c = ctx; const q = WALL[t]; rr(-.47, -.47, .94, .94, .06); c.fillStyle = q[3]; c.fill(); if (o.ruin) { c.fillStyle = 'rgba(255,240,200,.28)'; c.fill(); line(.03); c.beginPath(); c.moveTo(-.1, -.4); c.lineTo(.02, -.2); c.lineTo(-.08, -.05); c.moveTo(.02, -.2); c.lineTo(.2, -.12); c.stroke(); return; }
     line(.022, q[4]); c.beginPath(); for (let i = 0; i < 4; i++) { const y = -.26 + i * .19; c.moveTo(-.42, y); c.lineTo(.42, y); if (t !== 'w') for (const x of [-.22, .22]) { const z = x + (i % 2 ? .11 : 0); c.moveTo(z, y); c.lineTo(z, y + .19); } } c.stroke();
@@ -144,16 +145,22 @@ const ART = (() => {
     if (f === 4) { line(.045); c.beginPath(); c.moveTo(0, .14); c.lineTo(0, -.02); c.stroke(); c.beginPath(); c.moveTo(-.08, -.02); c.quadraticCurveTo(-.09, -.16, w, -.26); c.quadraticCurveTo(.1, -.14, .08, -.02); c.closePath(); fs('#ff9a2b', .035); el(0, -.05, .035, .05); c.fillStyle = '#ffe14a'; c.fill(); }
   }
   function wall(ctx, t, k, o = {}) {
-    c = ctx; const q = WALL[t], hp = o.hp ?? 1, s = k % 2 ? 1 : -1;
+    c = ctx; const q = WALL[o.flat ? 'flat' : t], hp = o.hp ?? 1, s = k % 2 ? 1 : -1;
     if (o.ruin) { // muro sfondato: resta un bordo spezzato con le macerie a terra
       for (const m of [1, -1]) { pl(m * .5, .5, m * .5, -.5, m * .16, -.5, m * .22, -.4, m * .34, -.43, m * .4, -.3, m * .36, -.12, m * .43, 0, m * .38, .2, m * .3, .33, m * .12, .4, m * .14, .5); c.closePath(); fs(q[0], .035); } for (const [x, y, r] of [[-.17, .43, .07], [0, .45, .05], [.16, .42, .08]]) { rr(x - r, y - r * .8, r * 2, r * 1.6, .02); fs(q[1], .03); } return;
     }
-    const j = t === 'e' ? Math.sin((o.time || 0) * 4 + k) * .012 : 0, path = () => { c.beginPath(); c.roundRect(-.5 - j, -.5 + j, 1 + 2 * j, 1 - j, t === 'e' ? .17 : .05); c.moveTo(-.37, .39); c.lineTo(.37, .39); c.lineTo(.37, -.18); c.quadraticCurveTo(.35, -.39, 0, -.39); c.quadraticCurveTo(-.35, -.39, -.37, -.18); c.closePath(); };
+    const j = t === 'e' && !o.flat ? Math.sin((o.time || 0) * 4 + k) * .012 : 0, path = () => { c.beginPath(); c.roundRect(-.5 - j, -.5 + j, 1 + 2 * j, 1 - j, t === 'e' ? .17 : .05); c.moveTo(-.37, .39); c.lineTo(.37, .39); c.lineTo(.37, -.18); c.quadraticCurveTo(.35, -.39, 0, -.39); c.quadraticCurveTo(-.35, -.39, -.37, -.18); c.closePath(); };
     path(); c.fillStyle = q[0]; c.fill('evenodd'); c.save(); path(); c.clip('evenodd'); c.fillStyle = q[1]; c.fillRect(-.5, -.5, 1, .055); c.fillRect(-.5, -.5, .04, 1); c.fillStyle = q[2]; c.fillRect(-.5, .455, 1, .05); c.fillRect(.455, -.5, .05, 1);
     line(.028, q[2]); c.beginPath(); if (t === 's') for (const [x, y, X, Y] of [[-.5, -.2, -.3, -.2], [-.5, .1, -.37, .1], [.5, -.05, .37, -.05], [.5, .24, .37, .24], [-.17, -.5, -.17, -.36], [.19, -.5, .19, -.36], [0, .39, 0, .5]]) { c.moveTo(x, y); c.lineTo(X, Y); }
     if (t === 'w') { c.moveTo(-.435, -.3); c.lineTo(-.435, .4); c.moveTo(.435, -.3); c.lineTo(.435, .4); c.moveTo(-.4, -.445); c.lineTo(.4, -.445); } c.stroke();
     if (t === 'i' || t === 'w') { c.fillStyle = t === 'i' ? q[1] : q[2]; for (const x of [-.435, .435]) for (const y of [-.435, 0, .435]) { el(x, y, .03); c.fill(); } } if (t === 'c') { c.fillStyle = q[2]; for (const [x, y] of [[-.43, -.2], [.43, -.1], [-.44, .25], [.42, .3], [-.2, -.44], [.24, -.43], [.05, .44]]) { el(x, y, .04, .022, .4); c.fill(); } }
-    if (t === 'e') { el(-.33, -.4, .07, .04, -.5); c.fillStyle = '#fff'; c.fill(); } c.restore();
+    if (t === 'e' && !o.flat) { el(-.33, -.4, .07, .04, -.5); c.fillStyle = '#fff'; c.fill(); }
+    if (t === 'F') { line(.024, q[2]); c.beginPath(); for (let i = 0; i < 9; i++) { const y = -.44 + i * .11, d = i % 2 ? .05 : -.04; for (const x of [-.5, .38]) { c.moveTo(x, y); c.lineTo(x + .12, y + d); } } for (let i = 0; i < 7; i++) { c.moveTo(-.34 + i * .11, -.5); c.lineTo(-.3 + i * .11, -.39); } c.stroke(); line(.05, '#c4502e'); c.beginPath(); for (const y of [-.02, .26]) for (const x of [-.5, .37]) { c.moveTo(x, y); c.lineTo(x + .13, y); } c.stroke(); }
+    if (t === 'V') { for (const [x, y, r] of [[-.44, -.36, .09], [-.43, -.02, .07], [-.45, .3, .09], [.43, -.2, .08], [.45, .12, .07], [.43, .38, .08], [-.2, -.46, .08], [.1, -.47, .09], [.32, -.44, .07]]) { el(x, y, r, r * .8); c.fillStyle = q[1]; c.fill(); } for (const [x, y] of [[-.43, .12], [.43, -.38], [-.05, -.44]]) { el(x, y, .035); c.fillStyle = '#fff'; c.fill(); el(x, y, .015); c.fillStyle = '#ffc62b'; c.fill(); } }
+    if (t === 'Z') { c.fillStyle = q[2]; for (const [x, y, w, h] of [[-.5, -.14, .14, .05], [.36, -.14, .14, .05], [-.5, .18, .14, .05], [.36, .18, .14, .05]]) c.fillRect(x, y, w, h); for (const x of [-.435, .435]) for (const y of [-.32, .02, .34]) { rr(x - .045, y - .045, .09, .09, .02); c.fillStyle = q[1]; c.fill(); } rr(-.13, -.49, .26, .09, .03); c.fillStyle = q[1]; c.fill(); }
+    if (t === 'R') { line(.03, q[2]); c.beginPath(); for (const y of [-.2, .12, .4]) for (const x of [-.5, .37]) { c.moveTo(x, y); c.lineTo(x + .13, y); } c.stroke(); for (const [x, y] of [[-.435, -.03], [.435, -.03]]) { c.beginPath(); c.moveTo(x + .03, y - .12); c.lineTo(x - .045, y + .02); c.lineTo(x + .005, y + .02); c.lineTo(x - .03, y + .14); c.lineTo(x + .05, y - .02); c.lineTo(x, y - .02); c.closePath(); c.fillStyle = '#fff36b'; c.fill(); } }
+    if (t === 'Q') { c.globalAlpha = .8; for (const [x, y, h] of [[-.5, -.4, .3], [-.47, .02, .24], [.4, -.24, .3], [.43, .14, .22], [-.24, -.5, .1], [.12, -.5, .1]]) { pl(x, y + h, x + .035, y, x + .09, y + h * .4); c.closePath(); c.fillStyle = q[1]; c.fill(); } c.globalAlpha = 1; line(.02, q[2]); c.beginPath(); c.moveTo(-.5, -.1); c.lineTo(-.37, .02); c.moveTo(.5, .06); c.lineTo(.37, -.04); c.moveTo(-.02, -.5); c.lineTo(.05, -.39); c.stroke(); }
+    c.restore();
     path(); line(.045); c.stroke();
     if (hp < .75) { line(.035); c.beginPath(); c.moveTo(-.5 * s, -.3); c.lineTo(-.42 * s, -.22); c.lineTo(-.45 * s, -.12); c.lineTo(-.37 * s, -.03); if (hp < .5) { c.moveTo(.1 * s, -.5); c.lineTo(.16 * s, -.44); c.lineTo(.08 * s, -.38); c.moveTo(.5 * s, .1); c.lineTo(.43 * s, .15); c.lineTo(.45 * s, .24); c.lineTo(.37 * s, .3); } c.stroke(); }
     if (hp < .3) for (const [x, y] of [[-.5 * s, .22], [.5 * s, -.32], [-.12 * s, -.5]]) { pl(x, y - .1, x * .74, y + .02 * s, x, y + .11); c.closePath(); c.fillStyle = INK; c.fill(); }
@@ -172,7 +179,9 @@ const ART = (() => {
     c = ctx; rr(-3.75, -.98, 7.5, .5, .2); fs(TEAM[team], .08); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-3.5, -.9, 7, .1); c.fillStyle = DARK[team]; c.fillRect(-3.6, -.65, 7.2, .12);
     for (const x of [-2.7, 0, 2.7]) { c.save(); c.translate(x, -.42); c.rotate(spin); el(0, 0, .44); fs('#8a4f2a', .09); el(0, 0, .3); fs('#d99552', .04); line(.07, '#8a4f2a'); c.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; c.moveTo(Math.cos(a) * .3, Math.sin(a) * .3); c.lineTo(-Math.cos(a) * .3, -Math.sin(a) * .3); } c.stroke(); el(0, 0, .1); fs('#ffe08a', .04); c.restore(); if (ice) { rr(x - .55, -.12, 1.1, .16, .06); c.fillStyle = 'rgba(190,238,255,.9)'; c.fill(); } }
   }
-  const MC = { w: ['#d38b45', '#eeb06a'], s: ['#b4b1c4', '#d6d4e2'], i: ['#66788f', '#8fa2b8'], c: ['#efc98a', '#fbe2b4'] };
+  const MC = { w: ['#d38b45', '#eeb06a'], s: ['#b4b1c4', '#d6d4e2'], i: ['#66788f', '#8fa2b8'], c: ['#efc98a', '#fbe2b4'], F: ['#f2cf5b', '#fff0a6'], V: ['#6fb04a', '#a9dc74'], Z: ['#5b5f7d', '#8a8fb3'], R: ['#d9783f', '#ffb884'], Q: ['#8fe3ee', '#e6fdff'] };
+  // barretta di vita, centrata; h in unità di stanza
+  function bar(ctx, x, y, w, h, v, a = 1) { c = ctx; c.globalAlpha = a; rr(x - w / 2 - h * .45, y - h * .95, w + h * .9, h * 1.9, h * .9); c.fillStyle = INK; c.fill(); if (v > 0) { rr(x - w / 2, y - h / 2, Math.max(h, w * v), h, h / 2); c.fillStyle = v > .6 ? '#59d64a' : v > .3 ? '#ffc62b' : '#ff4d3d'; c.fill(); } c.globalAlpha = 1; }
   function merlon(ctx, t, x, y) { c = ctx; for (const d of [-.34, 0, .34]) { rr(x + d - .12, y - .2, .24, .26, .04); fs(MC[t][0], .055); c.fillStyle = MC[t][1]; c.fillRect(x + d - .08, y - .17, .16, .05); } }
   function plant(ctx, th, kind, sway) {
     c = ctx; const col = [['#3fa34d', '#69c95a'], ['#c9553a', '#f08a3c'], ['#5a78c8', '#9db6f0']][th]; c.transform(1, 0, -sway, 1, 0, 0);
@@ -241,5 +250,5 @@ const ART = (() => {
     ctx.globalAlpha = .55; hill(q.far, h * .47, h * .09, 9, 12); ctx.globalAlpha = 1; hill(q.far, h * .56, h * .07, 6, 22); hill(q.mid, h * .7, h * .06, 8, 40);
     ctx.fillStyle = 'rgba(42,20,48,.13)'; for (let i = 0; i < 12; i++) { const x = ((i * 173 - par * 40) % (w + 80) + w + 80) % (w + 80) - 40, y = h * .76; el(x, y, u * .5, u * (.8 + i % 3 * .3)); ctx.fill(); }
   }
-  return { GATE, deck, rails, spring, portal, balloon, tool, INK, TEAM, DARK, TINT, THEME, piece, cart, crate, merlon, room, wall, roof, plant, flag, icon, sky, CHARS: Object.keys(CHAR) };
+  return { GATE, deck, rails, spring, portal, balloon, tool, INK, TEAM, DARK, TINT, THEME, piece, cart, crate, merlon, bar, room, wall, roof, plant, flag, icon, sky, CHARS: Object.keys(CHAR) };
 })();

@@ -13,7 +13,12 @@ const SIM_SRC = () => {
     s: { name: 'Stanza di pietra', hp: 180, cost: 3, burn: .4, info: 'Solida e conveniente.' },
     i: { name: 'Stanza di ferro', hp: 300, cost: 5, burn: .15, info: 'Durissima, ma conduce i fulmini alla stanza sotto.' },
     c: { name: 'Stanza di sughero', hp: 145, cost: 3, burn: .9, info: 'Dimezza i danni delle esplosioni vicine.' },
-    e: { name: 'Stanza di gelatina', hp: 130, cost: 5, burn: .7, info: 'Rimanda il colpo al mittente!' }
+    e: { name: 'Stanza di gelatina', hp: 80, cost: 7, burn: .9, info: 'Rimanda indebolito il primo colpo, poi si sgonfia e resta un muro fragile.' },
+    F: { name: 'Stanza di paglia', hp: 45, cost: 1, burn: 2, info: 'Quasi regalata: riempie i buchi, ma cede subito e brucia in un attimo.' },
+    V: { name: 'Stanza di muschio', hp: 125, cost: 4, burn: .8, info: 'Ricresce: a ogni tuo turno recupera un quarto della vita.' },
+    Z: { name: 'Stanza di piombo', hp: 400, cost: 6, burn: .1, info: 'Pesantissima: meno spinte per il castello, ma anche meno benzina.' },
+    R: { name: 'Stanza di rame', hp: 180, cost: 4, burn: .3, info: 'Quando viene colpita carica la tua Furia il triplo.' },
+    Q: { name: 'Stanza di cristallo', hp: 105, cost: 4, burn: .3, info: 'Fragile, ma chi spara da qui fa il 25% di danni in più.' }
   };
   const HOST = {
     d: { name: 'Botte finta', hp: 60, cost: 3, info: 'Gli avversari la credono la Gran Botte.' },
@@ -97,7 +102,10 @@ const SIM_SRC = () => {
     { name: 'Trucchi e api', s: rows(['.. sy .. sx ..', 's. s. st s. s.', 's. sd iK sr s.', 's. sh s. s. i.']) },
     { name: 'Orto armato', s: rows(['su .. .. .. sB', 's. s. sC s. s.', 's. sE iK s. s.', 'w. w. s. sv s.']) },
     { name: 'Notte dei raggi', s: rows(['.. sl .. su ..', 's. s. sq s. s.', 's. sA iK sr s.', 's. s. s. s. s.']) },
-    { name: 'Forno a legna', s: rows(['.. sf .. sg ..', 's. s. sh s. s.', 's. sr iK sb s.', 's. s. s. s. i.']) }
+    { name: 'Forno a legna', s: rows(['.. sf .. sg ..', 's. s. sh s. s.', 's. sr iK sb s.', 's. s. s. s. i.']) },
+    { name: 'Palla di piombo', s: rows(['.. sg .. sm ..', 's. sn sb s. s.', 'Z. sr ZK F. Z.', 's. s. F. s. s.']) },
+    { name: 'Giardino di vetro', s: rows(['Qb .. .. .. Qg', 'V. s. Qx s. V.', 'V. sr VK sa V.', 's. s. F. s. s.']) },
+    { name: 'Rame rabbioso', s: rows(['.. sm .. sg ..', 'R. s. sC s. R.', 'R. sr iK sb R.', 's. s. F. s. s.']) }
   ];
 
   const rnd = S => { S.rs = (Math.imul(S.rs, 1664525) + 1013904223) >>> 0; return (S.rs >>> 8) / 16777216; };
@@ -198,14 +206,14 @@ const SIM_SRC = () => {
     const c = f.grid[k], o = c && c.o; if (!o || !(amt > 0)) return 0;
     if (o.t === 'K') { const left = Math.max(0, o.max * CAP - f.took); if (amt > left) { if (left > 0) S.ev.push({ e: 'cap', p: f.p, ...pos(f, k) }); amt = left; } f.took += amt; }
     const real = Math.min(o.hp, amt); if (!real) return 0; o.hp -= amt; o.hit = 6;
-    if (o.t === 'K') { f.hp = o.hp; if (amt > 3) S.ev.push({ e: 'core', p: f.p, d: amt, ...pos(f, k) }); }
+    if (o.t === 'K') { f.hp = o.hp; if (amt > 3) S.ev.push({ e: 'core', p: f.p, d: amt / o.max * 100, ...pos(f, k) }); }
     if (o.hp <= 0) { c.o = null; S.ev.push({ e: 'break', p: f.p, t: o.t, ...pos(f, k) }); if (o.t === 'K') f.hp = 0; } else if (amt > 8 && o.t !== 'K') S.ev.push({ e: 'ouch', p: f.p, u: o.u, ...pos(f, k) });
     return real;
   }
   // Prima cede il muro, poi chi è dentro. thru = parte del colpo che passa dalla finestra
   function hurt(S, f, k, amt, thru = .2) {
     const c = f.grid[k]; if (!c || S.over || !(amt > 0)) return 0;
-    const wall = Math.min(c.hp, amt); let real = wall; c.hp -= wall; c.hit = 6;
+    const wall = Math.min(c.hp, amt); let real = wall; c.hp -= wall; c.hit = 6; if (c.t === 'R') f.rage = Math.min(100, f.rage + wall * .16);
     real += harm(S, f, k, wall ? wall * thru + (amt - wall) * .6 : amt); anger(S, f, real); if (c.hp <= 0) breach(S, f, k, wall > 0); return real;
   }
   // Muro sfondato: chi è dentro scappa in una stanza libera accanto; se è in trappola resta a reggere il soffitto
@@ -225,9 +233,10 @@ const SIM_SRC = () => {
   // Il campo è chiuso ad anello: ciò che esce da un lato rientra dall'altro
   function around(S, s) { if (s.x >= 0 && s.x <= S.W) return false; const x = s.x; s.x += x < 0 ? S.W : -S.W; s.wr = (s.wr || 0) + 1; S.ev.push({ e: 'wrap', x: x < 0 ? 0 : S.W, x2: x < 0 ? S.W : 0, y: s.y, k: s.k }); return true; }
   const origin = (S, sh, x) => sh.wr ? x - (sh.vx < 0 ? -9 : 9) : S.forts[sh.o].x; // da che parte arriva la spinta
-  function shove(S, f, from, push, up) { f.vx += (f.x >= from ? 1 : -1) * push * (f.ice ? 1.5 : 1); if (up) { f.vy = Math.max(f.vy, up); f.air = true; } }
+  const lead = f => { let n = 0; for (const c of f.grid) if (c && c.t === 'Z') n++; return n; }; // stanze di piombo: il castello pesa
+  function shove(S, f, from, push, up) { push *= Math.max(.4, 1 - lead(f) * .1); f.vx += (f.x >= from ? 1 : -1) * push * (f.ice ? 1.5 : 1); if (up) { f.vy = Math.max(f.vy, up); f.air = true; } }
   function blast(S, sh, x, y, direct, df) {
-    const sp = spec(sh.k), pw = sh.pw || 1, r = sp.r * (pw > 1 ? 1.25 : 1), dmg = sp.dmg * pw, from = origin(S, sh, x); let sum = 0;
+    const sp = spec(sh.k), pw = sh.pw || 1, r = sp.r * (pw > 1.3 ? 1.25 : 1), dmg = sp.dmg * pw, from = origin(S, sh, x); let sum = 0;
     S.ev.push({ e: 'boom', x, y, r: Math.max(r, .8), k: sh.k });
     if (r && y - H(S, x) < r) crater(S, x, y, r * (sh.k === 'm' || sh.k === 'h' ? .95 : .7), 'ugpyq'.includes(sh.k));
     for (const P of S.plat) if (P.k !== 'l') for (let k = 0; k < P.hp.length; k++) {
@@ -256,7 +265,7 @@ const SIM_SRC = () => {
     }
     if (sh.k === 'C' && sum) heal(S, S.forts[sh.o], Math.min(45, sum * .25));
   }
-  function heal(S, f, n) { const it = find(f, 0), c = it && it.c; if (!c || f.deadTick) return; c.hp = Math.min(c.max, c.hp + n); f.hp = c.hp; S.ev.push({ e: 'cure', p: f.p, d: n, x: f.x, y: f.y + 5 }); }
+  function heal(S, f, n) { const it = find(f, 0), c = it && it.c; if (!c || f.deadTick) return; n = Math.min(n, c.max - c.hp); if (n <= 0) return; c.hp = Math.min(c.max, c.hp + n); f.hp = c.hp; S.ev.push({ e: 'cure', p: f.p, d: n / c.max * 100, x: f.x, y: f.y + 5 }); }
   function gift(S, f, q) {
     if (!f || f.deadTick) return; S.ev.push({ e: 'gift', p: f.p, t: q.t, x: q.x, y: q.y });
     const it = ITEM.findIndex(i => i.k === q.t); if (it >= 0) f.bag[it]++; if (q.t === 'h') heal(S, f, 70); if (q.t === 'r') f.rage = 100; if (q.t === 'o') f.shield = Math.max(f.shield, 150); if (q.t === 'c') for (const c of f.grid) if (c && c.o) { c.o.cd = 0; c.o.ice = 0; }
@@ -346,7 +355,7 @@ const SIM_SRC = () => {
       }
       return;
     }
-    const k = it.c.t, pw = T.rage ? 1.6 : 1; if (T.rage) f.rage = 0;
+    const k = it.c.t, room = it.k >= 0 && f.grid[it.k], pw = (T.rage ? 1.6 : 1) * (room && room.t === 'Q' && room.hp > 0 ? 1.25 : 1); if (T.rage) f.rage = 0;
     for (let d = 0; d <= T.dbl; d++) {
       const put = (w, o) => S.queue.push({ w: w + d * 24, u, s: { k, p, o: p, x: it.x, y: it.y, vx, vy, age: 0, pw, pow: sp.dmg * pw, n: k === 'p' || k === 't' ? 3 : 0, last: -1, m: 0, ...o } });
       if (k === 'u') for (let i = 0; i < 7; i++) { const e = 1 + (rnd(S) - .5) * .09, g = (rnd(S) - .5) * .07; put(i * 4, { vx: vx * e - vy * g, vy: vy * e + vx * g }); }
@@ -415,8 +424,8 @@ const SIM_SRC = () => {
         const l = local(f, s.x, s.y);
         if (f.shield > 0 && l.lx * l.lx + (l.ly - 3) * (l.ly - 3) < 30) { f.shield -= s.k === 't' ? 100 : s.m && s.k !== 'h' ? 45 : spec(s.k).dmg || 50; S.ev.push({ e: 'block', x: s.x, y: s.y }); if (f.shield <= 0) S.ev.push({ e: 'pop', x: f.x, y: f.y + 3 }); return true; }
         const k = hitCell(f, s.x, s.y); if (k === -1) continue;
-        if (k >= 0 && f.grid[k].t === 'e' && f.grid[k].hp > 0 && s.k !== 't' && s.m !== 'back' && s.m !== 'bee') {
-          hurt(S, f, k, 35); S.ev.push({ e: 'boing', x: s.x, y: s.y }); s.p = f.p; s.o = f.p; s.m = s.k === 'g' ? 1 : 'back'; s.vx *= -.9; s.vy = abs(s.vy) * .4 + 5; s.x = px; s.y = py; s.age = 0; break;
+        if (k >= 0 && f.grid[k].t === 'e' && f.grid[k].hp > 0 && !f.grid[k].flat && s.k !== 't' && s.m !== 'back' && s.m !== 'bee') {
+          f.grid[k].flat = 1; hurt(S, f, k, 45); S.ev.push({ e: 'boing', x: s.x, y: s.y }); s.pw = (s.pw || 1) * .6; s.p = f.p; s.o = f.p; s.m = s.k === 'g' ? 1 : 'back'; s.vx *= -.9; s.vy = abs(s.vy) * .4 + 5; s.x = px; s.y = py; s.age = 0; break;
         }
         if (s.k === 'x') { bolt(S, s, s.x); return true; }
         if (s.k === 'A') { S.stuck.push({ f: f.p, gx: l.lx, gy: l.ly, x: s.x, y: s.y, o: s.o, pw: s.pw, due: S.turn.n + 1 }); S.ev.push({ e: 'stick', x: s.x, y: s.y }); return true; }
@@ -505,8 +514,9 @@ const SIM_SRC = () => {
     if (T.n > FLOOD * S.n) { S.water += .55; S.ev.push({ e: 'flood' }); }
     if (T.n % 3 === 0 && S.crates.length < 2) for (let i = 0; i < 8; i++) { const x = 5 + rnd(S) * (S.W - 10), t = 'hrcoMWP'[floor(rnd(S) * 7)]; if (surf(S, x, 30).y > S.water + .4 && !S.forts.some(f => !f.deadTick && abs(f.x - x) < 6)) { S.crates.push({ x, y: surf(S, x, 30).y + 14, t, land: false }); break; } }
     S.wind = Math.round((rnd(S) * 6 - 3) * 10) / 10;
-    const f = S.forts[p]; f.shield = 0; f.fuel = f.ice ? 0 : FUEL; if (f.ice) f.ice--; f.mv = 0; f.up = 0;
+    const f = S.forts[p]; f.shield = 0; f.fuel = f.ice ? 0 : Math.max(4, FUEL - lead(f) * .5); if (f.ice) f.ice--; f.mv = 0; f.up = 0;
     for (const c of f.grid) if (c && c.o) { if (c.o.cd > 0) c.o.cd--; if (c.o.ice > 0) c.o.ice--; }
+    for (const c of f.grid) if (c && c.t === 'V' && c.hp > 0) c.hp = Math.min(c.max, c.hp + c.max / 4);
     S.ev.push({ e: 'turn', p });
   }
   function kill(S) {

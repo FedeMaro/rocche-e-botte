@@ -14,6 +14,10 @@ I browser provano a collegarsi direttamente con [PeerJS](https://peerjs.com) (li
 
 Chi ospita sceglie la mappa, oppure lascia **A sorpresa** e ne esce una diversa a ogni incontro: Colline, Ponte sul canyon, Isole nel cielo, Miniera a due piani, Rocca dei portali. Ci si muove con frecce, salto (▲), molle, ascensori, portali e tre oggetti da viaggio: mongolfiera, teletrasporto, ponte portatile. Il campo è chiuso ad anello: un colpo che esce da un lato rientra dall'altro.
 
+## Materiali
+
+Paglia, legno, pietra, sughero, muschio (ricresce), rame (carica la Furia), cristallo (chi ci spara da dentro fa più danni), gelatina (rimanda un colpo, poi si sgonfia), ferro, piombo (pesa: meno spinte, meno benzina). Prezzi e resistenze stanno in `MAT`, in `sim.js`.
+
 ## File
 
 `sim.js` motore deterministico e valori di armi e blocchi, `draw.js` disegni, `game.js` partita, `net.js` torneo e sincronizzazione, `p2p.js` collegamento, `app.js` schermate.
