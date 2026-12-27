@@ -1,117 +1,142 @@
-// Schermate: casa, officina, sala del torneo.
-const $ = id => document.getElementById(id);
-const mk = (t, txt, cls) => { const e = document.createElement(t); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e; };
-let slots = store.get('slots3', null); if (!Array.isArray(slots) || slots.length !== 3 || slots.some(s => typeof s !== 'string' || s.length !== SIM.LEN)) slots = SIM.PRESETS.slice(0, 3).map(p => p.s);
-let slot = store.get('slot', 0); if (![0, 1, 2].includes(slot)) slot = 0;
-// Castelli salvati con i vecchi prezzi: la gelatina di troppo diventa pietra
-let traded = 0; slots = slots.map(s => { while (SIM.check(s).cost > SIM.BUDGET) { let k = -1; for (let i = 0; i < s.length; i += 2) if (s[i] === 'e') k = i; for (let i = 0; k < 0 && i < s.length; i += 2) if (s[i] === 'i') k = i; if (k < 0) break; s = s.slice(0, k) + 's' + s.slice(k + 1); traded++; } return s; }); if (traded) store.set('slots3', slots);
-function mySetup() { return SIM.check(slots[slot]).ok ? slots[slot] : SIM.PRESETS[0].s; }
-
-// Scheda di un pezzo: nome, spiegazione e numeri. Usata in officina e tenendo premuto durante la partita
-function facts(t) {
-  const i = SIM.spec(t), st = ['Resistenza ' + i.hp]; if (i.mode) st.unshift(i.mode); if (i.free) st.unshift('Mossa gratis');
-  if (i.dmg) st.push(('gyq'.includes(t) ? 'danno 5 × ' : t === 'u' ? 'danno 7 × ' : 'danno ') + i.dmg); if (Math.abs(i.push) > 3) st.push(i.push < 0 ? 'attira' : 'spinge'); if (i.cd) st.push(i.cd === 1 ? 'pronto ogni turno' : 'ogni ' + i.cd + ' turni');
-  const e = mk('div'), n = mk('div', st.join(', ')); n.style.opacity = .75; e.append(mk('strong', i.name), mk('div', i.info.replace('Mossa gratis: ', ''))); if (SIM.TAP[t]) e.append(mk('div', 'In volo: tocca per ' + SIM.TAP[t] + '.')); e.append(n); return [ART.icon(t, 66, 0, { mood: 'happy', time: 1 }), e];
-}
-// Tenere premuto: on() dopo un attimo, off() al rilascio
-function hold(el, on, off) {
-  let t = 0, held = false; el.held = false; const end = () => { clearTimeout(t); if (held) { held = false; if (off) off(); } };
-  el.addEventListener('pointerdown', () => { end(); el.held = false; t = setTimeout(() => { held = el.held = true; on(); }, 320); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e, end); el.addEventListener('contextmenu', e => e.preventDefault());
-}
+// Schermate di CovoHub: casa e sala del torneo. Le officine e le partite stanno nelle cartelle dei giochi.
 const APP = (() => {
-  let scr = 'home', editing = false, trying = false, seenKey = '', toastT = 0;
-  const show = s => { scr = s; for (const i of ['home', 'ed', 'lob', 'game']) $(i).hidden = i !== s; if (s === 'home' || s === 'lob') scrollTo(0, 0); (s === 'game' || s === 'ed' ? $(s) : document.body).append($('toast')); if (s === 'ed') ED.draw(); if (s === 'home') cast(); };
+  let scr = 'home', editing = '', trying = '', seenKey = '', toastT = 0, at = '', all = false;
+  const GAMES = GIOCHI.list, SURE = NET.SURE, noun = g => g.noun || 'costruzione', tint = g => g.tint || ['#ffb02e', '#2fe0d0', '#ff8fc8', '#b6ec5a'][GAMES.indexOf(g) % 4];
+  const PAGES = ['home', 'lob', ...GAMES.flatMap(g => [g.root, g.editor])];
+  const show = s => { scr = s; for (const i of PAGES) $(i).hidden = i !== s; const flat = s === 'home' || s === 'lob'; if (flat) scrollTo(0, 0); (flat ? document.body : $(s)).append($('toast')); const g = GAMES.find(g => g.editor === s); if (g) g.draw(); if (s === 'home') covers(); };
+  const edit = id => { editing = id; show(GIOCHI[id].editor); };
   const toast = t => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 2600); };
   function route() {
-    const t = NET.t; if (!t) { if (NET.join_) lobby(); else home(); $('prep').hidden = $('stats').hidden = true; if (!editing) { const s = NET.join_ ? 'lob' : 'home'; if (scr !== s) show(s); } return; }
-    if (NET.match && seenKey !== NET.match.key) { editing = false; if (scr !== 'game') show('game'); return; }
+    const t = NET.t; if (!t) { if (NET.join_) lobby(); else home(); if (!editing) { const s = NET.join_ ? 'lob' : 'home'; if (scr !== s) show(s); } return; }
+    if (NET.match && seenKey !== NET.match.key) { editing = ''; const r = NET.match.G.root; if (scr !== r) show(r); return; }
     if (NET.local) { if (t.ph === 'res' && !editing) { quit(); } return; }
     lobby(); if (!editing && scr !== 'lob') show('lob');
   }
+
+  // ---- pezzi comuni
+  const btn = (txt, f, cls) => { const b = mk('button', txt, cls); b.onclick = f; return b; }, col = (e, c) => { e.style.setProperty('--t', c); return e; }, tag = g => col(mk('span', g.name, 'h-tag'), tint(g));
+  const paint = (e, g) => { const w = e.clientWidth, h = e.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (!w || !g.cover) return; e.width = w * d; e.height = h * d; const x = e.getContext('2d'); x.scale(d, d); g.cover(x, w, h); };
+  const names = g => { const o = { 0: 'A sorpresa' }; g.sim.MAPS.forEach((m, i) => { o[i + 1] = m.name; }); return o; }, rules = g => { const o = {}; g.sim.RULES.forEach((r, i) => { o[i] = r.name; }); o[SURE] = 'A sorpresa'; return o; };
+  const sel = (lab, o, v, f, cls) => { const l = mk('label', lab, cls), e = mk('select'); for (const k in o) { const q = mk('option', o[k]); q.value = k; e.append(q); } e.value = v; e.dataset.f = lab; e.onchange = () => f(e.value); l.append(e); return l; };
+  // Ognuno, nel covo, è un paio di occhi: aperti se è collegato, chiusi se manca, felici se è pronto. I bot hanno l'antenna
+  const SKIN = ['#ff9355', '#45d3b8', '#ff8fc8', '#93b7ff'];
+  function eyes(i, bot, mood, z = 40) {
+    const s = mk('span'), k = '#2a1430', w = `stroke="${k}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"`, two = f => f(15) + f(29);
+    s.innerHTML = `<svg width="${z}" height="${z}" viewBox="0 0 44 46" aria-hidden="true">${bot ? `<path d="M22 9V4" ${w}/><circle cx="22" cy="4" r="2.5" fill="${k}"/><rect x="4" y="9" width="36" height="33" rx="9" fill="${SKIN[i]}" ${w}/>` : `<path d="M5 26C5 11 12 5 22 5s17 6 17 21c0 11-5 16-17 16S5 37 5 26z" fill="${mood === 'off' ? '#b9adc4' : SKIN[i]}" ${w}/>`}${mood === 'off' ? two(x => `<path d="M${x - 5} 25q5 4 10 0" fill="none" ${w}/>`) : mood === 'yes' ? two(x => `<path d="M${x - 5} 27q5-8 10 0" fill="none" ${w}/>`) : two(x => (bot ? `<rect x="${x - 6}" y="17" width="12" height="13" rx="3" fill="#fff"/>` : `<circle cx="${x}" cy="23" r="6.800" fill="#fff"/>`) + `<circle cx="${x + (x < 22 ? 1.8 : -1.8)}" cy="24" r="3.300" fill="${k}"/>`) + (bot ? `<path d="M15 36h14" ${w}/>` : `<path d="M18 34q4 3 8 0" fill="none" ${w}/>`)}</svg>`;
+    return s.firstChild;
+  }
+  // Ridisegna un riquadro solo se cambia qualcosa che mostra: così un menu aperto non si chiude da solo
+  const sigs = new Map(), part = (id, sig, f) => { const e = $(id), s = JSON.stringify(sig); if (sigs.get(id) === s) return; sigs.set(id, s); const a = document.activeElement, k = a && e.contains(a) && a.dataset.f; e.textContent = ''; e.hidden = f(e) === false; const b = k && [...e.querySelectorAll('[data-f]')].find(b => b.dataset.f === k); if (b) b.focus({ preventScroll: true }); };
+
+  // ---- casa
+  const cards = GAMES.map(g => { // una carta per gioco: illustrazione, costruzione attiva, allenamento, officina
+    const foes = {}; foes['1d'] = 'Un bot, duello'; for (let n = 2; n < Math.min(NET.MAX, g.max); n++) { if (g.modes.includes('m')) foes[n + 'm'] = n + ' bot, tutti contro tutti'; if (n === 3 && g.modes.includes('t')) foes[n + 't'] = '3 bot, due contro due'; }
+    let foe = store.get('foe', {})[g.id]; if (!foes[foe]) foe = '1d'; const card = col(mk('section', undefined, 'panel h-game'), tint(g)), cov = mk('canvas', undefined, 'h-cov'), bd = mk('div', undefined, 'h-bd'), mine = mk('p'), opt = mk('details', undefined, 'h-opt'), sum = mk('summary'), say = mk('small'), box = mk('div', undefined, 'h-sel'), row = mk('div', undefined, 'row'); cov.setAttribute('aria-hidden', 'true');
+    const tell = () => { const m = NET.pref(g, 'map'), r = NET.pref(g, 'rule'); say.textContent = foes[foe] + '. Mappa: ' + names(g)[m === SURE ? 0 : m].toLowerCase() + '. Regola: ' + rules(g)[r].toLowerCase() + '.'; };
+    const fill = () => { box.textContent = ''; const m = NET.pref(g, 'map'); box.append(sel('Avversari', foes, foe, v => { foe = v; store.set('foe', { ...store.get('foe', {}), [g.id]: v }); tell(); }, 'h-all'), sel('Mappa', names(g), m === SURE ? 0 : m, v => { NET.opt(g.id, 'map', +v); tell(); }), sel('Regola speciale', rules(g), NET.pref(g, 'rule'), v => { NET.opt(g.id, 'rule', +v); tell(); })); tell(); };
+    const txt = mk('div'); txt.append(mk('b', 'Allenamento'), say); sum.append(txt); opt.append(sum, box); opt.id = 'opt-' + g.id; row.append(btn('Allenati', () => { NET.train(+foe[0], g.id, foe[1]); route(); }, 'h-play'), btn('Apri l’officina', () => edit(g.id))); row.children[0].id = 'play-' + g.id; row.children[1].id = 'ed-' + g.id;
+    bd.append(mk('p', g.info), mine, opt, row); card.append(cov, mk('h2', g.name), bd); $('cards').append(card); fill(); return { g, cov, mine, fill };
+  });
+  const covers = () => { for (const k of cards) { paint(k.cov, k.g); k.fill(); } };
+  function help(title, items) { const d = mk('details', undefined, 'panel h-help'), s = mk('summary'), u = mk('ul'); s.append(mk('h2', title)); for (const i of items) u.append(mk('li', i)); d.append(s, u); $('help').append(d); }
+  help('Come funziona la stanza', ['Uno crea la stanza e detta il codice, gli altri lo scrivono ed entrano: fino a quattro persone. I posti vuoti si possono riempire con i bot.', GAMES.length > 1 ? 'Chi ospita sceglie la scaletta: un gioco solo, tutti alternati, oppure a turno ognuno sceglie a cosa si gioca.' : 'Chi ospita sceglie come si gioca, su che mappa e quanto dura il torneo.', 'La classifica è una sola: 3 punti a chi vince, 1 a testa se si pareggia. Tutti contro tutti in tre vale 3, 1 e 0 punti; in quattro 3, 2, 1 e 0. In due contro due prendono 3 punti a testa i vincitori.',
+    'In partita, con due dita ingrandisci la scena; “Vista intera” riporta alla vista normale. Nel turno degli altri puoi mandare una reazione col fumetto in basso a sinistra.', 'Se chi ospita se ne va, dopo una decina di secondi il comando passa a un altro e la partita continua. Chi torna rientra col codice da dove siete arrivati; intanto, al suo turno, gioca un bot.']);
+  for (const g of GAMES) help('Come si gioca a ' + g.name, g.how || [g.info]);
   function home() {
-    const c = SIM.check(slots[slot]);
-    $('mysetup').textContent = `Castello ${slot + 1} attivo: ${c.cost} monete su ${SIM.BUDGET}, ${c.units} personaggi in squadra.` + (c.ok ? '' : ' Non è valido, quindi giocheresti con la Rocca classica.');
+    for (const k of cards) k.mine.textContent = k.g.state();
     const guest = !!P2P && P2P.client, late = guest && P2P.waited > 7000;
-    $('net').textContent = NET.dead ? 'Questo browser non permette il gioco online. L’allenamento funziona comunque.' : NET.stale ? 'Tu e il tuo amico avete due versioni diverse del gioco. Aggiornate la pagina tutti e due.' :
-      guest ? (P2P.found ? 'Trovato! Entri appena il tuo amico crea il torneo.' : !P2P.wired && late ? 'Non riesco a collegarmi: controlla la connessione a Internet.' : late ? 'Non trovo il torneo ' + P2P.code + '. Controlla il codice e che il tuo amico abbia la pagina aperta davanti. Continuo a cercare…' : 'Cerco il torneo ' + P2P.code + '…') :
-      P2P ? 'Crea un torneo e detta il codice agli amici, oppure scrivi il codice di un amico.' : NET.on ? 'Collegato. Crea un torneo, oppure entra in quello di un amico quando compare qui.' : 'Collegamento alla stanza…';
+    $('net').textContent = NET.dead ? 'Questo browser non permette il gioco online. L’allenamento funziona comunque.' : NET.stale ? 'Tu e il tuo amico avete due versioni diverse della pagina. Aggiornatela tutti e due.' :
+      guest ? (P2P.found ? 'Trovata! Entri appena il tuo amico crea la stanza.' : !P2P.wired && late ? 'Non riesco a collegarmi: controlla la connessione a Internet.' : late ? 'Non trovo la stanza ' + P2P.code + '. Controlla il codice e che il tuo amico abbia la pagina aperta davanti. Continuo a cercare…' : 'Cerco la stanza ' + P2P.code + '…') :
+      P2P ? 'Crea la stanza e detta il codice agli amici, oppure scrivi quello che ti hanno dato.' : NET.on ? 'Collegato. Crea una stanza, oppure entra in quella di un amico quando compare qui.' : 'Collegamento alla stanza…';
     $('host').disabled = !P2P && !NET.on; $('byCode').hidden = !P2P; $('upd').hidden = !P2P || !NET.stale; $('resume').hidden = (!P2P && !NET.on) || guest || !NET.saved();
     if (guest && !NET.join_ && NET.rooms().length) { NET.join(NET.rooms()[0].id); return route(); } // col codice si entra da soli
-    const r = $('rooms'), list = NET.on && !P2P ? NET.rooms() : [], sig = JSON.stringify(list.map(t => [t.id, t.pl[0].n, t.ph]));
-    if (r.dataset.s !== sig) { r.dataset.s = sig; r.textContent = ''; for (const t of list) { const b = mk('button', 'Entra nel torneo di ' + t.pl[0].n, 'go'); b.onclick = () => { NET.join(t.id); route(); }; r.append(b); } }
+    const list = NET.on && !P2P ? NET.rooms() : []; part('rooms', list.map(t => [t.id, t.pl[t.h].n]), e => { for (const t of list) e.append(btn('Entra nella stanza di ' + t.pl[t.h].n, () => { NET.join(t.id); route(); }, 'go')); return !!list.length; });
   }
-  const MAPN = { 0: 'A sorpresa' }; SIM.MAPS.forEach((m, i) => { MAPN[i + 1] = m.name; });
-  for (const k in MAPN) { const o = mk('option', MAPN[k]); o.value = k; $('tmap').append(o); } $('tmap').value = MAPN[store.get('map', 0)] ? store.get('map', 0) : 0; $('tmap').onchange = e => store.set('map', +e.target.value);
-  const SURE = SIM.MAPS.length + 1, RULEN = {}; SIM.RULES.forEach((r, i) => { RULEN[i] = r.name; }); RULEN[SIM.RULES.length] = 'A sorpresa';
-  for (const k in RULEN) { const o = mk('option', RULEN[k]); o.value = k; $('trule').append(o); } $('trule').value = store.get('rule', 0); $('trule').onchange = e => store.set('rule', +e.target.value);
-  // Prima dell'incontro: scelta o scarto della mappa, e i tre da portare quando la regola lo chiede
-  function before(t, me, plays) {
-    const e = $('prep'), pick = plays && t.map === SURE && t.ch >= 0, trio = plays && t.rl === 3; e.hidden = !pick && !trio; e.textContent = ''; if (e.hidden) return; const nm = i => t.pl[i].n, locked = NET.ready === t.mk;
-    if (pick) {
-      const own = t.ch === me, row = mk('div', undefined, 'row'), v = NET.vt && NET.vt[0] === t.mk ? NET.vt : [t.mk, -1, -1];
-      e.append(mk('h3', own ? 'Scegli tu la mappa' : 'Sceglie ' + nm(t.ch) + ': tu puoi scartarne una'));
-      SIM.MAPS.forEach((m, i) => { const no = t.no.indexOf(i), b = mk('button', m.name, no >= 0 ? 'no' : i === t.mp ? 'y' : ''); b.title = m.info; b.disabled = locked || own && no >= 0; b.onclick = () => own ? NET.vote(v[1] === i ? -1 : i, -1) : NET.vote(-1, v[2] === i ? -1 : i); row.append(b); }); e.append(row);
-      const out = t.no.map((m, i) => m >= 0 ? nm(i) + ' ha scartato ' + SIM.MAPS[m].name : '').filter(Boolean); if (out.length) e.append(mk('p', out.join('. ') + '.'));
+
+  // ---- sala
+  const FMT = { x: ['Duelli e gran finale'], d: ['Solo duelli'], m: ['Tutti contro tutti'], t: ['Due contro due'] }, LONG = { 1: 'Breve', 2: 'Media', 3: 'Lunga' };
+  const who = (t, m) => { const n = i => t.pl[i] ? t.pl[i].n : '?', p = m.p; return m.m === 't' ? n(p[0]) + ' e ' + n(p[2]) + ' contro ' + n(p[1]) + ' e ' + n(p[3]) : m.m === 'd' ? p.map(n).join(' contro ') : p.map(n).join(', '); };
+  const won = (t, i) => { const s = t.out[i]; if (!s) return ''; const w = GIOCHI.read(t.sch[i]).p.filter((_, k) => s[k] === '0').map(p => t.pl[p].n); return s.endsWith('=') || !w.length ? 'Pari' : (w.length > 1 ? 'Vincono ' : 'Vince ') + w.join(' e '); };
+  const pick = (e, title, o, v, f, m, c) => { const s = mk('fieldset'), q = mk('div', undefined, 'h-pick'); q.style.setProperty('--m', m || '130px'); s.append(mk('legend', title)); for (const k in o) { const b = btn(o[k][0], () => f(k)); if (o[k][1]) b.append(mk('small', o[k][1])); b.setAttribute('aria-pressed', k === String(v)); b.dataset.f = title + k; if (c && c(k)) col(b, c(k)); q.append(b); } s.append(q); e.append(s); };
+  const copy = () => { const c = P2P.code, p = navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject(); p.then(() => toast('Codice copiato'), () => toast('Detta il codice: ' + c)); };
+  const order = t => t.pl.map((_, i) => i).sort((a, b) => t.sc[b] - t.sc[a] || t.w[b] - t.w[a]);
+  const played = t => GAMES.filter(g => t.sch.some(s => s[0] === g.id || s[0] === '?')); // giochi di questo torneo
+
+  // Prima dell'incontro: a cosa si gioca, contro chi, su che mappa, e le scelte che chiede il gioco
+  function ready(e, t, me, now) {
+    if (t.ph !== 'prep' || !now) return false; const nm = i => t.pl[i].n, plays = now.p.includes(me), locked = NET.ready === t.mk, head = mk('div', undefined, 'row');
+    if (now.g === '?') {
+      const own = t.gc === me; e.append(mk('h2', own ? 'Scegli tu: a cosa si gioca?' : t.gc >= 0 ? 'Sceglie ' + nm(t.gc) : 'Si sceglie il gioco'), mk('p', GIOCHI.mode[now.m] + ': ' + who(t, now) + '.' + (own ? '' : ' Se non risponde, chi ospita può andare avanti e decide il caso.')));
+      if (own) { const q = mk('div', undefined, 'h-tiles'); for (const g of GAMES) { const b = col(btn(undefined, () => NET.choose(g.id)), tint(g)), c = mk('canvas'); b.append(c, mk('strong', g.name)); b.dataset.g = g.id; q.append(b); requestAnimationFrame(() => paint(c, g)); } e.append(q); } return;
     }
-    if (trio) {
-      const all = SIM.crew(mySetup()), on = SIM.crew(NET.setup()).map(q => q[1]), row = mk('div', undefined, 'row'); e.append(mk('h3', 'Chi porti? Solo tre'));
-      for (const [o, k] of all) { const b = mk('button', undefined, 'mate' + (on.includes(k) ? ' y' : '')); b.append(ART.icon(o, 52, 0)); b.title = SIM.UNIT[o].name; b.setAttribute('aria-label', SIM.UNIT[o].name); b.setAttribute('aria-pressed', on.includes(k)); b.disabled = locked; b.onclick = () => { NET.trio = on.includes(k) ? on.length > 1 ? on.filter(x => x !== k) : on : [...on, k].slice(-3); sig = ''; lobby(); }; row.append(b); } e.append(row);
+    const G = NET.G, maps = G.sim.MAPS, vs = mk('div', undefined, 'h-vs'), one = i => { const d = mk('div'); d.append(eyes(i, t.pl[i].b, NET.readyOf(i) ? 'yes' : NET.online(t.pl[i].id) ? '' : 'off', 34), mk('strong', nm(i))); return d; }, p = now.p;
+    head.append(tag(G), mk('strong', GIOCHI.mode[now.m])); if (now.m === 't') vs.append(...[[0, 2], 0, [1, 3]].map(q => { if (!q) return mk('i', 'contro'); const d = mk('div', undefined, 'h-duo'); d.append(one(p[q[0]]), one(p[q[1]])); return d; })); else p.forEach((i, k) => vs.append(...k && now.m === 'd' ? [mk('i', 'contro')] : [], one(i))); e.append(head, vs);
+    const map = mk('p'), rule = G.sim.RULES[t.rl]; map.append(mk('strong', maps[t.mp].name + '. '), maps[t.mp].info || ''); e.append(map); if (t.rl) { const r = mk('p'); r.append(mk('strong', 'Regola: ' + rule.name + '. '), rule.info); e.append(r); }
+    if (plays && t.ch >= 0) {
+      const own = t.ch === me, row = mk('div', undefined, 'row'), v = NET.vt && NET.vt[0] === t.mk ? NET.vt : [t.mk, -1, -1]; e.append(mk('h3', own ? 'Scegli tu la mappa' : 'Sceglie ' + nm(t.ch) + ': tu puoi scartarne una'));
+      maps.forEach((m, i) => { const no = t.no.indexOf(i), b = btn(m.name, () => own ? NET.vote(v[1] === i ? -1 : i, -1) : NET.vote(-1, v[2] === i ? -1 : i), no >= 0 ? 'no' : i === t.mp ? 'y' : ''); b.title = m.info || ''; b.disabled = locked || own && no >= 0; b.dataset.f = 'm' + i; row.append(b); }); e.append(row);
+      const out = t.no.map((m, i) => m >= 0 ? nm(i) + ' ha scartato ' + maps[m].name : '').filter(Boolean); if (out.length) e.append(mk('p', out.join('. ') + '.'));
     }
+    if (plays && G.before) G.before(e, t.rl, locked, () => { sigs.delete('prep'); lobby(); });
   }
-  function numbers(t) { // statistiche del torneo
-    const e = $('stats'), n = t.st || [], tot = n.reduce((a, q) => a + q.s, 0); e.hidden = !['res', 'end'].includes(t.ph) || !tot; e.textContent = ''; if (e.hidden) return; e.append(mk('h3', t.ph === 'end' ? 'I numeri del torneo' : 'I numeri finora'));
-    const best = f => n.map((_, i) => i).sort((a, b) => f(n[b]) - f(n[a]))[0], per = v => String(Math.round(v * 10) / 10).replace('.', ',') + '%', ul = mk('ul', undefined, 'sch'), li = (a, i, b) => { const l = mk('li'); l.append(mk('strong', a + ': '), t.pl[i].n + ', ' + b); ul.append(l); };
-    let i = best(q => q.b); if (n[i].b > 0) li('Colpo migliore', i, 'via ' + per(n[i].b) + ' del castello con ' + (n[i].k ? SIM.spec(n[i].k).name : 'un tiro'));
-    i = best(q => q.s ? q.h / q.s * Math.min(1, q.s / 3) : 0); if (n[i].h) li('Mira migliore', i, n[i].h + (n[i].h === 1 ? ' colpo' : ' colpi') + ' a segno su ' + n[i].s);
-    i = best(q => q.r); if (n[i].r) li('Demolitore', i, n[i].r + (n[i].r === 1 ? ' stanza distrutta' : ' stanze distrutte'));
-    i = best(q => q.o); if (n[i].o) li('Buttafuori', i, n[i].o + (n[i].o === 1 ? ' personaggio messo' : ' personaggi messi') + ' fuori gioco');
-    i = best(q => q.d); if (n[i].d > 0) li('Più danni', i, n[i].d < 100 ? 'in tutto ' + per(n[i].d) + ' di un castello' : per(n[i].d / 100).replace('%', '') + ' castelli interi buttati giù'); e.append(ul);
+  function result(e, t) { // com'è andato l'incontro appena finito
+    if (t.ph !== 'res' || !NET.now()) return false; const m = NET.now(), s = t.out[t.i] || '', tie = s.endsWith('='), row = mk('div', undefined, 'h-vs'), head = mk('div', undefined, 'row'); head.append(tag(NET.G), mk('strong', GIOCHI.mode[m.m])); e.append(head, mk('h2', tie ? 'Pareggio!' : won(t, t.i) + '!'));
+    m.p.map((i, k) => [i, +s[k] || 0]).sort((a, b) => a[1] - b[1]).forEach(([i, r]) => { const d = mk('div'), q = NET.points(r, m.p.length, m.m, tie); d.append(eyes(i, t.pl[i].b, r ? '' : 'yes', 34), mk('strong', t.pl[i].n + '  +' + q)); row.append(d); }); e.append(row);
   }
-  const FMT = { x: 'Duelli e mischia finale', d: 'Solo duelli', m: 'Solo mischia' };
-  let sig = '';
+  function podium(e, t) {
+    if (t.ph !== 'end') return false; const o = order(t), best = t.sc[o[0]], win = o.filter(i => t.sc[i] === best).map(i => t.pl[i].n), row = mk('div', undefined, 'h-pod'), pos = i => t.sc.filter(s => s > t.sc[i]).length;
+    e.append(mk('h2', win.length > 1 ? 'Parità in testa: ' + win.join(' e ') : 'Vince ' + win[0] + '!')); for (const i of [1, 0, 2].map(k => o[k]).filter(i => i !== undefined)) { const d = mk('div'), k = pos(i), b = mk('b', k + 1); b.style.height = [104, 76, 52][k] + 'px'; b.style.setProperty('--c', ['#ffc62b', '#dfe4ee', '#e8a06a'][k]); d.append(eyes(i, t.pl[i].b, k ? '' : 'yes', 54), mk('strong', t.pl[i].n), mk('small', t.sc[i] + (t.sc[i] === 1 ? ' punto' : ' punti')), b); row.append(d); } e.append(row);
+  }
+  function seats(e, t, me, on) { // in sala prima del via: chi c'è e i posti liberi
+    const g = mk('div', undefined, 'h-seats'); e.append(mk('h3', 'Nel covo')); t.pl.forEach((p, i) => { const d = mk('div', undefined, 'h-seat'); d.append(eyes(i, p.b, on[i] ? '' : 'off', 52), mk('strong', p.n), mk('small', i === me ? i === t.h ? 'tu, ospiti' : 'tu' : i === t.h ? 'ospita' : p.b ? 'bot' : on[i] ? 'collegato' : 'scollegato')); if (NET.host && p.b) { const x = btn(undefined, () => NET.kick(i), 'h-x'); x.append(mk('i', '✕')); x.setAttribute('aria-label', 'Togli ' + p.n); x.dataset.f = 'x' + i; d.append(x); } g.append(d); });
+    for (let i = t.pl.length; i < NET.MAX; i++) { const d = mk('div', undefined, 'h-seat no'); d.append(mk('small', 'Posto libero')); if (NET.host && i === t.pl.length) { const b = btn('Aggiungi un bot', NET.addBot); b.dataset.f = 'bot'; d.append(b); } g.append(d); } e.append(g);
+  }
+  function table(e, t, me, on, rd, now) { // classifica unica: una colonna per gioco e il totale
+    const G = played(t), T = mk('table', undefined, 'h-pts'), hr = mk('tr'), one = G.length < 2; e.append(mk('h3', 'Classifica')); hr.append(mk('th', 'Giocatore')); hr.children[0].style.width = one ? '50%' : G.length > 2 ? '34%' : '43%'; const cell = (v, small, cls) => { const d = mk('td', undefined, 'n ' + (cls || '')); d.append(mk('b', v)); if (small) d.append(mk('small', small)); return d; }, wins = n => n + (n === 1 ? ' vinta' : ' vinte');
+    if (!one) for (const g of G) { const h = mk('th', undefined, 'n'), q = col(mk('span', g.name.split(' ')[0], 'h-tag'), tint(g)); q.title = g.name; h.append(q); hr.append(h); } hr.append(mk('th', 'Punti', 'n')); if (one) hr.append(mk('th', 'Vinte', 'n')); T.append(hr);
+    for (const i of order(t)) { const r = mk('tr'), c = mk('td'), d = mk('div', undefined, 'h-pl'), q = mk('div'), s = !on[i] ? 'scollegato' : rd[i] ? 'pronto' : t.ph === 'prep' && now && now.g !== '?' && !now.p.includes(i) ? 'guarda' : i === me ? 'tu' : i === t.h ? 'ospita' : ''; q.append(mk('strong', t.pl[i].n)); if (s) q.append(mk('small', s)); d.append(eyes(i, t.pl[i].b, !on[i] ? 'off' : rd[i] ? 'yes' : '', 27), q); c.append(d); r.append(c);
+      if (!one) for (const g of G) { const y = t.by[i] && t.by[i][g.id] || [0, 0]; r.append(cell(y[0], wins(y[1]))); } r.append(cell(t.sc[i], one ? '' : wins(t.w[i]), 'h-tot')); if (one) r.append(cell(t.w[i])); T.append(r); } e.append(T);
+  }
+  function settings(e, t) { // scaletta, modo, durata, e mappa e regola gioco per gioco. Chi non ospita legge e basta
+    if (t.ph !== 'lobby') return false; const H = NET.host, L = NET.lineup(t), used = L[0] === '?' ? GAMES : L.map(i => GIOCHI[i]), f = NET.fmt(t), n = t.pl.length, long = {}, line = (a, b) => { const p = mk('p'); p.append(mk('strong', a + ': '), b); e.append(p); };
+    for (const l in LONG) { const k = NET.plan({ ...t, legs: +l }).length; long[l] = [LONG[l], k ? k + (k === 1 ? ' incontro' : ' incontri') : '']; }
+    const gf = { ...Object.fromEntries(GAMES.map(g => [g.id, ['Solo ' + g.name]])), '*': ['Misto', 'un gioco e poi l’altro'], '?': ['A turno', 'ognuno sceglie'] }, cur = L[0] === '?' ? '?' : L.length > 1 ? '*' : L[0]; e.append(mk('h3', 'Il torneo'));
+    if (H) { if (GAMES.length > 1) pick(e, 'A cosa si gioca', gf, cur, v => NET.set('gf', v), '130px', k => GIOCHI[k] && GAMES.includes(GIOCHI[k]) && tint(GIOCHI[k])); if (n > 2) pick(e, 'Come', Object.fromEntries(NET.formats(t).map(k => [k, FMT[k]])), f, v => NET.set('fmt', v)); pick(e, 'Durata', long, t.legs, v => NET.set('legs', +v), '88px'); }
+    else { line('A cosa si gioca', cur === '*' ? 'misto, un gioco e poi l’altro' : cur === '?' ? 'a turno ognuno sceglie il gioco' : 'solo ' + GIOCHI[cur].name); if (n > 2) line('Come', FMT[f][0].toLowerCase()); line('Durata', LONG[t.legs].toLowerCase() + (long[t.legs][1] ? ', ' + long[t.legs][1] : '')); }
+    const three = f === 'd' ? [] : used.filter(g => g.max < n && (cur === '?' || NET.plan().some(s => s[0] === g.id && s[1] === 'm' && s.length < n + 2))), pair = f === 't' ? used.filter(g => !g.modes.includes('t')) : [], nl = l => l.map(g => g.name).join(' e ');
+    if (three.length) e.append(mk('p', nl(three) + (cur === '?' ? ': in quattro diventa due duelli.' : ' si gioca al massimo in ' + (three[0].max === 3 ? 'tre' : 'due') + ': a turno uno riposa e guarda.'))); else if (pair.length) e.append(mk('p', nl(pair) + ' non ha il due contro due: lì si gioca tutti contro tutti.'));
+    for (const g of used) { const o = t.set[g.id], s = col(mk('div', undefined, 'h-set'), tint(g)), M = { ...names(g), [SURE]: 'A turno, con uno scarto' }, R = rules(g), info = g.sim.RULES[o.rule]; s.append(mk('strong', g.name)); if (H) { const q = mk('div', undefined, 'h-sel'), a = sel('Mappa', M, o.map, v => NET.opt(g.id, 'map', +v)), b = sel('Regola', R, o.rule, v => NET.opt(g.id, 'rule', +v)); a.lastChild.dataset.f += g.id; b.lastChild.dataset.f += g.id; q.append(a, b); s.append(q); } else s.append(mk('p', 'Mappa: ' + M[o.map].toLowerCase() + '. Regola speciale: ' + R[o.rule].toLowerCase() + '.'));
+      if (info && info.info && o.rule) s.append(mk('small', info.info)); s.append(mk('small', g.state()), btn('Cambia ' + noun(g), () => edit(g.id))); e.append(s); }
+  }
+  function calendar(e, t) { // già in sala si vede come verrà
+    const pre = t.ph === 'lobby', L = pre ? NET.plan() : t.sch, n = L.length, i0 = pre ? -1 : t.i, cut = !all && n > 9, a = cut ? Math.max(0, Math.min(n - 7, i0 - 1)) : 0, b = cut ? a + 7 : n, ol = mk('ol', undefined, 'sch h-cal'); e.append(mk('h3', n ? 'Calendario, ' + n + (n === 1 ? ' incontro' : ' incontri') : 'Calendario')); if (!n) return void e.append(mk('p', 'Nasce quando siete almeno in due.'));
+    L.slice(a, b).forEach((s, k) => { const i = a + k, m = GIOCHI.read(s), G = GIOCHI[m.g], done = !pre && (i < i0 || i === i0 && t.ph !== 'prep' && t.ph !== 'h-play'), l = mk('li', undefined, done ? 'done' : i === i0 ? 'now' : ''), d = mk('div'), h = mk('div', undefined, 'h-t'); h.append(m.g === '?' ? col(mk('span', 'Da scegliere', 'h-tag'), '#fff') : tag(G), mk('span', GIOCHI.mode[m.m])); if (done && won(t, i)) h.append(mk('strong', won(t, i))); d.append(h, mk('div', who(t, m))); l.append(mk('b', i + 1), d); ol.append(l); }); e.append(ol);
+    if (n > 9) { const q = btn(all ? 'Mostra meno' : 'Mostra tutti', () => { all = !all; lobby(); }); q.dataset.f = 'all'; e.append(q); }
+  }
+  function numbers(e, t) { // statistiche del torneo, gioco per gioco
+    const s = t.st || [], on = GAMES.filter(g => s.some(q => q[g.id] && q[g.id].s)); if (!['res', 'end'].includes(t.ph) || !on.length) return false; e.append(mk('h3', t.ph === 'end' ? 'I numeri del torneo' : 'I numeri finora'));
+    for (const g of on) { const ul = mk('ul', undefined, 'sch'); if (played(t).length > 1) e.append(tag(g)); g.numbers(s.map(q => q[g.id]), (a, i, b) => { const l = mk('li'); l.append(mk('strong', a + ': '), t.pl[i].n + ', ' + b); ul.append(l); }); e.append(ul); }
+  }
   function lobby() {
-    const t = NET.t;
-    if (!t) { $('lt').textContent = 'Entro nel torneo…'; $('ls').textContent = NET.lost ? 'Chi ospita non risponde. Puoi attendere o uscire.' : ''; for (const i of ['ready', 'force']) $(i).hidden = true; return; }
-    const me = NET.myIdx(), m = t.sch[t.i], on = t.pl.map(p => p.b || NET.online(p.id)), rd = t.ph === 'prep' ? t.pl.map((_, i) => !!NET.readyOf(i)) : [];
-    const s = JSON.stringify([t, on, rd, NET.lost, NET.seeking, NET.host, NET.vt, NET.ready, slot, slots[slot], NET.stale, P2P && P2P.code]); if (s === sig) return; sig = s;
-    const H = NET.host, plays = t.ph === 'prep' && m.includes(me), nm = i => t.pl[i].n;
-    $('lt').textContent = t.ph === 'end' ? 'Fine torneo' : 'Torneo di ' + nm(0);
-    const best = Math.max(...t.sc), win = t.pl.filter((_, i) => t.sc[i] === best).map(p => p.n);
-    $('ls').textContent = NET.stale ? 'Un amico ha una versione diversa del gioco: aggiornate la pagina tutti e due, poi rientrate col codice.' : NET.seeking ? 'Cerco gli altri: se qualcuno ha continuato la partita rientro da lui.' : NET.lost && !H ? t.ph === 'lobby' || t.ph === 'end' ? 'Chi ospita si è scollegato: attendo che torni.' : 'Chi ospita si è scollegato: tra pochi secondi il comando passa a un altro e si continua.' :
-      t.ph === 'lobby' ? (me < 0 ? 'Il torneo è al completo: puoi guardare.' : H ? (t.pl.length < 2 ? P2P ? 'Detta il codice ai tuoi amici: lo scrivono nella prima schermata e premono Entra. Tieni aperta questa pagina.' : 'Fai aprire questa pagina ai tuoi amici: vedranno il pulsante per entrare.' : 'Quando ci siete tutti, dai il via.') : 'Sei dentro. Si parte quando ' + nm(t.h) + ' dà il via.') :
-      t.ph === 'prep' ? `Incontro ${t.i + 1} di ${t.sch.length}: ${m.map(nm).join(' contro ')}. Mappa: ${SIM.MAPS[t.mp].name}. ` + (t.rl ? `Regola: ${SIM.RULES[t.rl].name}. ${SIM.RULES[t.rl].info} ` : '') + (plays ? (rd[me] ? 'Sei pronto, attendo gli altri.' : 'Ritocca il castello e premi Pronto.') : 'Tu guardi in diretta.') :
-      t.ph === 'end' ? (win.length > 1 ? 'Parità in testa: ' + win.join(' e ') + '.' : 'Vince ' + win[0] + '!') :
-      t.ph === 'res' ? 'Incontro finito.' : 'Partita in corso.';
-    const tb = $('tab'); tb.textContent = ''; const hr = mk('tr'); hr.append(mk('th', 'Giocatore'), mk('th', 'Vinte', 'n'), mk('th', 'Punti', 'n'), mk('th', '')); tb.append(hr);
-    t.pl.map((p, i) => i).sort((a, b) => t.sc[b] - t.sc[a] || t.w[b] - t.w[a]).forEach(i => {
-      const r = mk('tr'), n = mk('td'), d = mk('span', undefined, 'dot'), x = mk('td', undefined, 'n'); d.style.background = on[i] ? '#138a86' : '#fff'; n.append(d, t.pl[i].n + (i === me ? ' (tu)' : ''));
-      if (t.ph === 'lobby' && H && i !== t.h) { const b = mk('button', 'Togli'); b.onclick = () => NET.kick(i); if (t.pl[i].b) x.append(b); } else x.textContent = !on[i] ? 'Scollegato' : rd[i] && m.includes(i) ? 'Pronto' : '';
-      r.append(n, mk('td', t.w[i], 'n'), mk('td', t.sc[i], 'n'), x); tb.append(r);
-    });
-    const hs = $('hostset'); hs.textContent = '';
-    if (t.ph === 'lobby' && H) {
-      const sel = (lab, o, v, f) => { const l = mk('label', lab), e = mk('select'); for (const k in o) { const q = mk('option', o[k]); q.value = k; e.append(q); } e.value = v; e.onchange = () => f(e.value); l.append(e); l.style.flex = '1 1 180px'; hs.append(l); };
-      if (t.pl.length === 3) sel('Formula', FMT, t.fmt, v => NET.set('fmt', v));
-      sel('Mappa', { ...MAPN, [SURE]: 'A turno, con uno scarto' }, t.map || 0, v => NET.set('map', +v)); sel('Regola speciale', RULEN, t.rule || 0, v => NET.set('rule', +v));
-      sel('Durata', { 1: 'Breve', 2: 'Media (doppia)', 3: 'Lunga (tripla)' }, t.legs, v => NET.set('legs', +v));
-      if (P2P) {
-        const l = mk('div', undefined, 'code'), q = mk('strong', P2P.code), b = mk('button', 'Copia codice', 'go'); q.id = 'bigcode'; l.append(mk('span', 'Codice del torneo'), q); l.style.flex = '1 1 100%';
-        b.onclick = () => { const p = navigator.clipboard ? navigator.clipboard.writeText(P2P.code) : Promise.reject(); p.then(() => toast('Codice copiato'), () => toast('Detta il codice: ' + P2P.code)); }; l.append(b); hs.append(l);
-      }
-      if (t.pl.length < 3) { const b = mk('button', 'Aggiungi un bot'); b.onclick = NET.addBot; hs.append(b); }
-    } else hs.append(mk('p', 'Duello: 3 punti a chi vince. Mischia: 3 al primo, 1 al secondo. Pareggio: 1 a testa.'));
-    before(t, me, plays); numbers(t);
-    const ul = $('sch'); ul.textContent = ''; if (!t.sch.length || t.ph === 'lobby') ul.append(mk('li', 'Il calendario nasce al via.'));
-    else t.sch.forEach((q, i) => ul.append(mk('li', q.map(nm).join(' – '), t.ph === 'end' || i < t.i || (i === t.i && t.ph === 'res') ? 'done' : i === t.i ? 'now' : '')));
-    const R = $('ready'), F = $('force'); R.hidden = F.hidden = true; R.disabled = false;
-    const set = (b, txt, fn) => { b.hidden = false; b.textContent = txt; b.onclick = fn; };
-    if (t.ph === 'lobby' && H) { set(R, 'Dai il via', () => NET.start()); R.disabled = t.pl.length < 2; }
-    if (plays) { set(R, rd[me] ? 'Pronto, attendo…' : 'Pronto', () => NET.setReady()); R.disabled = rd[me]; }
-    if (t.ph === 'prep' && H) set(F, 'Parti senza attendere', () => NET.go());
-    if (t.ph === 'res' && H) set(R, t.i + 1 < t.sch.length ? 'Prossimo incontro' : 'Vedi il podio', () => NET.next());
-    if (t.ph === 'end' && H) set(R, 'Rivincita', () => NET.again());
+    const t = NET.t, B = (id, txt, f, off) => { const b = $(id); b.hidden = !txt; if (txt) { b.textContent = txt; b.onclick = f; b.disabled = !!off; } }; $('lcode').hidden = !P2P || !!t && t.ph === 'lobby'; if (P2P) { $('lcode').textContent = P2P.code; $('lcode').onclick = copy; }
+    if (!t) { $('lt').textContent = 'Entro nella stanza…'; $('ls').textContent = NET.lost ? 'Chi ospita non risponde. Puoi attendere o uscire.' : ''; for (const i of ['podium', 'prep', 'tab', 'hostset', 'stats', 'sch']) { $(i).hidden = true; sigs.delete(i); } for (const i of ['ready', 'force', 'lobEd']) B(i); return; }
+    const me = NET.myIdx(), now = NET.now(), H = NET.host, m = now ? now.p : [], nm = i => t.pl[i].n, on = t.pl.map(p => p.b || NET.online(p.id)), rd = t.ph === 'prep' && now && now.g !== '?' ? t.pl.map((_, i) => m.includes(i) && !!NET.readyOf(i)) : [], plays = t.ph === 'prep' && m.includes(me), open = !!now && now.g === '?', mine = GAMES.map(g => g.sig());
+    const step = t.ph + t.mk; if (at !== step) { at = step; all = false; if (scr === 'lob') scrollTo(0, 0); else if (editing && plays && (!open || t.gc === me)) toast(open ? 'Tocca a te scegliere il gioco: premi Salva' : 'Si gioca: premi Salva, poi Pronto'); }
+    $('lt').textContent = t.ph === 'end' ? 'Fine torneo' : t.ph === 'lobby' ? 'Stanza di ' + nm(t.h) : 'Incontro ' + (t.i + 1) + ' di ' + t.sch.length;
+    $('ls').textContent = NET.stale ? 'Un amico ha una versione diversa della pagina: aggiornatela tutti, poi rientrate col codice.' : NET.seeking ? 'Cerco gli altri: se qualcuno ha continuato la partita rientro da lui.' : NET.lost && !H ? t.ph === 'lobby' || t.ph === 'end' ? 'Chi ospita si è scollegato: attendo che torni.' : 'Chi ospita si è scollegato: tra pochi secondi il comando passa a un altro e si continua.' :
+      t.ph === 'lobby' ? (me < 0 ? 'La stanza è al completo: puoi guardare.' : H ? (t.pl.length < 2 ? P2P ? 'Detta il codice agli amici: lo scrivono nella prima schermata e premono Entra. Tieni aperta questa pagina.' : 'Fai aprire questa pagina agli amici: vedranno il pulsante per entrare.' : 'Quando ci siete tutti, dai il via.') : 'Sei dentro. Si parte quando ' + nm(t.h) + ' dà il via.') :
+      t.ph === 'prep' ? open ? t.gc === me ? '' : 'Aspettiamo la scelta di ' + (t.gc >= 0 ? nm(t.gc) : 'un giocatore') + '.' : plays ? rd[me] ? 'Sei pronto: aspettiamo gli altri.' : 'Puoi ancora cambiare ' + noun(NET.G) + ', poi premi Pronto.' : 'Questa volta riposi: guardi in diretta.' :
+      t.ph === 'end' ? 'Il torneo è finito.' : t.ph === 'res' ? 'Incontro finito.' + (H ? '' : ' Il prossimo lo fa partire ' + nm(t.h) + '.') : 'Partita in corso.';
+    part('podium', [t.ph === 'end' && [t.sc, t.pl]], e => podium(e, t));
+    part('prep', [t.ph, t.ph === 'prep' && [t.mk, t.mp, t.rl, t.ch, t.gc, t.no, t.pl, NET.vt, NET.ready, rd, on, me, mine], t.ph === 'res' && [t.i, t.out]], e => t.ph === 'res' ? result(e, t) : ready(e, t, me, now));
+    part('tab', [t.ph === 'lobby', t.pl, t.sc, t.by, t.h, on, rd, me, H, t.ph, t.i, t.sch], e => { if (t.ph === 'lobby') { if (P2P) { const l = mk('div', undefined, 'code'), q = mk('strong', P2P.code); q.id = 'bigcode'; l.append(mk('span', 'Codice della stanza'), q, btn('Copia', copy)); e.append(l); } seats(e, t, me, on); } else table(e, t, me, on, rd, now); });
+    part('hostset', [t.ph === 'lobby' && [t.gf, t.fmt, t.legs, t.set, t.pl.length, H, mine]], e => settings(e, t));
+    part('stats', [t.ph, t.st, t.pl], e => numbers(e, t)); part('sch', [t.ph, t.i, t.sch, t.out, t.pl, t.ph === 'lobby' && [t.gf, t.fmt, t.legs], all], e => calendar(e, t));
+    const next = t.ph === 'res' && t.sch[t.i + 1], ed = t.ph === 'prep' && !open ? NET.G : next ? GIOCHI[next[0]] : t.ph === 'play' ? NET.G : null;
+    if (t.ph === 'lobby' && H) B('ready', 'Dai il via', () => NET.start(), t.pl.length < 2); else if (plays && !open) B('ready', rd[me] ? 'Pronto, attendo…' : 'Pronto', () => NET.setReady(), rd[me]); else if (t.ph === 'res' && H) B('ready', next ? 'Prossimo incontro' : 'Vedi il podio', () => NET.next()); else if (t.ph === 'end' && H) B('ready', 'Rivincita', () => NET.again()); else B('ready');
+    if (t.ph === 'prep' && H) B('force', open ? 'Decidi a caso e continua' : 'Parti senza attendere', () => NET.go()); else B('force'); if (ed && me >= 0) B('lobEd', 'Cambia ' + noun(ed), () => edit(ed.id)); else B('lobEd');
   }
-  function quit() { NET.leave(); if (P2P) P2P.own(); seenKey = ''; editing = trying; show(trying ? 'ed' : 'home'); trying = false; home(); }
+  function quit() { NET.leave(); if (P2P) P2P.own(); seenKey = ''; editing = trying; trying = ''; if (editing) edit(editing); else show('home'); home(); }
   // Uscire durante un incontro è definitivo: il primo tocco chiede conferma
   let askT = 0; const askQuit = () => { if (performance.now() - askT < 2600) quit(); else { askT = performance.now(); toast('Tocca di nuovo Esci per abbandonare'); } };
   NET.changed = route; NET.note = toast;
@@ -121,67 +146,22 @@ const APP = (() => {
   if (P2P && P2P.client) $('code').value = P2P.code; if (P2P) setInterval(() => { if (scr === 'home' && P2P.client) home(); }, 1000);
   // schermo acceso durante il torneo: se si spegne, chi ospita sparisce
   let lock = null; setInterval(() => { if (NET.t && !NET.local && !document.hidden && navigator.wakeLock && (!lock || lock.released)) navigator.wakeLock.request('screen').then(l => { lock = l; }, () => {}); else if (!NET.t && lock && !lock.released) lock.release(); }, 3000); $('resume').onclick = () => { NET.resume(); route(); };
-  $('t1').onclick = () => { NET.train(1); route(); }; $('t2').onclick = () => { NET.train(2); route(); };
-  $('try').onclick = () => { if (NET.t && !NET.local) return toast('Prima finisci il torneo'); if (!SIM.check(slots[slot]).ok) return toast(SIM.check(slots[slot]).err); NET.train(1); trying = true; editing = false; route(); };
-  $('toEd').onclick = $('lobEd').onclick = () => { editing = true; show('ed'); };
-  $('edBack').onclick = () => { editing = false; if (!SIM.check(slots[slot]).ok) toast('Castello non valido: useresti la Rocca classica'); NET.touch(); show(NET.t || NET.join_ ? 'lob' : 'home'); sig = ''; route(); };
+  // Dalle officine: prova contro un bot e ritorno alla sala o alla casa
+  function tryOut(id) { if (NET.t && !NET.local) return toast('Prima finisci il torneo'); const q = GIOCHI[id].check(); if (!q.ok) return toast(q.err); NET.train(1, id); trying = id; editing = ''; route(); }
+  function edited() { editing = ''; NET.touch(); show(NET.t || NET.join_ ? 'lob' : 'home'); route(); }
   $('leave').onclick = () => !NET.t || NET.t.ph === 'lobby' || NET.t.ph === 'end' ? quit() : askQuit();
-  const snd = () => { $('snd').textContent = 'Suoni: ' + (GAME.mute() ? 'no' : 'sì'); }; $('snd').onclick = () => { GAME.mute(!GAME.mute()); snd(); }; snd();
-  function cast() { // la ciurma in parata
-    const e = $('cast'), w = e.clientWidth, h = e.clientHeight; if (!w) return; const d = Math.min(2, devicePixelRatio || 1); e.width = w * d; e.height = h * d; const x = e.getContext('2d'); x.scale(d, d);
-    const L = (w > 760 ? 'pyxuoBKmgltfaqnhCzvrAjEd'.slice(0, 22) : 'pyuBKoqClv'), n = L.length / 2, u = Math.min(w / (n * 1.16), h / 2.75);
-    [...L].forEach((t, i) => { const r = i < n ? 0 : 1, k = i % n; x.save(); x.translate(w / 2 + (k - (n - 1) / 2) * u * 1.16, h - u * (r ? .56 : 1.78)); x.scale(u, u); ART.piece(x, t, { team: i % 3, look: k < n / 2 ? 1 : -1, mood: i % 5 === 3 ? 'happy' : 'ok', time: 1 }); x.restore(); });
-  }
-  const bg = () => { const c = $('bg'); c.width = innerWidth; c.height = innerHeight; ART.sky(c.getContext('2d'), innerWidth, innerHeight, 0, 8, 0); cast(); }; bg(); addEventListener('resize', bg);
-  return { show, toast, route, quit: askQuit, finished(k) { seenKey = k; if (NET.local) quit(); else { sig = ''; route(); } } };
-})();
+  const snd = () => { const m = SOUND.mute(), b = $('snd'); b.setAttribute('aria-label', 'Suoni'); b.setAttribute('aria-pressed', !m); b.title = m ? 'Suoni spenti' : 'Suoni accesi'; b.innerHTML = `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#2a1430" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v8h5l7 6V4l-7 6z" fill="#ffc62b"/><path d="${m ? 'M19 10l7 8M26 10l-7 8' : 'M19 10q3 4 0 8M23 7q5.500 7 0 14'}"/></svg>`; }; $('snd').onclick = () => { SOUND.mute(!SOUND.mute()); snd(); }; snd();
 
-const ED = (() => {
-  const cv = $('grid'), c = cv.getContext('2d'), C = SIM.COLS, R = SIM.ROWS, Z = SIM.Z, SPAN = 9.4, OX = 1.2, OY = 1.05; let tool = 's', hist = [], u = 40, mode = null; const cur = () => slots[slot];
-  function put(s, log = true) { if (s === cur()) return; if (log) hist.push(cur()); if (hist.length > 60) hist.shift(); slots[slot] = s; store.set('slots3', slots); draw(); }
-  const guest = t => !!(SIM.UNIT[t] || SIM.HOST[t]), at = (s, k) => [s[k * 2], s[k * 2 + 1]], write = (s, k, w, o) => s.slice(0, k * 2) + w + o + s.slice(k * 2 + 2);
-  function set(k, ch, first) { // muri e ospiti si scelgono separatamente: chi entra in una casella vuota porta con sé una stanza di legno
-    let s = cur(), [w, o] = at(s, k);
-    if (ch === '.') { if (o === 'K') { if (first) APP.toast('La Gran Botte si sposta trascinandola'); return; } if (o !== '.') { if (!first) return; o = '.'; } else w = '.'; }
-    else if (!guest(ch)) w = ch;
-    else { if (o === 'K' && ch !== 'K') return APP.toast('Questa stanza è della Gran Botte'); if (w === '.') w = 'w'; if (ch === 'K') { const j = [...s].findIndex((c, i) => i % 2 && c === 'K'); if (j >= 0) s = s.slice(0, j) + '.' + s.slice(j + 1); } o = ch; }
-    apply(write(s, k, w, o), first);
+  // ---- il covo: il nome con gli occhi che seguono chi guarda, e la parete dietro a tutto
+  { const eye = () => { const i = mk('i', undefined, 'h-eye'); i.innerHTML = '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#fff" stroke="#2a1430" stroke-width="8"/><g><circle cx="30" cy="30" r="12.500" fill="#2a1430"/><circle cx="34" cy="25" r="4" fill="#fff"/></g></svg>'; return i; }, l = $('logo'), E = [eye(), eye()]; l.append('C', E[0], 'v', E[1], 'Hub');
+    const look = (x, y) => { for (const e of E) { const r = e.getBoundingClientRect(), a = x - r.left - r.width / 2, b = y - r.top - r.height / 2, d = Math.hypot(a, b) || 1, k = Math.min(9, d / 14); e.querySelector('g').setAttribute('transform', `translate(${a / d * k} ${b / d * k})`); } }; look(innerWidth / 2, 400); addEventListener('pointermove', e => { if (scr === 'home') look(e.clientX, e.clientY); }); addEventListener('pointerdown', e => { if (scr === 'home') look(e.clientX, e.clientY); }); }
+  function den() { // parete di mattoni viola, luce calda dall'alto, qualche cuscino in fondo
+    const c = $('bg'), w = c.width = innerWidth, h = c.height = innerHeight, x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#6b45a8'); g.addColorStop(1, '#3a2266'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let r = 0, s = 7; r * 46 < h; r++) for (let q = -1; q * 104 < w; q++) { s = (s * 73 + 41) % 997; if (s % 5 > 1) continue; x.fillStyle = s % 2 ? 'rgba(255,255,255,.045)' : 'rgba(42,20,48,.12)'; x.beginPath(); x.roundRect(q * 104 + (r % 2) * 52 + 4, r * 46 + 4, 96, 38, 11); x.fill(); }
+    const l = x.createRadialGradient(w / 2, -40, 20, w / 2, -40, Math.max(420, w * .6)); l.addColorStop(0, 'rgba(255,214,110,.42)'); l.addColorStop(1, 'rgba(255,214,110,0)'); x.fillStyle = l; x.fillRect(0, 0, w, h);
   }
-  function apply(s, log) { const q = SIM.check(s), p = SIM.check(cur()); if (q.cost > SIM.BUDGET && q.cost > p.cost) return APP.toast('Monete finite'); if (q.units > SIM.MAX_UNITS && q.units > p.units) return APP.toast('Massimo 6 personaggi'); put(s, log); }
-  const loc = e => { const p = VIEW.pt(e); return { x: (p.x - cv.offsetLeft - 4) / u - OX, y: (p.y - cv.offsetTop - 4) / u - OY }; };
-  const pos = e => { const p = loc(e), x = Math.floor(p.x / Z), y = R - 1 - Math.floor(p.y / Z); return x < 0 || x >= C || y < 0 || y >= R ? -1 : y * C + x; };
-  let look = '', lookT = 0; // pezzo tenuto premuto nella griglia: se ne legge la scheda
-  let carry = null; // ospite trascinato da una stanza all'altra
-  cv.onpointerdown = e => {
-    const k = pos(e); if (k < 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} const [w, o] = at(cur(), k);
-    look = ''; clearTimeout(lookT); if (o !== '.') { carry = { k, o, on: false, ...loc(e) }; const me = carry; lookT = setTimeout(() => { if (carry === me && !me.on) { look = o; me.held = true; draw(); } }, 320); return; } mode = !guest(tool) && w === tool ? '.' : tool; set(k, mode, true); if (guest(mode)) mode = null;
-  };
-  cv.onpointermove = e => { if (carry) { const p = loc(e); if (pos(e) !== carry.k) carry.on = true; carry.x = p.x; carry.y = p.y; if (carry.on) draw(); } else if (mode) { const k = pos(e); if (k >= 0) set(k, mode, false); } };
-  cv.onpointerup = e => {
-    mode = null; clearTimeout(lookT); if (!carry) return; const { k, o, on, held } = carry, j = pos(e); carry = null; if (held && !on) return; if (!on) { const w = at(cur(), k)[0]; if (tool === o && o !== 'K') set(k, '.', true); else if (tool !== w) set(k, tool, true); return; }
-    if (j < 0 || j === k) return draw(); let s = cur(); const [w1] = at(s, k), [w2, o2] = at(s, j); s = write(s, k, w1, o2); s = write(s, j, w2 === '.' ? 'w' : w2, o); apply(s, true); draw();
-  };
-  cv.onpointercancel = () => { clearTimeout(lookT); mode = carry = null; draw(); };
-  function draw() {
-    if ($('ed').hidden) return; const side = Math.floor(Math.min($('ed').clientHeight - $('edtop').offsetHeight - 26, $('ed').clientWidth * .5)); u = (side - 8) / SPAN; const w = side - 8, d = 2; cv.style.width = cv.style.height = side + 'px'; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); ART.sky(c, w, w, 0, 3, 0);
-    const q = SIM.check(cur()), x0 = u * OX, y0 = u * OY, gy = y0 + (R * Z + SIM.BASE) * u; c.fillStyle = '#7ed23f'; c.fillRect(0, gy, w, w); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x0, y0, C * Z * u, R * Z * u); c.strokeStyle = 'rgba(42,20,48,.25)'; c.lineWidth = 1; for (let i = 0; i <= C; i++) { const z = i * Z * u, l = C * Z * u; c.beginPath(); c.moveTo(x0 + z, y0); c.lineTo(x0 + z, y0 + l); c.moveTo(x0, y0 + z); c.lineTo(x0 + l, y0 + z); c.stroke(); }
-    c.save(); c.translate(x0 + C * Z / 2 * u, gy); c.scale(u, u); ART.cart(c, 0, 0, 0); c.restore();
-    const G = SIM.parse(cur()), has = (x, y) => x >= 0 && x < C && y >= 0 && y < R && G[y * C + x][0] !== '.', who = (t, x, y) => { c.save(); c.translate(x, y + .1 * u); c.scale(u * .96, u * .96); ART.piece(c, t, { team: 0, mark: t === 'd', time: 1 }); c.restore(); };
-    G.forEach(([t, o], k) => {
-      if (t === '.') return; const x = k % C, y = (k - x) / C, px = x0 + (x + .5) * Z * u, py = y0 + (R - y - .5) * Z * u, lifted = carry && carry.on && carry.k === k, box = f => { c.save(); c.translate(px, py); c.scale(u * Z, u * Z); f(); c.restore(); };
-      box(() => { if (!has(x, y + 1)) { c.save(); c.translate(0, -.5); if (!has(x - 1, y) && !has(x + 1, y) && y > 1) ART.roof(c, 0, 1); else if (t !== 'e') ART.merlon(c, t, 0, 0); c.restore(); } ART.room(c, t, k, { team: 0, empty: o === '.' || lifted, time: 1 }); }); if (o !== '.' && !lifted) who(o, px, py);
-      box(() => { ART.wall(c, t, k, { time: 1 }); if (q.bad.includes(k)) { c.fillStyle = 'rgba(226,40,40,.55)'; c.fillRect(-.5, -.5, 1, 1); } });
-    });
-    if (carry && carry.on) who(carry.o, x0 + carry.x * u, y0 + carry.y * u);
-    $('cost').textContent = q.cost + ' / ' + SIM.BUDGET + ' monete'; $('meter').firstChild.style.width = Math.min(100, q.cost / SIM.BUDGET * 100) + '%'; $('meter').className = 'meter' + (q.ok ? '' : ' bad'); $('msg').textContent = q.ok ? q.units + ' in squadra' : q.err; [...$('slots').children].forEach((b, i) => b.classList.toggle('on', i === slot));
-    for (const b of document.querySelectorAll('.pal button')) { b.classList.toggle('on', b.dataset.t === tool); b.setAttribute('aria-pressed', b.dataset.t === tool); }
-    const e = $('info'), t = mk('div'); e.textContent = ''; if (!look && tool === '.') { t.append(mk('strong', 'Gomma'), mk('div', 'Tocca una stanza: prima esce chi ci abita, poi si toglie il muro.')); e.append(mk('span'), t); return; }
-    e.append(...facts(look || tool));
-  }
-  const btn = (box, t, n, cost) => { const b = mk('button'); b.dataset.t = t; b.setAttribute('aria-label', n); if (t === '.') { b.append(mk('b', '✕')); b.firstChild.style.cssText = 'font-size:28px;line-height:56px'; } else b.append(ART.icon(t, 58, 0), mk('span', cost)); const pick = () => { tool = t; look = ''; draw(); }; b.onclick = pick; hold(b, pick); box.append(b); };
-  for (const t of 'FwscVRQeiZ') btn($('pm'), t, SIM.MAT[t].name, SIM.MAT[t].cost); for (const t of 'Kd') btn($('pu'), t, SIM.HOST[t].name, SIM.HOST[t].cost); btn($('pm'), '.', 'Gomma', ''); for (const t in SIM.UNIT) btn($('pu'), t, SIM.UNIT[t].name, SIM.UNIT[t].cost);
-  for (let i = 0; i < 3; i++) { const b = mk('button', String(i + 1)); b.setAttribute('aria-label', 'Castello ' + (i + 1)); b.onclick = () => { slot = i; hist = []; store.set('slot', i); draw(); }; $('slots').append(b); }
-  $('preset').append(new Option('Modelli…', '')); SIM.PRESETS.forEach((p, i) => $('preset').append(new Option(p.name, i))); $('preset').onchange = e => { if (e.target.value) put(SIM.PRESETS[e.target.value].s); e.target.value = ''; };
-  $('undo').onclick = () => { if (hist.length) put(hist.pop(), false); }; $('clear').onclick = () => put('....wK'.padEnd(SIM.LEN, '.')); addEventListener('resize', () => draw()); return { draw };
+  den(); let wide = innerWidth; addEventListener('resize', () => { den(); if (innerWidth !== wide) { wide = innerWidth; covers(); sigs.delete('prep'); if (scr === 'lob') lobby(); } });
+  return { show, toast, route, edit, edited, tryOut, quit: askQuit, finished(k) { seenKey = k; if (NET.local) quit(); else route(); } };
 })();
-APP.route(); if (traded) APP.toast('Gelatina e ferro ora costano di più: nei tuoi castelli ne ho cambiata una parte in pietra');
+for (const g of GIOCHI.list) if (g.boot) g.boot();
+NET.boot(); APP.show('home'); APP.route();

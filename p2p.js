@@ -20,16 +20,16 @@ const P2P = window.claude ? null : (() => {
   const state = () => { const on = client ? rem.size > 0 : up || relays.some(r => r.open); if (on !== was) { was = on; hc.forEach(f => f(on)); } };
   function receive(d, conn, via) {
     if (!obj(d) || typeof d.u !== 'string' || d.u.length > 24 || d.u === uid || !obj(d.p)) return;
-    let r = rem.get(d.u); if (!r) { for (const [k, x] of rem) if (x.p.id === d.p.id) rem.delete(k); if (rem.size > 5) return; rem.set(d.u, r = { n: 0, p: {}, via: -1, rtc: null, rtcAt: 0 }); }
+    let r = rem.get(d.u); if (!r) { for (const [k, x] of rem) if (x.p.id === d.p.id) rem.delete(k); if (rem.size > 7) return; rem.set(d.u, r = { n: 0, p: {}, via: -1, rtc: null, rtcAt: 0 }); }
     r.at = now(); if (conn) { r.rtc = conn; r.rtcAt = r.at; } else r.via = via;
     if (!(d.n > r.n)) return; r.n = d.n; r.p = d.p; // la stessa notizia può arrivare da due strade
-    if (client) relayed = (Array.isArray(d.o) ? d.o : []).slice(0, 6).filter(o => Array.isArray(o) && typeof o[0] === 'string' && o[0] !== uid && obj(o[1]));
+    if (client) relayed = (Array.isArray(d.o) ? d.o : []).slice(0, 8).filter(o => Array.isArray(o) && typeof o[0] === 'string' && o[0] !== uid && obj(o[1]));
     state(); tell();
   }
 
   // ---- strada diretta
   function link(c) {
-    if (conns.length > (client ? 9 : 5)) return c.close(); const l = { c, at: now(), last: '' }, off = () => { conns = conns.filter(x => x !== l); for (const r of rem.values()) if (r.rtc === l) r.rtc = null; try { c.close(); } catch {} };
+    if (conns.length > (client ? 9 : 7)) return c.close(); const l = { c, at: now(), last: '' }, off = () => { conns = conns.filter(x => x !== l); for (const r of rem.values()) if (r.rtc === l) r.rtc = null; try { c.close(); } catch {} };
     l.off = off; conns.push(l); c.on('data', d => { l.at = now(); dials = 0; if (client) conns.filter(x => !x.c.open).forEach(x => x.off()); receive(d, l); }); c.on('close', off); c.on('error', off);
   }
   // Il codice ha tre porte: se chi ospitava si è addormentato tenendo occupata la prima, chi prende il comando apre la successiva e gli altri le provano tutte.

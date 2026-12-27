@@ -1,0 +1,6 @@
+/* Solo Castle smashers: il resto (barre, vassoio, officina) è nel foglio comune di sviluppo.html */
+#bag{position:relative}#bag.on{background:var(--sun)}#bag b{position:absolute;right:-4px;top:-6px;min-width:24px;font-size:14px;line-height:20px;background:var(--sun);border:2px solid var(--ink);border-radius:11px}
+#gad{position:absolute;right:10px;bottom:94px;font:400 19px 'Lilita One',sans-serif;min-height:50px;z-index:2}.idle #gad{display:none}#game:has(#gad:not([hidden])) .tip{left:130px;right:216px;max-width:none}
+#kit{position:absolute;left:130px;bottom:92px;width:min(400px,58%);z-index:4;background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:8px;display:grid;gap:6px;box-shadow:0 6px 0 var(--ink)}#kit button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:4px 10px;box-shadow:none;font-size:14px;font-weight:700}#kit strong{display:block;font:400 17px 'Lilita One',sans-serif}#kit p{font-size:14px;text-align:center}
+.aiming #gad{opacity:.3}.film #gad{display:none}
+@container (max-width:760px){#gad{bottom:86px;min-height:44px;font-size:17px}#kit{left:112px;bottom:84px}}
