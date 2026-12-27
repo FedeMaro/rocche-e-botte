@@ -21,6 +21,7 @@ Paglia, legno, pietra, sughero, muschio (ricresce), rame (carica la Furia), cris
 ## Torneo
 
 - Se chi ospita sparisce per una dozzina di secondi, il comando passa al primo giocatore ancora collegato e la partita continua dallo stesso punto. Chi ospitava, quando torna, cerca il torneo e rientra da ospite. Dopo una ricarica veloce riprende invece a ospitare da solo.
+- Il codice ha tre "porte" dirette. Se chi ospitava si addormenta tenendo occupata la prima, chi prende il comando apre la successiva e gli altri le provano tutte.
 - Al turno di chi manca da più di 25 secondi gioca un bot.
 - La mappa può essere fissa, a sorpresa o a turno: uno sceglie, gli altri ne scartano una a testa.
 - Regole speciali facoltative: `RULES`, in `sim.js`.

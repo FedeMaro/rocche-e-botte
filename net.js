@@ -3,7 +3,7 @@
 // Se chi ospita sparisce, il comando passa a un altro giocatore (t.h, t.ep) e chi torna rientra da ospite.
 //  h = torneo   g = partita (orologio + registro comandi)   jn/rd/su/q/ak = dati di ogni giocatore
 const NET = (() => {
-  let room = null, seen = 0, hid = '', back = null, checking = false, lastTick = 0, lone = 0, outage = 0, was = false, savedAt = 0; // was: la rete era su, outage: poi è caduta
+  let room = null, seen = 0, hid = '', back = null, checking = false, lastTick = 0, lone = 0, outage = 0, probe = 0, tries = 0, was = false, savedAt = 0, beatAt = 0; const pulse = new Map(); // was: la rete era su, outage: poi è caduta
   const alive = {}, off = {}, ems = {}, known = {}; // ultimi segni di vita, assenze, reazioni viste, castelli già usati
   const N = { on: false, dead: false, me: '', t: null, host: false, local: false, match: null, join: '', ready: '', trio: [], changed() {}, note() {}, onReact() {} };
   try { N.me = sessionStorage.getItem('rb-id') || ''; if (!N.me) sessionStorage.setItem('rb-id', N.me = Math.random().toString(36).slice(2, 10)); } catch { N.me = Math.random().toString(36).slice(2, 10); }
@@ -14,7 +14,10 @@ const NET = (() => {
   const online = () => !P2P ? Promise.resolve(N.on) : location.protocol.startsWith('http') ? fetch(location.pathname + '?' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(() => true, () => false) : Promise.resolve(true);
   const nick = () => store.get('nick', '') || 'Botte ' + N.me.slice(0, 3);
   const send = p => { if (room) room.presence(p).catch(() => {}); };
-  const others = () => room ? room.peers().filter(p => !p.sameTab && p.kind === 'viewer' && p.presence.v === SIM.VER) : [];
+  const others = () => room ? room.peers().filter(p => !p.sameTab && p.kind === 'viewer' && p.presence.v === SIM.VER && breathes(p)) : [];
+  // Nella stanza di Claude chi si addormenta resta in elenco: si guarda se il suo battito va avanti (P2P lo fa già per conto suo).
+  function breathes(p) { const b = p.presence.bt, now = performance.now(); if (P2P || !Number.isInteger(b)) return true; const o = pulse.get(p.peer); if (!o || o[0] !== b) { pulse.set(p.peer, [b, now]); return true; } return now - o[1] < 7000; }
+  const beat = () => { const now = performance.now(); if (!P2P && N.t && !N.local && now - beatAt > 2000) { beatAt = now; send({ bt: Date.now() / 1000 | 0 }); } };
   Object.defineProperty(N, 'stale', { get: () => !!room && room.peers().some(p => !p.sameTab && p.kind === 'viewer' && p.presence.id && p.presence.v !== SIM.VER) }); // qualcuno ha una pagina vecchia
 
   // ---- torneo (solo chi ospita lo modifica)
@@ -66,7 +69,7 @@ const NET = (() => {
   N.again = () => { N.t.ph = 'lobby'; N.match = null; pub(); };
   N.setReady = () => { N.ready = N.t.mk; send({ rd: N.ready, su: setup() }); hostTick(); N.changed(); };
   N.join = id => { N.join_ = id; seen = performance.now(); keep(id); N.host = N.local = false; send({ jn: id, n: nick(), id: N.me, rd: '', su: mySetup() }); };
-  N.leave = () => { if (N.host && !N.local && N.t && RUN.includes(N.t.ph) && N.t.pl.filter(p => !p.b).length > 1) { if (P2P) P2P.cede(); store.set('tour', null); } back = null; hid = ''; keep('', 'rb-host'); N.join_ = ''; keep(''); N.raw = ''; N.t = null; N.host = N.local = false; N.match = null; N.ready = ''; send({ jn: null, h: null, g: null, q: null, ak: null, rd: null, su: null, vt: null }); };
+  N.leave = () => { if (N.host && !N.local && N.t && RUN.includes(N.t.ph) && N.t.pl.filter(p => !p.b).length > 1) { if (P2P) P2P.cede(); store.set('tour', null); } back = null; hid = ''; keep('', 'rb-host'); N.join_ = ''; keep(''); N.raw = ''; N.t = null; N.host = N.local = false; N.match = null; N.ready = ''; send({ jn: null, h: null, g: null, bt: null, q: null, ak: null, rd: null, su: null, vt: null }); };
   N.rooms = () => others().map(p => clean(p.presence.h)).filter(Boolean);
   N.online = id => id === N.me || id.startsWith('bot-') || others().some(p => p.presence.id === id);
   N.readyOf = i => { const p = N.t.pl[i]; return p.b || (p.id === N.me ? N.ready === N.t.mk : others().some(o => o.presence.id === p.id && o.presence.rd === N.t.mk)); };
@@ -101,8 +104,9 @@ const NET = (() => {
     if (!N.local && RUN.includes(t.ph)) { // qualcuno ha preso il comando mentre non c'ero?
       const r = ps.map(p => p.presence.h && p.presence.h.id === t.id && clean(p.presence.h)).find(h => h && rank(h) > rank(t)); if (r) return yieldTo();
       if (P2P) {
-        if (ps.some(p => p.presence.jn === t.id)) lone = outage = 0; else if (!lone) lone = tk; if (P2P.wired) was = true; else if (was) outage = tk;
-        if (t.pl.some((p, i) => !p.b && i !== t.h) && (gap > 9000 || lone && tk - lone > 5000 && (outage && P2P.wired || P2P.taken > lone))) return seek(gap > 9000 ? 12000 : 8000);
+        if (ps.some(p => p.presence.jn === t.id)) lone = outage = tries = 0; else if (!lone) lone = tk; if (P2P.wired) was = true; else if (was) outage = tk;
+        if (t.pl.some((p, i) => !p.b && i !== t.h) && (gap > 9000 || lone && tk - lone > 7000 && (outage && P2P.wired || P2P.taken > lone && tk > probe))) { probe = tk + (30000 + Math.random() * 15000) * 2 ** Math.min(4, tries++); // se resta solo cerca sempre più di rado
+          return seek(gap > 9000 ? 12000 : 8000); }
       }
       if (tk - savedAt > 1000) save();
     }
@@ -163,7 +167,7 @@ const NET = (() => {
   };
   function clientTick() {
     if (!N.join_ || N.host) return;
-    const now = performance.now(), ps = others(), all = ps.filter(p => p.presence.h && p.presence.h.id === N.join_), gap = now - (N.beat || now); N.beat = now; if (gap > 3000) seen = Math.max(seen, now - 1000); // la pagina dormiva: non è chi ospita a mancare
+    const now = performance.now(), ps = others(), all = ps.filter(p => p.presence.h && p.presence.h.id === N.join_ ), gap = now - (N.beat || now); N.beat = now; if (gap > 3000) { seen = Math.max(seen, now - 1000); pulse.clear(); } // la pagina dormiva: non è chi ospita a mancare
     const h = all.find(p => p.presence.id === hid) || all.sort((a, b) => rank(clean(b.presence.h) || { ep: 0, h: 0 }) - rank(clean(a.presence.h) || { ep: 0, h: 0 }))[0];
     N.lost = !h; if (!h) { if (now - seen > 3000) N.changed(); if (back) { if (now > back.until) resumeHost(); } else heir(now); return; }
     if (back) { back = null; N.match = null; keep('', 'rb-host'); store.set('tour', null); if (P2P) P2P.cede(); } // il comando ormai è suo
@@ -187,7 +191,7 @@ const NET = (() => {
     checking = true; online().then(ok => { setTimeout(() => { checking = false; }, ok ? 0 : 3000); if (ok && N.lost && N.t === t && !N.host && !back) takeover(); });
   }
   function takeover() {
-    const t = N.t, M = N.match, now = performance.now(); t.ep++; t.h = N.myIdx(); N.host = true; N.local = false; N.join_ = hid = ''; keep(''); keep(t.id, 'rb-host'); N.lost = false; lone = outage = 0; was = false; lastTick = now;
+    const t = N.t, M = N.match, now = performance.now(); t.ep++; t.h = N.myIdx(); probe = tries = 0; N.host = true; N.local = false; N.join_ = hid = ''; keep(''); keep(t.id, 'rb-host'); N.lost = false; lone = outage = 0; was = false; lastTick = now;
     if (M) { M.ep = t.ep; M.at = now; M.seq = {}; (M.a || []).forEach((v, k) => { M.seq[k] = v; }); flush(M); }
     if (P2P) P2P.host(P2P.code); send({ jn: null, q: null, ak: null, vt: null }); N.note('Chi ospitava è sparito: ora ospiti tu, si continua'); pub();
   }
@@ -222,7 +226,7 @@ const NET = (() => {
     M.frac = Math.min(1, M.rest);
   };
   N.name = v => { store.set('nick', v); if (N.host && N.t && !N.local) { N.t.pl[N.t.h].n = nick(); pub(); } send({ n: nick() }); };
-  setInterval(() => { clientTick(); hostTick(); N.advance(); reacts(); }, 50);
+  setInterval(() => { beat(); clientTick(); hostTick(); N.advance(); reacts(); }, 50);
 
   (async () => {
     const fail = () => { N.dead = true; N.on = false; N.changed(); };

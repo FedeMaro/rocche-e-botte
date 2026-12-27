@@ -30,16 +30,18 @@ const P2P = window.claude ? null : (() => {
   // ---- strada diretta
   function link(c) {
     if (conns.length > 5) return c.close(); const l = { c, at: now(), last: '' }, off = () => { conns = conns.filter(x => x !== l); for (const r of rem.values()) if (r.rtc === l) r.rtc = null; try { c.close(); } catch {} };
-    l.off = off; conns.push(l); c.on('data', d => { l.at = now(); receive(d, l); }); c.on('close', off); c.on('error', off);
+    l.off = off; conns.push(l); c.on('data', d => { l.at = now(); dials = 0; receive(d, l); }); c.on('close', off); c.on('error', off);
   }
-  const dial = () => { if (client && peer && peer.open && !conns.length) link(peer.connect(PRE + code, { reliable: true, serialization: 'json' })); };
-  function direct() {
-    const g = gen, me = peer = client ? new Peer(window.ROCCHE_PEER || {}) : new Peer(PRE + code, window.ROCCHE_PEER || {});
+  // Il codice ha tre porte: se chi ospitava si è addormentato tenendo occupata la prima, chi prende il comando apre la successiva e gli altri le provano tutte.
+  const door = n => PRE + code + (n ? '-' + n : ''); let dials = 0;
+  const dial = () => { if (!client || !peer || !peer.open || conns.some(l => l.c.open)) return; for (const n of dials++ ? [0, 1, 2] : [0]) if (!conns.some(l => l.c.peer === door(n))) link(peer.connect(door(n), { reliable: true, serialization: 'json' })); };
+  function direct(n = 0) {
+    const g = gen, me = peer = client ? new Peer(window.ROCCHE_PEER || {}) : new Peer(door(n), window.ROCCHE_PEER || {});
     me.on('open', () => { up = true; state(); dial(); }); me.on('connection', c => { if (!client) link(c); else c.close(); }); me.on('disconnected', () => { up = false; state(); });
     me.on('error', e => {
-      if (g !== gen) return; if (e.type === 'peer-unavailable') { conns.filter(l => !l.c.open).forEach(l => l.off()); return; }
-      // dopo una ricarica il codice resta occupato qualche secondo: intanto si passa dal ponte
-      if (e.type === 'unavailable-id') taken = now(); up = false; state(); if (me.destroyed || e.type === 'unavailable-id') { me.destroy(); if (peer === me) { peer = null; setTimeout(() => { if (g === gen) direct(); }, 2500); } }
+      if (g !== gen) return; if (e.type === 'peer-unavailable') { const first = dials === 1; conns.filter(l => !l.c.open && String(e.message).endsWith(l.c.peer)).forEach(l => l.off()); if (first) dial(); return; }
+      // prima porta occupata (ricarica veloce, o chi ospitava si è addormentato): si apre la successiva
+      if (e.type === 'unavailable-id') taken = now(); up = false; state(); if (me.destroyed || e.type === 'unavailable-id') { me.destroy(); if (peer === me) { peer = null; const busy = e.type === 'unavailable-id', next = busy ? (n + 1) % 3 : n; setTimeout(() => { if (g === gen) direct(next); }, busy && next ? 100 : 2500); } }
     });
   }
 
@@ -72,7 +74,7 @@ const P2P = window.claude ? null : (() => {
     if (g !== gen) return; key = k; topic = 'rocche-botte/' + t + '/'; relays = RELAYS.map(relay);
   }
 
-  function boot() { gen++; since = now(); up = false; relBeat = 0; relLast = ''; direct(); bridge().catch(() => {}); }
+  function boot() { gen++; dials = 0; since = now(); up = false; relBeat = 0; relLast = ''; direct(); bridge().catch(() => {}); }
   function move(asClient, to) { // cambia stanza senza ricaricare la pagina
     if (asClient === client && to === code && peer) { since = now(); return; } const p = peer; gen++; peer = null; conns.slice().forEach(l => l.off()); relays.forEach(r => r.close()); relays = []; rem.clear(); relayed = []; if (p) p.destroy();
     client = asClient; code = to; mark(client ? to : ''); try { history.replaceState(null, '', location.pathname + location.search + (client ? '#' + code : '')); } catch {} boot(); state(); tell();
