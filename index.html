@@ -584,7 +584,7 @@ const SIM_SRC = () => {
       const up = (H(S, f.x + f.mv * 3.2) - H(S, f.x)) / 3.2, go = 4.6 * (surf(S, f.x, f.y).p ? 1 : Math.max(.4, Math.min(1, 1.25 - up * .7))) * DT, nx = f.x + f.mv * go;
       const wall = S.cliff.find(w => w.s === f.mv && (w.x - f.x) * f.mv > 0 && (w.x - nx) * f.mv < 3.35 && f.y < cliffTop(S, w) - .9 && cliffUp(S, w)); if (wall && f.fuel >= JUMP && !f.ice && cliffTop(S, wall) - f.y < 4) { f.fuel -= JUMP; hop(S, f, wall.x + wall.s * 3, cliffTop(S, wall)); S.ev.push({ e: 'jump', x: f.x, y: f.y, p: f.p, small: 1 }); } // sui gradini bassi sale da solo
       else if (wall && f.wall !== S.turn.n) { f.wall = S.turn.n; S.ev.push({ e: 'wall', x: f.x + f.mv * 3, y: f.y + 2, p: f.p, low: cliffTop(S, wall) - f.y < 4 }); }
-      const deep = x => { const q = surf(S, x, f.y).y; return f.y - q > 2.5 || q < S.water - .1 && f.y > S.water + .5; }, lip = !wall && deep(nx + f.mv * .9) && deep(nx + f.mv * 2.7);
+      const deep = x => { const q = surf(S, x, f.y).y; return f.y - q > 2.5 || q < S.water - .1 && f.y > S.water + .5; }, lip = !wall && nx + f.mv * .9 > 4 && nx + f.mv * .9 < S.W - 4 && deep(nx + f.mv * .9) && deep(nx + f.mv * 2.7);
       if (!lip) f.lip = 0; else if (f.lip < 24 && f.lip++ === 0) S.ev.push({ e: 'lip', x: f.x + f.mv * 3, y: f.y + 1.5, p: f.p });
       if (!wall && !(lip && f.lip < 24) && nx > 4 && nx < S.W - 4 && !S.forts.some(o => o !== f && !o.deadTick && abs(o.y - f.y) < 6 && abs(o.x - nx) < 7.6 && abs(o.x - nx) < abs(o.x - f.x))) { f.x = nx; f.dv = f.mv * go / DT; f.fuel -= go; f.turn = (f.turn || 0) + f.mv * go; drive = true; }
     }
@@ -1006,12 +1006,12 @@ const P2P = window.claude ? null : (() => {
 
   // ---- strada diretta
   function link(c) {
-    if (conns.length > 5) return c.close(); const l = { c, at: now(), last: '' }, off = () => { conns = conns.filter(x => x !== l); for (const r of rem.values()) if (r.rtc === l) r.rtc = null; try { c.close(); } catch {} };
-    l.off = off; conns.push(l); c.on('data', d => { l.at = now(); dials = 0; receive(d, l); }); c.on('close', off); c.on('error', off);
+    if (conns.length > (client ? 9 : 5)) return c.close(); const l = { c, at: now(), last: '' }, off = () => { conns = conns.filter(x => x !== l); for (const r of rem.values()) if (r.rtc === l) r.rtc = null; try { c.close(); } catch {} };
+    l.off = off; conns.push(l); c.on('data', d => { l.at = now(); dials = 0; if (client) conns.filter(x => !x.c.open).forEach(x => x.off()); receive(d, l); }); c.on('close', off); c.on('error', off);
   }
   // Il codice ha tre porte: se chi ospitava si è addormentato tenendo occupata la prima, chi prende il comando apre la successiva e gli altri le provano tutte.
   const door = n => PRE + code + (n ? '-' + n : ''); let dials = 0;
-  const dial = () => { if (!client || !peer || !peer.open || conns.some(l => l.c.open)) return; for (const n of dials++ ? [0, 1, 2] : [0]) if (!conns.some(l => l.c.peer === door(n))) link(peer.connect(door(n), { reliable: true, serialization: 'json' })); };
+  const dial = () => { if (!client || !peer || !peer.open || conns.some(l => l.c.open)) return; for (const n of dials++ ? /* una chiamata a una porta non ancora aperta può restare appesa: alle altre due si richiama ogni volta */ [0, 1, 2] : [0]) if (n || !conns.some(l => l.c.peer === door(n))) link(peer.connect(door(n), { reliable: true, serialization: 'json' })); };
   function direct(n = 0) {
     const g = gen, me = peer = client ? new Peer(window.ROCCHE_PEER || {}) : new Peer(door(n), window.ROCCHE_PEER || {});
     me.on('open', () => { up = true; state(); dial(); }); me.on('connection', c => { if (!client) link(c); else c.close(); }); me.on('disconnected', () => { up = false; state(); });
@@ -1059,7 +1059,7 @@ const P2P = window.claude ? null : (() => {
   setInterval(() => { // si invia solo ciò che cambia, più un battito regolare
     const t = now(), o = client ? undefined : [...rem].map(([k, r]) => [k, { id: r.p.id, n: r.p.n, jn: r.p.jn, rd: r.p.rd, v: r.p.v, em: r.p.em }]), body = JSON.stringify({ p: mine, o }), msg = () => ({ u: uid, n: ++seq, p: mine, o }), tick = t - beat > 1000; if (tick) beat = t;
     for (const [k, r] of rem) if (t - r.at > LOST) { rem.delete(k); if (client) relayed = []; state(); tell(); }
-    for (const l of conns.slice()) { if (t - l.at > (l.c.open ? LOST : 12000)) { l.off(); continue; } if (!l.c.open || (body === l.last && !tick)) continue; l.last = body; try { l.c.send(msg()); } catch {} }
+    for (const l of conns.slice()) { if (t - l.at > (l.c.open ? LOST : client && l.c.peer !== door(0) ? 7000 : 12000)) { l.off(); continue; } if (!l.c.open || (body === l.last && !tick)) continue; l.last = body; try { l.c.send(msg()); } catch {} }
     const need = [...rem.values()].filter(r => !(r.rtc && r.rtc.c.open && t - r.rtcAt < 2500)), all = t - relBeat > (need.length || !rem.size ? 1000 : 4000);
     if (relays.length && (all || (need.length && body !== relLast && t - relAt > 110))) { relAt = t; relLast = body; if (all) relBeat = t; const s = JSON.stringify(msg()); relays.forEach((r, i) => { if (all || need.some(x => x.via === i)) r.send(s); }); }
   }, 50);
@@ -1258,7 +1258,7 @@ const NET = (() => {
     seen = now; hid = h.presence.id; for (const p of ps) if (p.presence.id) alive[p.presence.id] = now;
     const raw = JSON.stringify(h.presence.h);
     if (raw !== N.raw) { N.raw = raw; const t = clean(h.presence.h); if (t) { if (N.t && N.t.id === t.id && N.t.h !== t.h) N.note('Ora ospita ' + t.pl[t.h].n + ': si continua'); if (t.mk !== (N.t && N.t.mk)) { N.vt = null; N.ready = N.ready === t.mk ? t.mk : ''; } N.t = t;
-      if (t.ph === 'play' || t.ph === 'res') { const o = N.match; if (!o || o.key !== t.mk || o.ep !== t.ep) { N.match = newMatch(t); if (N.match && o && o.key === t.mk) { N.match.q = o.q; send({ ak: [t.mk, 0] }); } } } else N.match = null; N.changed(); } } // cambiato chi ospita: si riparte dal suo registro
+      if (t.ph === 'play' || t.ph === 'res') { const o = N.match; if (!o || o.key !== t.mk || o.ep !== t.ep) { N.match = newMatch(t); if (N.match && o && o.key === t.mk) { N.match.q = o.q; send({ ak: [t.mk, 0] }); } } } else N.match = null; if (N.match) N.match.me = N.match.pl.indexOf(N.myIdx()); N.changed(); } } // cambiato chi ospita: si riparte dal suo registro. Chi rientra da una scheda nuova ritrova il posto un attimo dopo (me)
     const g = h.presence.g, M = N.match;
     if (!M || !g || g.k !== M.key || g === M.raw) return; M.raw = g; if (Array.isArray(g.a)) M.a = g.a;
     const add = (s, l) => { if (int(s, 0, 4000) && Array.isArray(l)) l.slice(0, 40).forEach((c, i) => { if (s + i === M.log.length && Array.isArray(c) && c.length === 5 && c.every(Number.isInteger)) M.log.push(c); }); };
@@ -1740,7 +1740,7 @@ const GAME = (() => {
     requestAnimationFrame(frame); const live = NET.match, dt = Math.min(.05, (now - last) / 1000); last = now; if (rep && (!live || live.key !== rep.key)) rep = null; if (!live || game.hidden) return; NET.advance(); time += dt;
     if (rep && roll(dt)) return cutFilm(); const M = rep ? rep.M : live;
     if (size !== VIEW.w + 'x' + VIEW.h || cv.width === 300) { const d = Math.min(2, devicePixelRatio || 1); size = VIEW.w + 'x' + VIEW.h; W = VIEW.w; H = VIEW.h; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); }
-    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; tagDy = {}; turnAt = 0; theme = M.S.rs0 % 3; info = null; unhow(); selAt = 0; spots = {}; missed = false; lastP = -1; base0 = M.S.g0; boing = {}; warp = null; lastDir = 0; zoom = pinch = null; bub = {}; fingers.clear(); if (M.S.rule && NET.local) setTimeout(() => { if (NET.match === M) APP.toast('Regola: ' + SIM.RULES[M.S.rule].name + '. ' + SIM.RULES[M.S.rule].info); }, 2700); $('kit').hidden = true; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
+    let snap = false; const id = live.key + '.' + live.me; if (key !== id) { key = id; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; tagDy = {}; turnAt = 0; theme = M.S.rs0 % 3; info = null; unhow(); selAt = 0; spots = {}; missed = false; lastP = -1; base0 = M.S.g0; boing = {}; warp = null; lastDir = 0; zoom = pinch = null; bub = {}; fingers.clear(); if (M.S.rule && NET.local) setTimeout(() => { if (NET.match === M) APP.toast('Regola: ' + SIM.RULES[M.S.rule].name + '. ' + SIM.RULES[M.S.rule].info); }, 2700); $('kit').hidden = true; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
     for (const k in pops) pops[k] = Math.max(0, pops[k] - dt * 2); for (const k in joy) joy[k] -= dt; for (const k in spots) if ((spots[k].t -= dt * 2.6) <= 0) delete spots[k];
     if (rep && rep.cut) { rep.cut = false; snap = true; } game.classList.toggle('film', !!rep); game.classList.toggle('solo', NET.local); $('zout').hidden = !zoom; if (T0(M)) $('says').hidden = true;
     effects(M); camera(M, dt, snap); draw(M, dt); const S = M.S, T = S.turn, nm = names(M), me = myTurn(M);

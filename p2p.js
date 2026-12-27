@@ -29,12 +29,12 @@ const P2P = window.claude ? null : (() => {
 
   // ---- strada diretta
   function link(c) {
-    if (conns.length > 5) return c.close(); const l = { c, at: now(), last: '' }, off = () => { conns = conns.filter(x => x !== l); for (const r of rem.values()) if (r.rtc === l) r.rtc = null; try { c.close(); } catch {} };
-    l.off = off; conns.push(l); c.on('data', d => { l.at = now(); dials = 0; receive(d, l); }); c.on('close', off); c.on('error', off);
+    if (conns.length > (client ? 9 : 5)) return c.close(); const l = { c, at: now(), last: '' }, off = () => { conns = conns.filter(x => x !== l); for (const r of rem.values()) if (r.rtc === l) r.rtc = null; try { c.close(); } catch {} };
+    l.off = off; conns.push(l); c.on('data', d => { l.at = now(); dials = 0; if (client) conns.filter(x => !x.c.open).forEach(x => x.off()); receive(d, l); }); c.on('close', off); c.on('error', off);
   }
   // Il codice ha tre porte: se chi ospitava si è addormentato tenendo occupata la prima, chi prende il comando apre la successiva e gli altri le provano tutte.
   const door = n => PRE + code + (n ? '-' + n : ''); let dials = 0;
-  const dial = () => { if (!client || !peer || !peer.open || conns.some(l => l.c.open)) return; for (const n of dials++ ? [0, 1, 2] : [0]) if (!conns.some(l => l.c.peer === door(n))) link(peer.connect(door(n), { reliable: true, serialization: 'json' })); };
+  const dial = () => { if (!client || !peer || !peer.open || conns.some(l => l.c.open)) return; for (const n of dials++ ? /* una chiamata a una porta non ancora aperta può restare appesa: alle altre due si richiama ogni volta */ [0, 1, 2] : [0]) if (n || !conns.some(l => l.c.peer === door(n))) link(peer.connect(door(n), { reliable: true, serialization: 'json' })); };
   function direct(n = 0) {
     const g = gen, me = peer = client ? new Peer(window.ROCCHE_PEER || {}) : new Peer(door(n), window.ROCCHE_PEER || {});
     me.on('open', () => { up = true; state(); dial(); }); me.on('connection', c => { if (!client) link(c); else c.close(); }); me.on('disconnected', () => { up = false; state(); });
@@ -82,7 +82,7 @@ const P2P = window.claude ? null : (() => {
   setInterval(() => { // si invia solo ciò che cambia, più un battito regolare
     const t = now(), o = client ? undefined : [...rem].map(([k, r]) => [k, { id: r.p.id, n: r.p.n, jn: r.p.jn, rd: r.p.rd, v: r.p.v, em: r.p.em }]), body = JSON.stringify({ p: mine, o }), msg = () => ({ u: uid, n: ++seq, p: mine, o }), tick = t - beat > 1000; if (tick) beat = t;
     for (const [k, r] of rem) if (t - r.at > LOST) { rem.delete(k); if (client) relayed = []; state(); tell(); }
-    for (const l of conns.slice()) { if (t - l.at > (l.c.open ? LOST : 12000)) { l.off(); continue; } if (!l.c.open || (body === l.last && !tick)) continue; l.last = body; try { l.c.send(msg()); } catch {} }
+    for (const l of conns.slice()) { if (t - l.at > (l.c.open ? LOST : client && l.c.peer !== door(0) ? 7000 : 12000)) { l.off(); continue; } if (!l.c.open || (body === l.last && !tick)) continue; l.last = body; try { l.c.send(msg()); } catch {} }
     const need = [...rem.values()].filter(r => !(r.rtc && r.rtc.c.open && t - r.rtcAt < 2500)), all = t - relBeat > (need.length || !rem.size ? 1000 : 4000);
     if (relays.length && (all || (need.length && body !== relLast && t - relAt > 110))) { relAt = t; relLast = body; if (all) relBeat = t; const s = JSON.stringify(msg()); relays.forEach((r, i) => { if (all || need.some(x => x.via === i)) r.send(s); }); }
   }, 50);

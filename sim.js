@@ -488,7 +488,7 @@ const SIM_SRC = () => {
       const up = (H(S, f.x + f.mv * 3.2) - H(S, f.x)) / 3.2, go = 4.6 * (surf(S, f.x, f.y).p ? 1 : Math.max(.4, Math.min(1, 1.25 - up * .7))) * DT, nx = f.x + f.mv * go;
       const wall = S.cliff.find(w => w.s === f.mv && (w.x - f.x) * f.mv > 0 && (w.x - nx) * f.mv < 3.35 && f.y < cliffTop(S, w) - .9 && cliffUp(S, w)); if (wall && f.fuel >= JUMP && !f.ice && cliffTop(S, wall) - f.y < 4) { f.fuel -= JUMP; hop(S, f, wall.x + wall.s * 3, cliffTop(S, wall)); S.ev.push({ e: 'jump', x: f.x, y: f.y, p: f.p, small: 1 }); } // sui gradini bassi sale da solo
       else if (wall && f.wall !== S.turn.n) { f.wall = S.turn.n; S.ev.push({ e: 'wall', x: f.x + f.mv * 3, y: f.y + 2, p: f.p, low: cliffTop(S, wall) - f.y < 4 }); }
-      const deep = x => { const q = surf(S, x, f.y).y; return f.y - q > 2.5 || q < S.water - .1 && f.y > S.water + .5; }, lip = !wall && deep(nx + f.mv * .9) && deep(nx + f.mv * 2.7);
+      const deep = x => { const q = surf(S, x, f.y).y; return f.y - q > 2.5 || q < S.water - .1 && f.y > S.water + .5; }, lip = !wall && nx + f.mv * .9 > 4 && nx + f.mv * .9 < S.W - 4 && deep(nx + f.mv * .9) && deep(nx + f.mv * 2.7);
       if (!lip) f.lip = 0; else if (f.lip < 24 && f.lip++ === 0) S.ev.push({ e: 'lip', x: f.x + f.mv * 3, y: f.y + 1.5, p: f.p });
       if (!wall && !(lip && f.lip < 24) && nx > 4 && nx < S.W - 4 && !S.forts.some(o => o !== f && !o.deadTick && abs(o.y - f.y) < 6 && abs(o.x - nx) < 7.6 && abs(o.x - nx) < abs(o.x - f.x))) { f.x = nx; f.dv = f.mv * go / DT; f.fuel -= go; f.turn = (f.turn || 0) + f.mv * go; drive = true; }
     }

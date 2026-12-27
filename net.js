@@ -174,7 +174,7 @@ const NET = (() => {
     seen = now; hid = h.presence.id; for (const p of ps) if (p.presence.id) alive[p.presence.id] = now;
     const raw = JSON.stringify(h.presence.h);
     if (raw !== N.raw) { N.raw = raw; const t = clean(h.presence.h); if (t) { if (N.t && N.t.id === t.id && N.t.h !== t.h) N.note('Ora ospita ' + t.pl[t.h].n + ': si continua'); if (t.mk !== (N.t && N.t.mk)) { N.vt = null; N.ready = N.ready === t.mk ? t.mk : ''; } N.t = t;
-      if (t.ph === 'play' || t.ph === 'res') { const o = N.match; if (!o || o.key !== t.mk || o.ep !== t.ep) { N.match = newMatch(t); if (N.match && o && o.key === t.mk) { N.match.q = o.q; send({ ak: [t.mk, 0] }); } } } else N.match = null; N.changed(); } } // cambiato chi ospita: si riparte dal suo registro
+      if (t.ph === 'play' || t.ph === 'res') { const o = N.match; if (!o || o.key !== t.mk || o.ep !== t.ep) { N.match = newMatch(t); if (N.match && o && o.key === t.mk) { N.match.q = o.q; send({ ak: [t.mk, 0] }); } } } else N.match = null; if (N.match) N.match.me = N.match.pl.indexOf(N.myIdx()); N.changed(); } } // cambiato chi ospita: si riparte dal suo registro. Chi rientra da una scheda nuova ritrova il posto un attimo dopo (me)
     const g = h.presence.g, M = N.match;
     if (!M || !g || g.k !== M.key || g === M.raw) return; M.raw = g; if (Array.isArray(g.a)) M.a = g.a;
     const add = (s, l) => { if (int(s, 0, 4000) && Array.isArray(l)) l.slice(0, 40).forEach((c, i) => { if (s + i === M.log.length && Array.isArray(c) && c.length === 5 && c.every(Number.isInteger)) M.log.push(c); }); };
