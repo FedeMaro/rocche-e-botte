@@ -1,1 +1,78 @@
-// Robot Wars: app (in lavorazione)
+// Robot Wars: officina, scheda dei pezzi e ciò che la sala chiede al gioco.
+const RED = (() => {
+  const R = RSIM, { PART, COLS: C, ROWS, LEN, BUDGET } = R, cv = $('r-grid'), c = cv.getContext('2d'), INK = RART.INK, SX = 1.05, SY = .75, SPAN = 9.1; let slots = store.get('slotsR', null); if (!Array.isArray(slots) || slots.length !== 3 || slots.some(s => typeof s !== 'string' || s.length !== LEN || /[^.]/.test([...s].filter(t => !PART[t]).join('')))) slots = [0, 2, 1].map(i => R.PRESETS[i].s); let slot = store.get('slotR', 0); if (![0, 1, 2].includes(slot)) slot = 0;
+  let tool = 'a', hist = [], u = 30, mode = null, look = '', lookT = 0, carry = null, side = 0; const cur = () => slots[slot], setup = () => R.check(cur()).ok ? cur() : R.PRESETS[0].s;
+  // Scheda di un pezzo: disegno, nome, spiegazione e numeri
+  function facts(t, h = 0) {
+    const P = PART[t], L = []; if (P.e) L.push('Energia ' + P.e); if (P.dmg && P.cat === 'a') L.push(P.n ? P.n + ' colpi da ' + P.dmg : t === 'e' ? 'danno continuo' : 'danno ' + P.dmg); if (P.r) L.push('scoppio ' + (P.r > 2 ? 'grande' : P.r > 1.4 ? 'medio' : 'piccolo')); L.push('resistenza ' + P.hp, 'peso ' + P.w); if (P.top) L.push('al massimo ' + P.top); const e = mk('div'), n = mk('div', L.join(', ')); n.firstChild.data = n.textContent[0].toUpperCase() + n.textContent.slice(1); n.style.opacity = .75; e.append(mk('strong', P.name), mk('div', P.info)); if (P.tap) e.append(mk('div', 'In volo: tocca per ' + P.tap + '.')); else if (P.mode) e.append(mk('div', P.mode + '.')); e.append(n); return [RART.icon(t, 66, h, { mood: 'happy' }), e];
+  }
+  function put(s, log = true) { if (s === cur()) return; if (log) hist.push(cur()); if (hist.length > 60) hist.shift(); slots[slot] = s; store.set('slotsR', slots); draw(); }
+  const write = (s, k, t) => s.slice(0, k) + t + s.slice(k + 1);
+  function apply(s, log) { const q = R.check(s), p = R.check(cur()), over = Object.keys(q.cnt).find(t => PART[t].top && q.cnt[t] > PART[t].top && q.cnt[t] > (p.cnt[t] || 0)); if (q.cost > BUDGET && q.cost > p.cost) return APP.toast('Crediti finiti'); if (over) return APP.toast(PART[over].name + ': al massimo ' + PART[over].top); put(s, log); }
+  function set(k, t, first) { let s = cur(); if (s[k] === t) return; if (s[k] === 'K' && t !== 'K') { if (first) APP.toast('Il Nucleo si sposta trascinandolo'); return; } if (t === 'K') { const j = s.indexOf('K'); if (j >= 0) s = write(s, j, s[k]); } apply(write(s, k, t), first); }
+  const loc = e => { const p = VIEW.pt(e); return { x: (p.x - cv.offsetLeft - 4) / u - SX, y: (p.y - cv.offsetTop - 4) / u - SY }; }, pos = e => { const p = loc(e), x = Math.floor(p.x), y = ROWS - 1 - Math.floor(p.y); return R.idx(x, y); };
+  // Casella vuota: ci va il pezzo scelto, e trascinando se ne dipinge una fila. Casella piena: si trascina altrove; toccandola la si cambia, o la si toglie se è già quel pezzo
+  cv.onpointerdown = e => {
+    const k = pos(e); if (k < 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} const t = cur()[k]; look = ''; clearTimeout(lookT);
+    if (t !== '.' && tool !== '.') { carry = { k, t, on: false, ...loc(e) }; const me = carry; lookT = setTimeout(() => { if (carry === me && !me.on) { look = t; me.held = true; draw(); } }, 320); return; } mode = tool; set(k, mode, true); if (mode === 'K') mode = null;
+  };
+  cv.onpointermove = e => { if (carry) { const p = loc(e), k = pos(e); if (k !== carry.k) carry.on = true; carry.x = p.x; carry.y = p.y; carry.to = k; if (carry.on) draw(); } else if (mode) { const k = pos(e); if (k >= 0 && (mode === '.' || cur()[k] === '.')) set(k, mode, false); } };
+  cv.onpointerup = e => { mode = null; clearTimeout(lookT); if (!carry) return; const { k, t, on, held } = carry, j = pos(e); carry = null; if (held && !on) return; if (!on) { if (t === tool && t !== 'K') set(k, '.', true); else set(k, tool, true); return draw(); } if (j === k) return draw(); let s = cur(); if (j < 0) { if (t === 'K') { APP.toast('Il Nucleo serve sempre'); return draw(); } s = write(s, k, '.'); } else s = write(write(s, k, s[j]), j, t); apply(s, true); draw(); };
+  cv.onpointercancel = () => { clearTimeout(lookT); mode = carry = null; draw(); };
+  let speedOf = ['', 0]; const pace = s => { if (speedOf[0] !== s) speedOf = [s, R.speed(R.create([s, s], 1, 0, 0, 'd').rob[0])]; return speedOf[1]; };
+  function draw() {
+    const ed = $('r-ed'); if (ed.hidden) return; side = Math.floor(Math.min(ed.clientHeight - $('r-edtop').offsetHeight - 26, ed.clientWidth * .5)); const w = side - 8, d = 2; u = w / SPAN; cv.style.width = cv.style.height = side + 'px'; cv.width = cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); RART.sky(c, w, w, 0, 2, 0);
+    const s = cur(), q = R.check(s), x0 = SX * u, y0 = SY * u, gy = y0 + ROWS * u; const g = c.createLinearGradient(0, gy, 0, w); g.addColorStop(0, '#35246f'); g.addColorStop(1, '#130c30'); c.fillStyle = g; c.fillRect(0, gy, w, w); c.strokeStyle = INK; c.lineWidth = u * .2; c.beginPath(); c.moveTo(0, gy + u * .08); c.lineTo(w, gy + u * .08); c.stroke(); c.strokeStyle = '#ff46ae'; c.lineWidth = u * .1; c.stroke();
+    c.fillStyle = 'rgba(12,6,40,.62)'; c.beginPath(); c.roundRect(x0 - u * .12, y0 - u * .12, (C + .24) * u, (ROWS + .16) * u, u * .2); c.fill(); c.strokeStyle = '#57e6ff'; c.globalAlpha = .5; c.lineWidth = 1.5; c.stroke(); c.globalAlpha = .28; c.lineWidth = 1; c.beginPath(); for (let i = 1; i < C; i++) { c.moveTo(x0 + i * u, y0); c.lineTo(x0 + i * u, gy); } for (let i = 1; i < ROWS; i++) { c.moveTo(x0, y0 + i * u); c.lineTo(x0 + C * u, y0 + i * u); } c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = '#ff5a4d'; c.strokeStyle = INK; c.lineWidth = 2; for (let i = 0; i < 2; i++) { const a = x0 + (C + .3 + i * .36) * u, b = y0 + 3 * u; c.beginPath(); c.moveTo(a, b - u * .32); c.lineTo(a + u * .32, b); c.lineTo(a, b + u * .32); c.closePath(); c.fill(); c.stroke(); } // di là c'è il nemico
+    c.save(); c.translate(x0, gy); c.scale(u, u); RART.robot(c, s, { hue: 0, time: 1, cx: 0, cy: 0, mood: q.ok ? 'ok' : 'scared', bad: q.bad, hide: carry && carry.on ? carry.k : -1 }); c.restore();
+    if (carry && carry.on) { const a = carry.to; if (a >= 0) { c.fillStyle = 'rgba(255,210,63,.35)'; c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.roundRect(x0 + R.kx(a) * u, gy - (R.ky(a) + 1) * u, u, u, u * .15); c.fill(); c.stroke(); } c.save(); c.translate(x0 + carry.x * u, y0 + carry.y * u); c.scale(u * 1.15, u * 1.15); RART.part(c, carry.t, { hue: 0, time: 1 }); c.restore(); }
+    if (q.n) { // baricentro: finché la linea cade dentro la base, il robot sta in piedi
+      const low = Math.min(...[...s].map((t, k) => t === '.' ? 9 : R.ky(k))), base = [...s].map((t, k) => t !== '.' && R.ky(k) === low ? R.kx(k) : -1).filter(x => x >= 0), a = Math.min(...base), b = Math.max(...base) + 1, tilt = q.warn.some(t => t[0] === 'S' && t[1] === 'b' || t[0] === 'A'), k = tilt ? '#ff5a4d' : '#8cf05a', cx = x0 + q.cx * u, cy = gy - q.cy * u; c.strokeStyle = k; c.lineWidth = u * .12; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0 + (a + .1) * u, gy + u * .32); c.lineTo(x0 + (b - .1) * u, gy + u * .32); c.stroke();
+      c.setLineDash([u * .14, u * .16]); c.lineWidth = u * .07; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, gy + u * .32); c.stroke(); c.setLineDash([]); c.lineWidth = u * .07; c.strokeStyle = INK; for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#fff' : k; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, u * .24, i * Math.PI / 2, (i + 1) * Math.PI / 2); c.fill(); } c.beginPath(); c.arc(cx, cy, u * .24, 0, 7); c.stroke(); c.font = `400 ${Math.max(11, u * .4)}px 'Lilita One',sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeText('baricentro', Math.max(u * 1.4, Math.min(w - u * 1.4, cx)), gy + u * .95); c.fillStyle = '#fff'; c.fillText('baricentro', Math.max(u * 1.4, Math.min(w - u * 1.4, cx)), gy + u * .95);
+    }
+    $('r-cost').textContent = q.cost + ' / ' + BUDGET + ' crediti'; $('r-meter').firstChild.style.width = Math.min(100, q.cost / BUDGET * 100) + '%'; $('r-meter').className = 'meter' + (q.cost > BUDGET ? ' bad' : ''); $('r-sum').textContent = 'Peso ' + q.weight + ', energia ' + q.energy + ' a turno' + (q.ok ? ', velocità ' + pace(s).toFixed(1).replace('.', ',') : ''); const m = $('r-msg'); m.textContent = q.err || q.warn.join('. ') || 'Pronto a combattere'; m.className = q.err ? 'bad' : ''; [...$('r-slots').children].forEach((b, i) => { b.classList.toggle('on', i === slot); b.setAttribute('aria-pressed', i === slot); });
+    for (const b of document.querySelectorAll('#r-pal button')) { b.classList.toggle('on', b.dataset.t === tool); b.setAttribute('aria-pressed', b.dataset.t === tool); }
+    const e = $('r-info'); e.textContent = ''; if (!look && tool === '.') { const t = mk('div'); t.append(mk('strong', 'Smonta'), mk('div', 'Tocca un pezzo, o passaci sopra col dito, per toglierlo.')); e.append(mk('span'), t); return; } e.append(...facts(look || tool));
+  }
+  // Trascinare un pezzo dalla tavolozza alla griglia: di lato si porta via il pezzo, in su e in giù si scorre l'elenco
+  function pull(b, t) {
+    let from = null, ghost = null; const end = () => { if (ghost) ghost.remove(); ghost = from = null; if (carry && carry.pal) carry = null; };
+    b.addEventListener('pointerdown', e => { from = VIEW.pt(e); });
+    b.addEventListener('pointermove', e => {
+      if (!from) return; const p = VIEW.pt(e), dx = p.x - from.x, dy = p.y - from.y; if (!ghost) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) return end(); if (Math.abs(dx) < 12) return; try { b.setPointerCapture(e.pointerId); } catch {} tool = t; look = ''; ghost = RART.icon(t, 58, 0); ghost.style.cssText += ';position:absolute;z-index:9;pointer-events:none;margin:0'; $('r-ed').append(ghost); }
+      const q = loc(e); carry = { k: -1, t, on: true, pal: 1, to: pos(e), ...q }; ghost.style.left = p.x - 29 + 'px'; ghost.style.top = p.y - 29 + 'px'; ghost.style.visibility = q.x < C + 1 ? 'hidden' : 'visible'; draw();
+    });
+    b.addEventListener('pointerup', e => { if (!ghost) return end(); const j = pos(e); end(); if (j >= 0) set(j, t, true); draw(); });
+    b.addEventListener('pointercancel', () => { const on = !!ghost; end(); if (on) draw(); });
+  }
+  const btn = (box, t, n, cost) => { const b = mk('button'); b.dataset.t = t; b.setAttribute('aria-label', n); b.title = n; if (t === '.') { b.append(mk('b', '✕')); b.firstChild.style.cssText = 'font-size:28px;line-height:56px'; } else b.append(RART.icon(t, 58, 0), mk('span', String(cost))); const pick = () => { tool = t; look = ''; draw(); }; b.onclick = pick; hold(b, pick); if (t !== '.') pull(b, t); box.append(b); };
+  for (const [id, name] of R.CATS) { const p = mk('div', undefined, 'pal'), h = mk('h3', name); $('r-pal').append(h, p); for (const t in PART) if (PART[t].cat === id) btn(p, t, PART[t].name, PART[t].cost || '0'); if (id === 'm') btn(p, '.', 'Smonta', ''); }
+  for (let i = 0; i < 3; i++) { const b = mk('button', String(i + 1)); b.setAttribute('aria-label', 'Robot ' + (i + 1)); b.onclick = () => { slot = i; hist = []; store.set('slotR', i); draw(); }; $('r-slots').append(b); }
+  $('r-preset').append(new Option('Modelli…', '')); R.PRESETS.forEach((p, i) => $('r-preset').append(new Option(p.name, i))); $('r-preset').onchange = e => { if (e.target.value) put(R.PRESETS[e.target.value].s); e.target.value = ''; };
+  $('r-try').onclick = () => APP.tryOut('r'); $('r-edBack').onclick = () => { if (!R.check(cur()).ok) APP.toast('Robot non valido: useresti il Corazzato'); APP.edited(); }; $('r-undo').onclick = () => { if (hist.length) put(hist.pop(), false); }; $('r-clear').onclick = () => put(write('.'.repeat(LEN), 10, 'K')); addEventListener('resize', () => draw());
+  return { draw, facts, setup, get slot() { return slot; }, get cur() { return cur(); } };
+})();
+
+Object.assign(GIOCHI.r, {
+  root: 'r-game', editor: 'r-ed', noun: 'robot', tint: '#2fe0d0', draw: () => RED.draw(), mine: () => RED.setup(), info: 'Costruisci un robot pezzo per pezzo, con motori, corazze e armi, e fai saltare il Nucleo degli altri.',
+  how: ['In officina monti i pezzi attorno al Nucleo. Contano crediti, peso e baricentro: un robot sbilanciato si ribalta.', 'Ogni turno hai 10 punti di energia da dividere tra muoverti, sparare e difenderti. Il costo è sul pulsante di ogni pezzo.', 'Per lanciare scegli un’arma, tira indietro col dito e lascia. Si vede solo l’inizio del volo.', 'Vince chi distrugge il Nucleo avversario, ma i pezzi che perdono il contatto col Nucleo cadono: a volte conviene tagliare.', 'I rottami a terra riparano chi li raccoglie. I danni subiti caricano il Sovraccarico, che raddoppia l’energia di un turno.'],
+  check: () => RSIM.check(RED.cur), // ok, err: si può giocare con la costruzione scelta?
+  state() { const c = RSIM.check(RED.cur); return `Robot ${RED.slot + 1} attivo: ${c.cost} crediti su ${RSIM.BUDGET}, peso ${c.weight}, energia ${c.energy}.` + (c.ok ? c.warn.length ? ' Attenzione: ' + c.warn.join(', ').toLowerCase() + '.' : '' : ' Non è valido, quindi giocheresti con il Corazzato.'); },
+  sig: () => RED.slot + RED.cur, // cambia quando cambia qualcosa che la sala mostra
+  before(e, rule) { // con la regola "solo corpo a corpo" si vede come diventa il robot
+    if (rule !== 3) return false; const s = this.entry(3); if (s === RED.setup()) return false; const v = mk('canvas'), x = v.getContext('2d'); v.width = 360; v.height = 320; v.style.cssText = 'width:180px;height:160px'; x.scale(44, 44); x.translate(4.1, 6.8); RART.robot(x, s, { hue: 0, time: 1, cx: 3.5, cy: 0, mood: 'angry' }); e.append(mk('h3', 'Le tue armi da lontano diventano seghe'), v); return true;
+  },
+  numbers(n, li) { // n = numeri di ogni giocatore in questo gioco, li(titolo, giocatore, testo) aggiunge una riga
+    const top = f => n.map((_, i) => i).sort((a, b) => f(n[b]) - f(n[a]))[0], per = v => String(Math.round(v * 10) / 10).replace('.', ',') + '%';
+    let i = top(q => q.b); if (n[i].b > 0) li('Colpo migliore', i, 'via ' + per(n[i].b) + ' del robot' + (n[i].k ? ' con ' + RSIM.PART[n[i].k].name : ''));
+    i = top(q => q.s ? q.h / q.s * Math.min(1, q.s / 3) : 0); if (n[i].h) li('Mira migliore', i, n[i].h + (n[i].h === 1 ? ' colpo' : ' colpi') + ' a segno su ' + n[i].s);
+    i = top(q => q.r); if (n[i].r) li('Demolitore', i, n[i].r + (n[i].r === 1 ? ' pezzo distrutto' : ' pezzi distrutti'));
+    i = top(q => q.o); if (n[i].o) li('Rottamatore', i, n[i].o + ' robot fuori gioco');
+    i = top(q => q.d); if (n[i].d > 0) li('Più danni', i, n[i].d < 100 ? 'in tutto ' + per(n[i].d) + ' di un robot' : per(n[i].d / 100).replace('%', '') + ' robot interi demoliti');
+  },
+  cover(x, w, h) { // i robot schierati nell'arena, col proprio in prima fila
+    x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); RART.sky(x, w, h, 0, 3, 0); const g = h * .86, n = w / h > 3.4 ? 5 : w / h > 1.9 ? 3 : 2, L = [RED.setup(), ...RSIM.PRESETS.map(p => p.s).filter(s => s !== RED.setup())], u = Math.min(w / (n * 5.7 + .3), h / 7.6), f = x.createLinearGradient(0, g, 0, h); f.addColorStop(0, '#35246f'); f.addColorStop(1, '#130c30'); x.fillStyle = f; x.fillRect(0, g, w, h); x.fillStyle = RART.INK; x.fillRect(0, g - u * .1, w, u * .34); x.fillStyle = '#ff46ae'; x.fillRect(0, g, w, u * .16);
+    const spot = [0, -1, 1, -2, 2]; for (let i = n - 1; i >= 0; i--) { const k = n === 2 ? i ? .5 : -.5 : spot[i], big = i ? .92 : 1.06, s = L[i % L.length], low = Math.min(...[...s].map((t, j) => t === '.' ? 9 : RSIM.ky(j))); x.save(); x.translate(w / 2 + k * w / (n + .25), g); x.scale(u * big * (k > 0 ? -1 : 1), u * big); RART.robot(x, s, { hue: i % 6, time: 1.1 + i * .3, cx: 3.4, cy: low, mood: ['angry', 'ok', 'happy', 'angry', 'ok'][i], aim: undefined }); x.restore(); } x.restore();
+  }
+});

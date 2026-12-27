@@ -5,7 +5,7 @@ Il covo degli amici: minigiochi a turni nel browser, da soli contro i bot o in s
 ## I giochi
 
 - **Castle smashers** (`castle/`): costruisci un castello di stanze su ruote, riempilo con una ciurma scelta tra 23 personaggi e sfonda la Gran Botte degli altri. Duelli o tutti contro tutti, al massimo in tre per incontro.
-- **Robot Wars** (`robot/`), in arrivo: monta un robot pezzo per pezzo e fallo combattere in arene futuristiche. Duelli, tutti contro tutti in quattro, due contro due.
+- **Robot Wars** (`robot/`): monta un robot pezzo per pezzo e fallo combattere in arene futuristiche. Duelli, tutti contro tutti in quattro, due contro due.
 
 Un gioco nuovo si aggiunge con una cartella e due iscrizioni: come è fatto e cosa deve offrire sta in `CONTRATTO.md`. La casa, la sala e la rete lo trovano da sole.
 
