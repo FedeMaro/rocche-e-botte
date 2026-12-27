@@ -18,6 +18,14 @@ Chi ospita sceglie la mappa, oppure lascia **A sorpresa** e ne esce una diversa 
 
 Paglia, legno, pietra, sughero, muschio (ricresce), rame (carica la Furia), cristallo (chi ci spara da dentro fa più danni), gelatina (rimanda un colpo, poi si sgonfia), ferro, piombo (pesa: meno spinte, meno benzina). Prezzi e resistenze stanno in `MAT`, in `sim.js`.
 
+## Torneo
+
+- Se chi ospita sparisce per una dozzina di secondi, il comando passa al primo giocatore ancora collegato e la partita continua dallo stesso punto. Chi ospitava, quando torna, cerca il torneo e rientra da ospite. Dopo una ricarica veloce riprende invece a ospitare da solo.
+- Al turno di chi manca da più di 25 secondi gioca un bot.
+- La mappa può essere fissa, a sorpresa o a turno: uno sceglie, gli altri ne scartano una a testa.
+- Regole speciali facoltative: `RULES`, in `sim.js`.
+- Alla fine escono i numeri del torneo. Il colpo decisivo si rivede al rallentatore, rigiocato dal registro dei comandi.
+
 ## File
 
 Si lavora su `sviluppo.html` e sui file `.js`; `node build.js` li unisce in `index.html`, la pagina che si gioca. Così un aggiornamento arriva tutto insieme e mai a pezzi.

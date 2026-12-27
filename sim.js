@@ -11,7 +11,7 @@ const SIM_SRC = () => {
   const MAT = {
     w: { name: 'Stanza di legno', hp: 100, cost: 2, burn: 1.1, info: 'Costa poco, ma brucia in fretta.' },
     s: { name: 'Stanza di pietra', hp: 180, cost: 3, burn: .4, info: 'Solida e conveniente.' },
-    i: { name: 'Stanza di ferro', hp: 300, cost: 5, burn: .15, info: 'Durissima, ma conduce i fulmini alla stanza sotto.' },
+    i: { name: 'Stanza di ferro', hp: 300, cost: 6, burn: .15, info: 'Durissima, ma conduce i fulmini alla stanza sotto.' },
     c: { name: 'Stanza di sughero', hp: 145, cost: 3, burn: .9, info: 'Dimezza i danni delle esplosioni vicine.' },
     e: { name: 'Stanza di gelatina', hp: 80, cost: 7, burn: .9, info: 'Rimanda indebolito il primo colpo, poi si sgonfia e resta un muro fragile.' },
     F: { name: 'Stanza di paglia', hp: 45, cost: 1, burn: 2, info: 'Quasi regalata: riempie i buchi, ma cede subito e brucia in un attimo.' },
@@ -32,7 +32,7 @@ const SIM_SRC = () => {
     t: { name: 'Vito Cavatappi', hp: 80, cost: 12, cd: 3, v: 24, dmg: 145, r: 0, push: 1, info: 'Trapana tutto in linea retta finché ha forza.' },
     f: { name: 'Peperino', hp: 70, cost: 10, cd: 3, v: 23, dmg: 130, r: 2.2, push: 1, info: 'Incendia i blocchi. Terrore del legno.' },
     m: { name: 'Donna Damigiana', hp: 120, cost: 16, cd: 4, v: 22, dmg: 175, r: 2.7, push: 7, info: 'Lenta a ricaricare, ma fa un cratere.' },
-    a: { name: 'Cornelio', hp: 90, cost: 9, cd: 2, v: 24, dmg: 122, r: 1.3, push: 14, info: 'Incornata! Fa scivolare lontano il castello.' },
+    a: { name: 'Cornelio', hp: 90, cost: 9, cd: 2, v: 24, dmg: 145, r: 1.3, push: 14, info: 'Incornata! Fa scivolare lontano il castello.' },
     n: { name: 'Nina Calamita', hp: 80, cost: 9, cd: 2, v: 24, dmg: 155, r: 1.6, push: -13, info: 'Attira il castello verso di te. O dentro l’acqua.' },
     h: { name: 'Talpa Gina', hp: 80, cost: 11, cd: 3, v: 22, dmg: 128, r: 2, push: 0, info: 'Tocca terra, scava e sbuca sotto il castello.' },
     x: { name: 'Fulgenzio', hp: 70, cost: 12, cd: 3, v: 24, dmg: 240, r: 0, push: 1, info: 'Dove cade chiama un fulmine che colpisce dall’alto.' },
@@ -40,7 +40,7 @@ const SIM_SRC = () => {
     z: { name: 'Gelsomino', hp: 80, cost: 10, cd: 3, v: 23, dmg: 80, r: 2.1, push: 5, info: 'Congela: botti ferme 2 turni e ruote che scivolano.' },
     l: { name: 'Lucciola Lux', hp: 70, cost: 12, cd: 3, v: 24, dmg: 155, r: 0, push: 2, mode: 'Raggio', info: 'Laser dritto: attraversa 3 stanze e colpisce chi è dentro.' },
     u: { name: 'Zio Pannocchia', hp: 80, cost: 11, cd: 2, v: 24, dmg: 44, r: .8, push: .7, mode: 'Raffica', info: 'Mitraglia 7 chicchi uno dopo l’altro.' },
-    q: { name: 'Oca Tempesta', hp: 80, cost: 14, cd: 4, v: 24, dmg: 72, r: 1.3, push: .5, mode: 'Bombardamento', info: 'Scegli un punto: piovono 5 uova dal cielo.' },
+    q: { name: 'Oca Tempesta', hp: 80, cost: 13, cd: 3, v: 24, dmg: 78, r: 1.3, push: .5, mode: 'Bombardamento', info: 'Scegli un punto: piovono 5 uova dal cielo.' },
     v: { name: 'Riccio Rollo', hp: 80, cost: 10, cd: 2, v: 23, dmg: 124, r: 2, push: 7, mode: 'Rotola', info: 'Quando tocca terra rotola e scoppia sotto le ruote.' },
     A: { name: 'Lumaca Colla', hp: 80, cost: 12, cd: 3, v: 23, dmg: 148, r: 2.4, push: 8, mode: 'Bomba a tempo', info: 'Si appiccica e scoppia dopo un turno. Su chiunque sia vicino!' },
     B: { name: 'Banana Bea', hp: 70, cost: 10, cd: 2, v: 24, dmg: 215, r: 1.8, push: -4, mode: 'Boomerang', info: 'Supera il castello e torna a colpirlo alle spalle.' },
@@ -48,7 +48,7 @@ const SIM_SRC = () => {
     E: { name: 'Moka Rina', hp: 70, cost: 9, cd: 3, free: 1, self: 1, info: 'Mossa gratis: il prossimo tiro parte due volte.' },
     o: { name: 'Fungo Ombrello', hp: 80, cost: 9, cd: 3, free: 1, self: 1, info: 'Mossa gratis: una cupola ti protegge fino al tuo turno.' },
     r: { name: 'Mastro Doga', hp: 90, cost: 9, cd: 2, free: 1, self: 1, info: 'Mossa gratis: ripara le stanze vicine e chi ci abita.' },
-    j: { name: 'Rana Molla', hp: 70, cost: 8, cd: 2, v: 24, free: 1, info: 'Mossa gratis: fa saltare tutto il tuo castello!' }
+    j: { name: 'Rana Molla', hp: 90, cost: 5, cd: 2, v: 24, free: 1, info: 'Mossa gratis: fa saltare tutto il tuo castello!' }
   };
   // comandi in volo: un tocco mentre il colpo è in aria
   const TAP = { g: 'aprire il grappolo', y: 'liberare le api', t: 'dare il turbo', m: 'schiacciare in picchiata', x: 'chiamare il fulmine', B: 'farla tornare', p: 'rimbalzare in aria' };
@@ -65,6 +65,15 @@ const SIM_SRC = () => {
     { k: 'M', name: 'Mongolfiera', info: 'Voli per 5 secondi: tieni ▲ per salire, le frecce per spostarti.' },
     { k: 'W', name: 'Teletrasporto', info: 'Tocca un punto della mappa e ci arrivi subito. Se è troppo lontano non parte.' },
     { k: 'P', name: 'Ponte portatile', info: 'Nove assi davanti alle ruote per superare un buco o raggiungere un piano.' }
+  ];
+  const RULES = [
+    { name: 'Nessuna', info: '' },
+    { name: 'Vento forte', info: 'Il vento soffia più del doppio.' },
+    { name: 'Alta marea', info: 'L’acqua comincia a salire dal terzo giro.' },
+    { name: 'Solo in tre', info: 'Ognuno porta solo tre personaggi.' },
+    { name: 'Furia pronta', info: 'Si parte con la Furia piena, e si ricarica il doppio più in fretta.' },
+    { name: 'Turni lampo', info: 'Solo 16 secondi per turno.' },
+    { name: 'Pioggia di casse', info: 'Una cassa nuova quasi a ogni turno.' }
   ];
   const DIG = 1.2, JUMP = 3, FLY = 150, WARP = 18, THICK = { b: .5, r: 1.4, l: .5 };
   const spec = t => UNIT[t] || HOST[t] || MAT[t], abs = Math.abs, sqrt = Math.sqrt, floor = Math.floor;
@@ -94,6 +103,11 @@ const SIM_SRC = () => {
     else if (units > MAX_UNITS) err = 'Massimo ' + MAX_UNITS + ' in squadra'; else if (bad.length) err = 'Le stanze in rosso cadrebbero';
     return { ok: !err, cost, units, bad, err };
   }
+  const crew = s => parse(s).map(([, o], k) => [o, k]).filter(([o]) => Object.hasOwn(UNIT, o)); // personaggi del setup, in ordine di stanza
+  function trim(s, ks) { // tiene solo i personaggi nelle stanze indicate, al massimo tre
+    const c = crew(s), own = (Array.isArray(ks) ? ks : []).filter(k => c.some(q => q[1] === k)).slice(0, 3), keep = own.length ? own : c.sort((a, b) => UNIT[b[0]].cost - UNIT[a[0]].cost || a[1] - b[1]).slice(0, 3).map(q => q[1]);
+    return parse(s).map(([w, o], k) => w + (Object.hasOwn(UNIT, o) && !keep.includes(k) ? '.' : o)).join('');
+  }
   const rows = a => a.slice().reverse().join('').replace(/ /g, '').padEnd(LEN, '.');
   const PRESETS = [
     { name: 'Rocca classica', s: rows(['sb .. .. .. sp', 's. .. sg .. s.', 'w. sr s. sa s.', 'w. s. sK s. s.', 'w. s. s. s. s.']) },
@@ -110,9 +124,9 @@ const SIM_SRC = () => {
 
   const rnd = S => { S.rs = (Math.imul(S.rs, 1664525) + 1013904223) >>> 0; return (S.rs >>> 8) / 16777216; };
 
-  function create(setups, seed, map) {
-    const n = setups.length, W = n > 2 ? 54 : 40; if (!MAPS[map]) map = 0;
-    const S = { tick: 0, W, n, map, plat: [], gad: [], cliff: [], rs: (seed >>> 0) || 1, rs0: (seed >>> 0) || 1, ground: [], water: 0, forts: [], shots: [], queue: [], stuck: [], crates: [], ev: [], over: 0, ranks: null, tie: false, wind: 0, turn: { p: -1, ph: 'intro', t: 0, n: 0, free: 0, still: 0, dbl: 0, rage: 0, item: 0 } };
+  function create(setups, seed, map, rule) {
+    const n = setups.length, W = n > 2 ? 54 : 40; if (!MAPS[map]) map = 0; if (!RULES[rule]) rule = 0;
+    const S = { tick: 0, W, n, map, rule, len: rule === 5 ? 16 * TPS : TURN, st: setups.map(() => ({ d: 0, b: 0, k: '', s: 0, h: 0, r: 0, o: 0 })), now: null, who: -1, plat: [], gad: [], cliff: [], rs: (seed >>> 0) || 1, rs0: (seed >>> 0) || 1, ground: [], water: 0, forts: [], shots: [], queue: [], stuck: [], crates: [], ev: [], over: 0, ranks: null, tie: false, wind: 0, turn: { p: -1, ph: 'intro', t: 0, n: 0, free: 0, still: 0, dbl: 0, rage: 0, item: 0 } };
     for (let i = 0; i < 5; i++) rnd(S);
     // colline: somma di gobbe paraboliche, spianate sotto ogni castello
     const spots = setups.map((_, i) => n > 2 ? 9 + i * 18 : 9.5 + i * 21), N = W / CELL + 1, h = new Array(N).fill(2.6), humps = [];
@@ -124,15 +138,15 @@ const SIM_SRC = () => {
     S.ground = h; if (map) build(S, spots, lv);
     S.g0 = S.ground.slice();
     setups.forEach((s, p) => {
-      if (!check(s).ok) s = PRESETS[0].s;
-      const mid = n > 2 && p === 1, f = { p, dir: p === n - 1 ? -1 : 1, x: spots[p], y: lv[p], vx: 0, vy: 0, c: 1, s: 0, air: false, mv: 0, dv: 0, ride: 0, hx: 0, hy: 0, fly: 0, up: 0, bag: [1, 1, 1], took: 0, fuel: 0, ice: 0, aim: null, grid: [], fall: [], shield: 0, deadTick: 0, dirty: false, hp: 0, max: 0, soft: 0, rage: 0 };
+      if (!check(s).ok) s = PRESETS[0].s; if (rule === 3 && crew(s).length > 3) s = trim(s);
+      const mid = n > 2 && p === 1, f = { p, dir: p === n - 1 ? -1 : 1, x: spots[p], y: lv[p], vx: 0, vy: 0, c: 1, s: 0, air: false, mv: 0, dv: 0, ride: 0, hx: 0, hy: 0, fly: 0, up: 0, bag: [1, 1, 1], took: 0, fuel: 0, ice: 0, aim: null, grid: [], fall: [], shield: 0, lip: 0, tot: 0, deadTick: 0, dirty: false, hp: 0, max: 0, soft: 0, rage: rule === 4 ? 100 : 0 };
       let u = 1;
       for (const [w, t] of parse(s)) {
         if (w === '.') { f.grid.push(null); continue; } let o = null;
         if (t !== '.') { const hp = spec(t).hp * (mid && t === 'K' ? 1.35 : 1); o = { t, hp, max: hp, u: t === 'K' ? 0 : UNIT[t] ? u++ : -1, cd: 0, hit: 0, ice: 0 }; if (t === 'K') f.hp = f.max = hp; }
         f.grid.push({ t: w, hp: MAT[w].hp, max: MAT[w].hp, burn: 0, hit: 0, o });
       }
-      S.forts.push(f);
+      for (const c of f.grid) if (c) f.tot += c.hp + (c.o ? c.o.hp : 0); S.forts.push(f);
     });
     S.first = floor(rnd(S) * n) % n;
     return S;
@@ -200,25 +214,28 @@ const SIM_SRC = () => {
   const alive = S => S.forts.filter(f => !f.deadTick);
 
   const pos = (f, k) => cellPos(f, k % COLS, floor(k / COLS));
-  const anger = (S, f, n) => { const by = S.forts[S.turn.p]; f.rage = Math.min(100, f.rage + n * .08); if (by && by !== f) by.rage = Math.min(100, by.rage + n * .05); };
+  const anger = (S, f, n) => { const by = S.forts[S.turn.p]; const x = S.rule === 4 ? 2 : 1; f.rage = Math.min(100, f.rage + n * .08 * x); if (by && by !== f) by.rage = Math.min(100, by.rage + n * .05 * x); };
+  // numeri della partita: danni in percentuale del castello colpito
+  function tally(S, f, n) { const p = S.who >= 0 ? S.who : S.turn.p, q = S.st[p]; if (!q || p === f.p || !(n > 0)) return; const d = n / f.tot * 100, w = S.now; q.d += d; if (w && w.p === p) { if (!w.d) q.h++; w.d += d; if (w.d > q.b) { q.b = w.d; q.k = w.k; } } }
+  const credit = (S, f, k) => { const p = S.who >= 0 ? S.who : S.turn.p; if (S.st[p] && p !== f.p) S.st[p][k]++; };
   // danno a chi abita la stanza
   function harm(S, f, k, amt) {
     const c = f.grid[k], o = c && c.o; if (!o || !(amt > 0)) return 0;
     if (o.t === 'K') { const left = Math.max(0, o.max * CAP - f.took); if (amt > left) { if (left > 0) S.ev.push({ e: 'cap', p: f.p, ...pos(f, k) }); amt = left; } f.took += amt; }
     const real = Math.min(o.hp, amt); if (!real) return 0; o.hp -= amt; o.hit = 6;
     if (o.t === 'K') { f.hp = o.hp; if (amt > 3) S.ev.push({ e: 'core', p: f.p, d: amt / o.max * 100, ...pos(f, k) }); }
-    if (o.hp <= 0) { c.o = null; S.ev.push({ e: 'break', p: f.p, t: o.t, ...pos(f, k) }); if (o.t === 'K') f.hp = 0; } else if (amt > 8 && o.t !== 'K') S.ev.push({ e: 'ouch', p: f.p, u: o.u, ...pos(f, k) });
+    if (o.hp <= 0) { credit(S, f, 'o'); c.o = null; S.ev.push({ e: 'break', p: f.p, t: o.t, ...pos(f, k) }); if (o.t === 'K') f.hp = 0; } else if (amt > 8 && o.t !== 'K') S.ev.push({ e: 'ouch', p: f.p, u: o.u, ...pos(f, k) });
     return real;
   }
   // Prima cede il muro, poi chi è dentro. thru = parte del colpo che passa dalla finestra
   function hurt(S, f, k, amt, thru = .2) {
     const c = f.grid[k]; if (!c || S.over || !(amt > 0)) return 0;
     const wall = Math.min(c.hp, amt); let real = wall; c.hp -= wall; c.hit = 6; if (c.t === 'R') f.rage = Math.min(100, f.rage + wall * .16);
-    real += harm(S, f, k, wall ? wall * thru + (amt - wall) * .6 : amt); anger(S, f, real); if (c.hp <= 0) breach(S, f, k, wall > 0); return real;
+    real += harm(S, f, k, wall ? wall * thru + (amt - wall) * .6 : amt); anger(S, f, real); tally(S, f, real); if (c.hp <= 0) breach(S, f, k, wall > 0); return real;
   }
   // Muro sfondato: chi è dentro scappa in una stanza libera accanto; se è in trappola resta a reggere il soffitto
   function breach(S, f, k, fresh) {
-    const c = f.grid[k], x = k % COLS, y = floor(k / COLS); if (fresh) S.ev.push({ e: 'break', p: f.p, t: c.t, ...pos(f, k) });
+    const c = f.grid[k], x = k % COLS, y = floor(k / COLS); if (fresh) credit(S, f, 'r'); if (fresh) S.ev.push({ e: 'break', p: f.p, t: c.t, ...pos(f, k) });
     if (c.o && UNIT[c.o.t]) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const nx = x + dx, ny = y + dy, g = nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS ? f.grid[ny * COLS + nx] : null;
       if (g && g.hp > 0 && !g.o) { g.o = c.o; c.o = null; S.ev.push({ e: 'flee', p: f.p, u: g.o.u, dx: -dx, dy: -dy, ...pos(f, ny * COLS + nx) }); break; }
@@ -236,7 +253,7 @@ const SIM_SRC = () => {
   const lead = f => { let n = 0; for (const c of f.grid) if (c && c.t === 'Z') n++; return n; }; // stanze di piombo: il castello pesa
   function shove(S, f, from, push, up) { push *= Math.max(.4, 1 - lead(f) * .1); f.vx += (f.x >= from ? 1 : -1) * push * (f.ice ? 1.5 : 1); if (up) { f.vy = Math.max(f.vy, up); f.air = true; } }
   function blast(S, sh, x, y, direct, df) {
-    const sp = spec(sh.k), pw = sh.pw || 1, r = sp.r * (pw > 1.3 ? 1.25 : 1), dmg = sp.dmg * pw, from = origin(S, sh, x); let sum = 0;
+    const sp = spec(sh.k), pw = sh.pw || 1, r = sp.r * (pw > 1.3 ? 1.25 : 1), dmg = sp.dmg * pw, from = origin(S, sh, x); let sum = 0; S.who = sh.o;
     S.ev.push({ e: 'boom', x, y, r: Math.max(r, .8), k: sh.k });
     if (r && y - H(S, x) < r) crater(S, x, y, r * (sh.k === 'm' || sh.k === 'h' ? .95 : .7), 'ugpyq'.includes(sh.k));
     for (const P of S.plat) if (P.k !== 'l') for (let k = 0; k < P.hp.length; k++) {
@@ -263,7 +280,7 @@ const SIM_SRC = () => {
       }
       if (got) S.ev.push({ e: 'dmg', p: f.p, d: got, x, y }); sum += got;
     }
-    if (sh.k === 'C' && sum) heal(S, S.forts[sh.o], Math.min(45, sum * .25));
+    S.who = -1; if (sh.k === 'C' && sum) heal(S, S.forts[sh.o], Math.min(45, sum * .25));
   }
   function heal(S, f, n) { const it = find(f, 0), c = it && it.c; if (!c || f.deadTick) return; n = Math.min(n, c.max - c.hp); if (n <= 0) return; c.hp = Math.min(c.max, c.hp + n); f.hp = c.hp; S.ev.push({ e: 'cure', p: f.p, d: n / c.max * 100, x: f.x, y: f.y + 5 }); }
   function gift(S, f, q) {
@@ -363,7 +380,7 @@ const SIM_SRC = () => {
       else put(0, {});
     }
     f.vx -= (vx > 0 ? 1 : -1) * (it.c.t === 'm' ? 3 : 1);
-    S.ev.push({ e: 'fire', x: it.x, y: it.y, k: it.c.t, p, u, pw }); T.ph = 'shot'; T.t = 0; T.still = 0;
+    S.st[p].s++; S.now = { p, k, d: 0 }; S.ev.push({ e: 'fire', x: it.x, y: it.y, k: it.c.t, p, u, pw }); T.ph = 'shot'; T.t = 0; T.still = 0;
   }
 
   function moveShot(S, s) { // true = finito
@@ -466,11 +483,14 @@ const SIM_SRC = () => {
       if (--f.fly <= 0) f.soft = 1; const up = play && f.up; f.vy += ((up ? 4.4 : play ? -1.8 : -4) - f.vy) * .12; f.vx += ((play ? f.mv * 5.6 : 0) - f.vx) * .12; if (f.y > 14 && f.vy > 0) f.vy = 0;
     }
     else if (f.fuel <= 0) f.mv = 0;
+    if (!f.mv) f.lip = 0;
     if (f.mv && !f.air && !f.fly) {
       const up = (H(S, f.x + f.mv * 3.2) - H(S, f.x)) / 3.2, go = 4.6 * (surf(S, f.x, f.y).p ? 1 : Math.max(.4, Math.min(1, 1.25 - up * .7))) * DT, nx = f.x + f.mv * go;
       const wall = S.cliff.find(w => w.s === f.mv && (w.x - f.x) * f.mv > 0 && (w.x - nx) * f.mv < 3.35 && f.y < cliffTop(S, w) - .9 && cliffUp(S, w)); if (wall && f.fuel >= JUMP && !f.ice && cliffTop(S, wall) - f.y < 4) { f.fuel -= JUMP; hop(S, f, wall.x + wall.s * 3, cliffTop(S, wall)); S.ev.push({ e: 'jump', x: f.x, y: f.y, p: f.p, small: 1 }); } // sui gradini bassi sale da solo
       else if (wall && f.wall !== S.turn.n) { f.wall = S.turn.n; S.ev.push({ e: 'wall', x: f.x + f.mv * 3, y: f.y + 2, p: f.p, low: cliffTop(S, wall) - f.y < 4 }); }
-      if (!wall && nx > 4 && nx < S.W - 4 && !S.forts.some(o => o !== f && !o.deadTick && abs(o.y - f.y) < 6 && abs(o.x - nx) < 7.6 && abs(o.x - nx) < abs(o.x - f.x))) { f.x = nx; f.dv = f.mv * go / DT; f.fuel -= go; f.turn = (f.turn || 0) + f.mv * go; drive = true; }
+      const deep = x => { const q = surf(S, x, f.y).y; return f.y - q > 2.5 || q < S.water - .1 && f.y > S.water + .5; }, lip = !wall && deep(nx + f.mv * .9) && deep(nx + f.mv * 2.7);
+      if (!lip) f.lip = 0; else if (f.lip < 24 && f.lip++ === 0) S.ev.push({ e: 'lip', x: f.x + f.mv * 3, y: f.y + 1.5, p: f.p });
+      if (!wall && !(lip && f.lip < 24) && nx > 4 && nx < S.W - 4 && !S.forts.some(o => o !== f && !o.deadTick && abs(o.y - f.y) < 6 && abs(o.x - nx) < 7.6 && abs(o.x - nx) < abs(o.x - f.x))) { f.x = nx; f.dv = f.mv * go / DT; f.fuel -= go; f.turn = (f.turn || 0) + f.mv * go; drive = true; }
     }
     if (f.hx) { if (!f.air) f.hx = 0; else if (f.y > f.hy || f.vy <= 0) { f.vx = (f.hx - f.x) / Math.max(.3, (f.vy + sqrt(Math.max(0, f.vy * f.vy + 2 * G * (f.y - f.hy)))) / G); f.hx = 0; } }
     f.x += f.vx * DT; f.turn = (f.turn || 0) + f.vx * DT;
@@ -510,10 +530,10 @@ const SIM_SRC = () => {
     if (T.p >= 0) for (const f of S.forts) if (!f.deadTick && f.y < S.water - .1) { const it = find(f, 0); S.ev.push({ e: 'drown', x: f.x, y: S.water }); if (it && it.k >= 0) harm(S, f, it.k, 45 + Math.max(0, T.n - FLOOD * S.n) * 6); }
     kill(S); if (S.over) return; for (const f of S.forts) f.took = 0;
     let p = T.p < 0 ? S.first : T.p; if (T.p >= 0) do p = (p + 1) % S.n; while (S.forts[p].deadTick);
-    T.p = p; T.ph = 'play'; T.t = TURN; T.free = 0; T.item = 0; T.dbl = 0; T.rage = 0; T.n++; T.still = 0;
-    if (T.n > FLOOD * S.n) { S.water += .55; S.ev.push({ e: 'flood' }); }
-    if (T.n % 3 === 0 && S.crates.length < 2) for (let i = 0; i < 8; i++) { const x = 5 + rnd(S) * (S.W - 10), t = 'hrcoMWP'[floor(rnd(S) * 7)]; if (surf(S, x, 30).y > S.water + .4 && !S.forts.some(f => !f.deadTick && abs(f.x - x) < 6)) { S.crates.push({ x, y: surf(S, x, 30).y + 14, t, land: false }); break; } }
-    S.wind = Math.round((rnd(S) * 6 - 3) * 10) / 10;
+    T.p = p; T.ph = 'play'; T.t = S.len; T.free = 0; T.item = 0; T.dbl = 0; T.rage = 0; T.n++; T.still = 0;
+    if (T.n > (S.rule === 2 ? 2 : FLOOD) * S.n) { S.water += .55; S.ev.push({ e: 'flood' }); }
+    if (S.rule === 6 ? S.crates.length < 4 : T.n % 3 === 0 && S.crates.length < 2) for (let i = 0; i < 8; i++) { const x = 5 + rnd(S) * (S.W - 10), t = 'hrcoMWP'[floor(rnd(S) * 7)]; if (surf(S, x, 30).y > S.water + .4 && !S.forts.some(f => !f.deadTick && abs(f.x - x) < 6)) { S.crates.push({ x, y: surf(S, x, 30).y + 14, t, land: false }); break; } }
+    S.wind = Math.round((rnd(S) * 6 - 3) * (S.rule === 1 ? 24 : 10)) / 10;
     const f = S.forts[p]; f.shield = 0; f.fuel = f.ice ? 0 : Math.max(4, FUEL - lead(f) * .5); if (f.ice) f.ice--; f.mv = 0; f.up = 0;
     for (const c of f.grid) if (c && c.o) { if (c.o.cd > 0) c.o.cd--; if (c.o.ice > 0) c.o.ice--; }
     for (const c of f.grid) if (c && c.t === 'V' && c.hp > 0) c.hp = Math.min(c.max, c.hp + c.max / 4);
@@ -580,7 +600,7 @@ const SIM_SRC = () => {
     if (best) { const e = () => 1 + (R() - .5) * err; out.shot = best.q ? [best.u, Math.round(best.vx * 100), 0] : [best.u, Math.round(best.vx * e() * 100), Math.round(best.vy * e() * 100)]; }
     return out;
   }
-  return { TPS, DT, COLS, ROWS, Z, LEN, CAP, HOST, parse, hitCell, G, BASE, HALF, BUDGET, MAX_UNITS, START, TURN, FUEL, FLOOD, MAT, UNIT, TAP, GIFT, spec, check, PRESETS, create, step, H, DIG, find, trace, near, reach, surf, spot, MAPS, ITEM, JUMP, WARP, THICK, botPlan, packAim, world, local, cellPos, CELL };
+  return { TPS, DT, COLS, ROWS, Z, LEN, CAP, HOST, parse, hitCell, G, BASE, HALF, BUDGET, MAX_UNITS, RULES, crew, trim, START, TURN, FUEL, FLOOD, MAT, UNIT, TAP, GIFT, spec, check, PRESETS, create, step, H, DIG, find, trace, near, reach, surf, spot, MAPS, ITEM, JUMP, WARP, THICK, botPlan, packAim, world, local, cellPos, CELL };
 };
 const SIM = SIM_SRC();
 // Impronta delle regole: chi ha una versione diversa della pagina viene avvisato invece di giocare una partita diversa

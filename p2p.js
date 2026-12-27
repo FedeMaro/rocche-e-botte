@@ -8,7 +8,9 @@ const P2P = window.claude ? null : (() => {
   const some = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ABC[b % ABC.length]).join(''), tidy = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const uid = some(10), inHash = tidy(location.hash);
   let own = store.get('code', ''); if (!CODE.test(own)) store.set('code', own = some(5));
-  let client = CODE.test(inHash) && inHash !== own, code = client ? inHash : own; // il proprio codice significa: ospito io
+  const mark = v => { try { sessionStorage.setItem('rb-guest', v); } catch {} }, marked = () => { try { return sessionStorage.getItem('rb-guest'); } catch { return ''; } };
+  let taken = -1e9; // ultima volta in cui il codice risultava già usato da un altro
+  let client = CODE.test(inHash) && (inHash !== own || marked() === inHash), code = client ? inHash : own; // il proprio codice significa: ospito io
   const mine = {}, hp = [], hc = [], rem = new Map(); // rem: chi è raggiungibile, per qualunque strada
   let conns = [], relays = [], relayed = [], up = false, peer = null, was = null, seq = 0, beat = 0, relBeat = 0, relAt = 0, relLast = '', since = performance.now(), key = null, topic = '', gen = 0;
   const obj = o => o && typeof o === 'object' && !Array.isArray(o), now = () => performance.now();
@@ -37,7 +39,7 @@ const P2P = window.claude ? null : (() => {
     me.on('error', e => {
       if (g !== gen) return; if (e.type === 'peer-unavailable') { conns.filter(l => !l.c.open).forEach(l => l.off()); return; }
       // dopo una ricarica il codice resta occupato qualche secondo: intanto si passa dal ponte
-      up = false; state(); if (me.destroyed || e.type === 'unavailable-id') { me.destroy(); if (peer === me) { peer = null; setTimeout(() => { if (g === gen) direct(); }, 2500); } }
+      if (e.type === 'unavailable-id') taken = now(); up = false; state(); if (me.destroyed || e.type === 'unavailable-id') { me.destroy(); if (peer === me) { peer = null; setTimeout(() => { if (g === gen) direct(); }, 2500); } }
     });
   }
 
@@ -73,10 +75,10 @@ const P2P = window.claude ? null : (() => {
   function boot() { gen++; since = now(); up = false; relBeat = 0; relLast = ''; direct(); bridge().catch(() => {}); }
   function move(asClient, to) { // cambia stanza senza ricaricare la pagina
     if (asClient === client && to === code && peer) { since = now(); return; } const p = peer; gen++; peer = null; conns.slice().forEach(l => l.off()); relays.forEach(r => r.close()); relays = []; rem.clear(); relayed = []; if (p) p.destroy();
-    client = asClient; code = to; try { history.replaceState(null, '', location.pathname + location.search + (client ? '#' + code : '')); } catch {} boot(); state(); tell();
+    client = asClient; code = to; mark(client ? to : ''); try { history.replaceState(null, '', location.pathname + location.search + (client ? '#' + code : '')); } catch {} boot(); state(); tell();
   }
   setInterval(() => { // si invia solo ciò che cambia, più un battito regolare
-    const t = now(), o = client ? undefined : [...rem].map(([k, r]) => [k, { id: r.p.id, n: r.p.n, jn: r.p.jn, rd: r.p.rd, v: r.p.v }]), body = JSON.stringify({ p: mine, o }), msg = () => ({ u: uid, n: ++seq, p: mine, o }), tick = t - beat > 1000; if (tick) beat = t;
+    const t = now(), o = client ? undefined : [...rem].map(([k, r]) => [k, { id: r.p.id, n: r.p.n, jn: r.p.jn, rd: r.p.rd, v: r.p.v, em: r.p.em }]), body = JSON.stringify({ p: mine, o }), msg = () => ({ u: uid, n: ++seq, p: mine, o }), tick = t - beat > 1000; if (tick) beat = t;
     for (const [k, r] of rem) if (t - r.at > LOST) { rem.delete(k); if (client) relayed = []; state(); tell(); }
     for (const l of conns.slice()) { if (t - l.at > (l.c.open ? LOST : 12000)) { l.off(); continue; } if (!l.c.open || (body === l.last && !tick)) continue; l.last = body; try { l.c.send(msg()); } catch {} }
     const need = [...rem.values()].filter(r => !(r.rtc && r.rtc.c.open && t - r.rtcAt < 2500)), all = t - relBeat > (need.length || !rem.size ? 1000 : 4000);
@@ -88,7 +90,10 @@ const P2P = window.claude ? null : (() => {
   return {
     get client() { return client; }, get code() { return code; }, get found() { return rem.size > 0; }, get wired() { return up || relays.some(r => r.open); }, get waited() { return now() - since; },
     get route() { return [...rem.values()].map(r => r.rtc && now() - r.rtcAt < 2500 ? 'diretta' : 'ponte').join(); },
-    ok: s => CODE.test(tidy(s)), tidy, join: s => move(tidy(s) !== own, tidy(s)), own() { move(false, own); },
+    ok: s => CODE.test(tidy(s)), tidy, join: s => move(true, tidy(s)), own() { move(false, own); }, get taken() { return taken; },
+    host(c) { move(false, CODE.test(c) ? c : own); }, // ospitare un codice, anche quello di chi se n’è andato
+    cede() { if (code === own) store.set('code', own = some(5)); }, // il mio codice ora è di chi ha preso il comando
+
     refresh: () => Promise.allSettled([location.pathname, ...[...document.scripts].map(s => s.src)].map(u => fetch(u, { cache: 'reload' }))).then(() => location.reload()),
     room() {
       if (typeof Peer === 'undefined' || typeof RTCPeerConnection === 'undefined') return null; boot();

@@ -48,6 +48,10 @@ ol,ul{margin:0;padding-left:22px}.sch{list-style:none;padding:0;display:grid;gap
 #act{width:104px;display:flex;justify-content:flex-end}#rage{position:relative;width:104px;height:70px;border-radius:22px;padding:0;overflow:hidden;font:400 19px 'Lilita One',sans-serif;box-shadow:none}#rage i{position:absolute;inset:auto 0 0;background:#ffb52b}#rage span{position:relative}#rage.full{background:var(--red);color:#fff}#rage.full i{background:var(--red)}#rage.armed{outline:5px solid var(--sun)}.idle #rage{opacity:.7}
 #fire{display:none}.self:not(.idle) #fire,.idle.tapnow #fire{display:block}.self:not(.idle) #rage,.tapnow #rage{display:none}.idle.tapnow #tip{visibility:visible}.tapnow #fire{background:var(--sun);color:var(--ink)}
 .idle #ctl #mv,.idle #tip{visibility:hidden}.idle #tray{opacity:.75}
+#zout{position:absolute;left:10px;top:66px;z-index:2;min-height:44px;padding:4px 14px;font-size:15px}
+#emo{position:absolute;left:10px;bottom:12px;width:58px;height:58px;padding:0;display:none;place-items:center;z-index:3}.idle:not(.solo):not(.film) #emo{display:grid}#says{position:absolute;left:10px;bottom:78px;z-index:4;width:min(330px,60%);background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;box-shadow:0 6px 0 var(--ink)}#says button{min-height:44px;padding:4px 8px;font-size:15px;box-shadow:none}
+.film #ctl,.film #gad{display:none}.film #tip{visibility:visible;bottom:18px}
+#prep .no{text-decoration:line-through;opacity:.55}.mate{padding:2px 8px;min-width:68px;display:grid;place-items:center}#prep .row+h3{margin-top:12px}
 #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;z-index:9;width:max-content;max-width:92%;text-align:center}
 #edin{height:100%;padding:8px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 14px}
 #edtop{grid-column:1/3;display:flex;gap:8px;align-items:center}#edtop h2{margin-right:auto}#edtop button,#edtop select{min-height:44px;padding:6px 12px;font-size:15px;box-shadow:0 3px 0 var(--ink)}#edtop select{max-width:150px}
@@ -70,12 +74,13 @@ ol,ul{margin:0;padding-left:22px}.sch{list-style:none;padding:0;display:grid;gap
    <div id="rooms" class="row"></div>
    <button id="host" class="go" disabled>Crea un torneo</button><div id="byCode" class="row" hidden><label style="flex:1 1 150px">Hai un codice?<input id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Es. K7PQ4"></label><button id="join" class="y" style="align-self:end">Entra</button></div><button id="upd" class="go" hidden>Aggiorna la pagina</button><p id="net">Collegamento alla stanza…</p><button id="resume" hidden>Riprendi il torneo interrotto</button></section>
   <section class="panel"><h2>Il tuo castello</h2><p id="mysetup"></p><button id="toEd" class="y">Apri l’officina</button>
-   <h3>Allenamento</h3><label>Mappa<select id="tmap"></select></label><div class="row"><button id="t1">Duello con un bot</button><button id="t2">Mischia con 2 bot</button></div></section>
+   <h3>Allenamento</h3><div class="row"><label style="flex:1 1 130px">Mappa<select id="tmap"></select></label><label style="flex:1 1 130px">Regola speciale<select id="trule"></select></label></div><div class="row"><button id="t1">Duello con un bot</button><button id="t2">Mischia con 2 bot</button></div></section>
  </div>
- <section class="panel"><h2>Come si gioca</h2><ul><li>Si gioca a turni. Nel tuo turno muovi il castello con le frecce, scegli un personaggio, premi sullo schermo, tira indietro come una fionda e lascia: il colpo parte subito.</li><li>Più tiri, più va forte. Se torni al punto di partenza annulli. I puntini mostrano solo l’inizio del volo, e una scia chiara ricorda come partiva il tuo ultimo tiro.</li><li>Tieni premuto un personaggio, nei pulsanti o nella sua stanza, per vedere come funziona.</li><li>Il campo è chiuso ad anello: un colpo che esce da un lato rientra dall’altro, quindi puoi colpire anche passando da fuori.</li><li>Le mappe hanno più livelli. ▲ fa saltare il castello; vicino a molle, ascensori e portali compare un pulsante giallo per usarli. Ponti e isole si rompono sotto i colpi, e chi cade si fa male.</li><li>Nello zaino hai mongolfiera, teletrasporto e ponte portatile: uno per turno, senza rinunciare al tiro. Altri arrivano con le casse.</li><li>I personaggi con lo sfondo verde sono mosse gratis: li usi e puoi ancora sparare.</li><li>Alcuni colpi hanno un comando in volo: tocca lo schermo mentre volano per aprirli, accelerarli o farli tornare indietro.</li><li>La Furia si carica con i danni fatti e subiti: quando è piena, attivala per un tiro molto più potente.</li><li>Le casse col paracadute danno vita, Furia, scudo o ricariche: raggiungile col castello o colpiscile.</li><li>I personaggi abitano nelle stanze. Un colpo rompe prima il muro, poi ferisce chi è dentro. Se il muro cede, chi ci abita scappa in una stanza libera accanto: se non c’è, resta allo scoperto.</li><li>La vita è in percentuale. Sotto ogni personaggio c’è una barretta fissa; quella dei muri compare quando li colpisci e poi sparisce.</li><li>Tocca una stanza, tua o nemica, per vedere quanto regge. Nel tuo turno puoi spostare gratis chi hai scelto, anche la Gran Botte, in una stanza libera vicina: toccala due volte.</li><li>I crolli ammaccano le stanze ma non le distruggono, e in un turno la Gran Botte può perdere al massimo il 40% della vita.</li><li>Il vento cambia a ogni turno. Chi finisce il turno in acqua perde vita, e dopo 8 giri l’acqua sale.</li><li>Spingi, attira e fai cadere: i castelli scivolano, si scontrano e si ammaccano nelle cadute.</li></ul></section>
+ <section class="panel"><h2>Come si gioca</h2><ul><li>Si gioca a turni. Nel tuo turno muovi il castello con le frecce, scegli un personaggio, premi sullo schermo, tira indietro come una fionda e lascia: il colpo parte subito.</li><li>Più tiri, più va forte. Se torni al punto di partenza annulli. I puntini mostrano solo l’inizio del volo, e una scia chiara ricorda come partiva il tuo ultimo tiro.</li><li>Tieni premuto un personaggio, nei pulsanti o nella sua stanza, per vedere come funziona.</li><li>Il campo è chiuso ad anello: un colpo che esce da un lato rientra dall’altro, quindi puoi colpire anche passando da fuori.</li><li>Le mappe hanno più livelli. ▲ fa saltare il castello; vicino a molle, ascensori e portali compare un pulsante giallo per usarli. Ponti e isole si rompono sotto i colpi, e chi cade si fa male.</li><li>Nello zaino hai mongolfiera, teletrasporto e ponte portatile: uno per turno, senza rinunciare al tiro. Altri arrivano con le casse.</li><li>I personaggi con lo sfondo verde sono mosse gratis: li usi e puoi ancora sparare.</li><li>Alcuni colpi hanno un comando in volo: tocca lo schermo mentre volano per aprirli, accelerarli o farli tornare indietro.</li><li>La Furia si carica con i danni fatti e subiti: quando è piena, attivala per un tiro molto più potente.</li><li>Le casse col paracadute danno vita, Furia, scudo o ricariche: raggiungile col castello o colpiscile.</li><li>I personaggi abitano nelle stanze. Un colpo rompe prima il muro, poi ferisce chi è dentro. Se il muro cede, chi ci abita scappa in una stanza libera accanto: se non c’è, resta allo scoperto.</li><li>La vita è in percentuale. Sotto ogni personaggio c’è una barretta fissa; quella dei muri compare quando li colpisci e poi sparisce.</li><li>Tocca una stanza, tua o nemica, per vedere quanto regge. Nel tuo turno puoi spostare gratis chi hai scelto, anche la Gran Botte, in una stanza libera vicina: toccala due volte.</li><li>I crolli ammaccano le stanze ma non le distruggono, e in un turno la Gran Botte può perdere al massimo il 40% della vita.</li><li>Con due dita ingrandisci la scena per vedere o toccare meglio le stanze; “Vista intera” riporta alla vista normale.</li><li>Sul bordo di un’isola o di un burrone il castello frena: tieni premuta la freccia per scendere lo stesso.</li><li>Nel turno degli altri puoi mandare una reazione col fumetto in basso a sinistra.</li><li>Se chi ospita se ne va, dopo una decina di secondi il comando passa a un altro e la partita continua. Chi torna rientra da dove siete arrivati; intanto, al suo turno, gioca un bot.</li><li>Il vento cambia a ogni turno. Chi finisce il turno in acqua perde vita, e dopo 8 giri l’acqua sale.</li><li>Spingi, attira e fai cadere: i castelli scivolano, si scontrano e si ammaccano nelle cadute.</li></ul></section>
 </div></main>
 <main id="lob" class="scr" hidden><div class="in">
  <div class="top"><h2 id="lt"></h2><button id="leave">Esci</button></div><p id="ls" role="status"></p>
+ <section class="panel" id="prep" hidden></section><section class="panel" id="stats" hidden></section>
  <div class="two"><section class="panel"><h3>Classifica</h3><table id="tab"></table><div id="hostset" class="row"></div></section>
  <section class="panel"><h3>Incontri</h3><ul class="sch" id="sch"></ul></section></div>
  <div class="row"><button id="lobEd" class="y">Cambia castello</button><button id="ready" class="go"></button><button id="force"></button></div>
@@ -85,7 +90,7 @@ ol,ul{margin:0;padding-left:22px}.sch{list-style:none;padding:0;display:grid;gap
  <canvas id="grid" aria-label="Griglia del castello, il nemico è a destra"></canvas>
  <div id="shop"><div id="info"></div><div class="row"><b id="cost"></b><div class="meter" id="meter"><i></i></div><span id="msg" role="status"></span></div><h3>1. Costruisci le stanze</h3><div class="pal" id="pm"></div><h3>2. Fai entrare la ciurma, massimo 6</h3><div class="pal" id="pu"></div></div>
 </div></main>
-<div id="game" class="land" hidden><canvas id="cv"></canvas><div id="hud"></div><div id="big" role="status"></div><div id="tip"></div><button id="gad" class="y" hidden></button><div id="kit" hidden></div><div id="how" role="status" hidden></div>
+<div id="game" class="land" hidden><canvas id="cv"></canvas><div id="hud"></div><div id="big" role="status"></div><div id="tip"></div><button id="gad" class="y" hidden></button><div id="kit" hidden></div><button id="zout" class="y" hidden>Vista intera</button><button id="emo" aria-label="Manda una reazione"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M4 6h24v16H15l-7 6v-6H4z" fill="#ffe14a" stroke="#2a1430" stroke-width="3" stroke-linejoin="round"/><circle cx="12" cy="13" r="1.8" fill="#2a1430"/><circle cx="20" cy="13" r="1.8" fill="#2a1430"/><path d="M12 17q4 3 8 0" fill="none" stroke="#2a1430" stroke-width="2"/></svg></button><div id="says" hidden></div><div id="how" role="status" hidden></div>
  <div id="ctl"><div id="mv"><button id="mj" aria-label="Salta"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M3 18 13 6l10 12z" fill="#2a1430"/></svg></button><button id="bag" aria-label="Oggetti da viaggio"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M10 8V6a4 4 0 0 1 8 0v2" fill="none" stroke="#2a1430" stroke-width="3"/><rect x="5" y="8" width="18" height="17" rx="5" fill="#ff9ac0" stroke="#2a1430" stroke-width="3"/><path d="M9 17h10" stroke="#2a1430" stroke-width="3"/></svg><b id="bagn">3</b></button><button id="ml" aria-label="Muovi a sinistra"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M18 3 6 13l12 10z" fill="#2a1430"/></svg></button><button id="mr" aria-label="Muovi a destra"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M8 3l12 10L8 23z" fill="#2a1430"/></svg></button><div id="fuel"><i></i></div></div><div id="tray"></div><div id="act"><button id="rage"><i></i><span>Furia</span></button><button id="fire" class="go">Usa!</button></div></div></div>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -102,7 +107,7 @@ const SIM_SRC = () => {
   const MAT = {
     w: { name: 'Stanza di legno', hp: 100, cost: 2, burn: 1.1, info: 'Costa poco, ma brucia in fretta.' },
     s: { name: 'Stanza di pietra', hp: 180, cost: 3, burn: .4, info: 'Solida e conveniente.' },
-    i: { name: 'Stanza di ferro', hp: 300, cost: 5, burn: .15, info: 'Durissima, ma conduce i fulmini alla stanza sotto.' },
+    i: { name: 'Stanza di ferro', hp: 300, cost: 6, burn: .15, info: 'Durissima, ma conduce i fulmini alla stanza sotto.' },
     c: { name: 'Stanza di sughero', hp: 145, cost: 3, burn: .9, info: 'Dimezza i danni delle esplosioni vicine.' },
     e: { name: 'Stanza di gelatina', hp: 80, cost: 7, burn: .9, info: 'Rimanda indebolito il primo colpo, poi si sgonfia e resta un muro fragile.' },
     F: { name: 'Stanza di paglia', hp: 45, cost: 1, burn: 2, info: 'Quasi regalata: riempie i buchi, ma cede subito e brucia in un attimo.' },
@@ -123,7 +128,7 @@ const SIM_SRC = () => {
     t: { name: 'Vito Cavatappi', hp: 80, cost: 12, cd: 3, v: 24, dmg: 145, r: 0, push: 1, info: 'Trapana tutto in linea retta finché ha forza.' },
     f: { name: 'Peperino', hp: 70, cost: 10, cd: 3, v: 23, dmg: 130, r: 2.2, push: 1, info: 'Incendia i blocchi. Terrore del legno.' },
     m: { name: 'Donna Damigiana', hp: 120, cost: 16, cd: 4, v: 22, dmg: 175, r: 2.7, push: 7, info: 'Lenta a ricaricare, ma fa un cratere.' },
-    a: { name: 'Cornelio', hp: 90, cost: 9, cd: 2, v: 24, dmg: 122, r: 1.3, push: 14, info: 'Incornata! Fa scivolare lontano il castello.' },
+    a: { name: 'Cornelio', hp: 90, cost: 9, cd: 2, v: 24, dmg: 145, r: 1.3, push: 14, info: 'Incornata! Fa scivolare lontano il castello.' },
     n: { name: 'Nina Calamita', hp: 80, cost: 9, cd: 2, v: 24, dmg: 155, r: 1.6, push: -13, info: 'Attira il castello verso di te. O dentro l’acqua.' },
     h: { name: 'Talpa Gina', hp: 80, cost: 11, cd: 3, v: 22, dmg: 128, r: 2, push: 0, info: 'Tocca terra, scava e sbuca sotto il castello.' },
     x: { name: 'Fulgenzio', hp: 70, cost: 12, cd: 3, v: 24, dmg: 240, r: 0, push: 1, info: 'Dove cade chiama un fulmine che colpisce dall’alto.' },
@@ -131,7 +136,7 @@ const SIM_SRC = () => {
     z: { name: 'Gelsomino', hp: 80, cost: 10, cd: 3, v: 23, dmg: 80, r: 2.1, push: 5, info: 'Congela: botti ferme 2 turni e ruote che scivolano.' },
     l: { name: 'Lucciola Lux', hp: 70, cost: 12, cd: 3, v: 24, dmg: 155, r: 0, push: 2, mode: 'Raggio', info: 'Laser dritto: attraversa 3 stanze e colpisce chi è dentro.' },
     u: { name: 'Zio Pannocchia', hp: 80, cost: 11, cd: 2, v: 24, dmg: 44, r: .8, push: .7, mode: 'Raffica', info: 'Mitraglia 7 chicchi uno dopo l’altro.' },
-    q: { name: 'Oca Tempesta', hp: 80, cost: 14, cd: 4, v: 24, dmg: 72, r: 1.3, push: .5, mode: 'Bombardamento', info: 'Scegli un punto: piovono 5 uova dal cielo.' },
+    q: { name: 'Oca Tempesta', hp: 80, cost: 13, cd: 3, v: 24, dmg: 78, r: 1.3, push: .5, mode: 'Bombardamento', info: 'Scegli un punto: piovono 5 uova dal cielo.' },
     v: { name: 'Riccio Rollo', hp: 80, cost: 10, cd: 2, v: 23, dmg: 124, r: 2, push: 7, mode: 'Rotola', info: 'Quando tocca terra rotola e scoppia sotto le ruote.' },
     A: { name: 'Lumaca Colla', hp: 80, cost: 12, cd: 3, v: 23, dmg: 148, r: 2.4, push: 8, mode: 'Bomba a tempo', info: 'Si appiccica e scoppia dopo un turno. Su chiunque sia vicino!' },
     B: { name: 'Banana Bea', hp: 70, cost: 10, cd: 2, v: 24, dmg: 215, r: 1.8, push: -4, mode: 'Boomerang', info: 'Supera il castello e torna a colpirlo alle spalle.' },
@@ -139,7 +144,7 @@ const SIM_SRC = () => {
     E: { name: 'Moka Rina', hp: 70, cost: 9, cd: 3, free: 1, self: 1, info: 'Mossa gratis: il prossimo tiro parte due volte.' },
     o: { name: 'Fungo Ombrello', hp: 80, cost: 9, cd: 3, free: 1, self: 1, info: 'Mossa gratis: una cupola ti protegge fino al tuo turno.' },
     r: { name: 'Mastro Doga', hp: 90, cost: 9, cd: 2, free: 1, self: 1, info: 'Mossa gratis: ripara le stanze vicine e chi ci abita.' },
-    j: { name: 'Rana Molla', hp: 70, cost: 8, cd: 2, v: 24, free: 1, info: 'Mossa gratis: fa saltare tutto il tuo castello!' }
+    j: { name: 'Rana Molla', hp: 90, cost: 5, cd: 2, v: 24, free: 1, info: 'Mossa gratis: fa saltare tutto il tuo castello!' }
   };
   // comandi in volo: un tocco mentre il colpo è in aria
   const TAP = { g: 'aprire il grappolo', y: 'liberare le api', t: 'dare il turbo', m: 'schiacciare in picchiata', x: 'chiamare il fulmine', B: 'farla tornare', p: 'rimbalzare in aria' };
@@ -156,6 +161,15 @@ const SIM_SRC = () => {
     { k: 'M', name: 'Mongolfiera', info: 'Voli per 5 secondi: tieni ▲ per salire, le frecce per spostarti.' },
     { k: 'W', name: 'Teletrasporto', info: 'Tocca un punto della mappa e ci arrivi subito. Se è troppo lontano non parte.' },
     { k: 'P', name: 'Ponte portatile', info: 'Nove assi davanti alle ruote per superare un buco o raggiungere un piano.' }
+  ];
+  const RULES = [
+    { name: 'Nessuna', info: '' },
+    { name: 'Vento forte', info: 'Il vento soffia più del doppio.' },
+    { name: 'Alta marea', info: 'L’acqua comincia a salire dal terzo giro.' },
+    { name: 'Solo in tre', info: 'Ognuno porta solo tre personaggi.' },
+    { name: 'Furia pronta', info: 'Si parte con la Furia piena, e si ricarica il doppio più in fretta.' },
+    { name: 'Turni lampo', info: 'Solo 16 secondi per turno.' },
+    { name: 'Pioggia di casse', info: 'Una cassa nuova quasi a ogni turno.' }
   ];
   const DIG = 1.2, JUMP = 3, FLY = 150, WARP = 18, THICK = { b: .5, r: 1.4, l: .5 };
   const spec = t => UNIT[t] || HOST[t] || MAT[t], abs = Math.abs, sqrt = Math.sqrt, floor = Math.floor;
@@ -185,6 +199,11 @@ const SIM_SRC = () => {
     else if (units > MAX_UNITS) err = 'Massimo ' + MAX_UNITS + ' in squadra'; else if (bad.length) err = 'Le stanze in rosso cadrebbero';
     return { ok: !err, cost, units, bad, err };
   }
+  const crew = s => parse(s).map(([, o], k) => [o, k]).filter(([o]) => Object.hasOwn(UNIT, o)); // personaggi del setup, in ordine di stanza
+  function trim(s, ks) { // tiene solo i personaggi nelle stanze indicate, al massimo tre
+    const c = crew(s), own = (Array.isArray(ks) ? ks : []).filter(k => c.some(q => q[1] === k)).slice(0, 3), keep = own.length ? own : c.sort((a, b) => UNIT[b[0]].cost - UNIT[a[0]].cost || a[1] - b[1]).slice(0, 3).map(q => q[1]);
+    return parse(s).map(([w, o], k) => w + (Object.hasOwn(UNIT, o) && !keep.includes(k) ? '.' : o)).join('');
+  }
   const rows = a => a.slice().reverse().join('').replace(/ /g, '').padEnd(LEN, '.');
   const PRESETS = [
     { name: 'Rocca classica', s: rows(['sb .. .. .. sp', 's. .. sg .. s.', 'w. sr s. sa s.', 'w. s. sK s. s.', 'w. s. s. s. s.']) },
@@ -201,9 +220,9 @@ const SIM_SRC = () => {
 
   const rnd = S => { S.rs = (Math.imul(S.rs, 1664525) + 1013904223) >>> 0; return (S.rs >>> 8) / 16777216; };
 
-  function create(setups, seed, map) {
-    const n = setups.length, W = n > 2 ? 54 : 40; if (!MAPS[map]) map = 0;
-    const S = { tick: 0, W, n, map, plat: [], gad: [], cliff: [], rs: (seed >>> 0) || 1, rs0: (seed >>> 0) || 1, ground: [], water: 0, forts: [], shots: [], queue: [], stuck: [], crates: [], ev: [], over: 0, ranks: null, tie: false, wind: 0, turn: { p: -1, ph: 'intro', t: 0, n: 0, free: 0, still: 0, dbl: 0, rage: 0, item: 0 } };
+  function create(setups, seed, map, rule) {
+    const n = setups.length, W = n > 2 ? 54 : 40; if (!MAPS[map]) map = 0; if (!RULES[rule]) rule = 0;
+    const S = { tick: 0, W, n, map, rule, len: rule === 5 ? 16 * TPS : TURN, st: setups.map(() => ({ d: 0, b: 0, k: '', s: 0, h: 0, r: 0, o: 0 })), now: null, who: -1, plat: [], gad: [], cliff: [], rs: (seed >>> 0) || 1, rs0: (seed >>> 0) || 1, ground: [], water: 0, forts: [], shots: [], queue: [], stuck: [], crates: [], ev: [], over: 0, ranks: null, tie: false, wind: 0, turn: { p: -1, ph: 'intro', t: 0, n: 0, free: 0, still: 0, dbl: 0, rage: 0, item: 0 } };
     for (let i = 0; i < 5; i++) rnd(S);
     // colline: somma di gobbe paraboliche, spianate sotto ogni castello
     const spots = setups.map((_, i) => n > 2 ? 9 + i * 18 : 9.5 + i * 21), N = W / CELL + 1, h = new Array(N).fill(2.6), humps = [];
@@ -215,15 +234,15 @@ const SIM_SRC = () => {
     S.ground = h; if (map) build(S, spots, lv);
     S.g0 = S.ground.slice();
     setups.forEach((s, p) => {
-      if (!check(s).ok) s = PRESETS[0].s;
-      const mid = n > 2 && p === 1, f = { p, dir: p === n - 1 ? -1 : 1, x: spots[p], y: lv[p], vx: 0, vy: 0, c: 1, s: 0, air: false, mv: 0, dv: 0, ride: 0, hx: 0, hy: 0, fly: 0, up: 0, bag: [1, 1, 1], took: 0, fuel: 0, ice: 0, aim: null, grid: [], fall: [], shield: 0, deadTick: 0, dirty: false, hp: 0, max: 0, soft: 0, rage: 0 };
+      if (!check(s).ok) s = PRESETS[0].s; if (rule === 3 && crew(s).length > 3) s = trim(s);
+      const mid = n > 2 && p === 1, f = { p, dir: p === n - 1 ? -1 : 1, x: spots[p], y: lv[p], vx: 0, vy: 0, c: 1, s: 0, air: false, mv: 0, dv: 0, ride: 0, hx: 0, hy: 0, fly: 0, up: 0, bag: [1, 1, 1], took: 0, fuel: 0, ice: 0, aim: null, grid: [], fall: [], shield: 0, lip: 0, tot: 0, deadTick: 0, dirty: false, hp: 0, max: 0, soft: 0, rage: rule === 4 ? 100 : 0 };
       let u = 1;
       for (const [w, t] of parse(s)) {
         if (w === '.') { f.grid.push(null); continue; } let o = null;
         if (t !== '.') { const hp = spec(t).hp * (mid && t === 'K' ? 1.35 : 1); o = { t, hp, max: hp, u: t === 'K' ? 0 : UNIT[t] ? u++ : -1, cd: 0, hit: 0, ice: 0 }; if (t === 'K') f.hp = f.max = hp; }
         f.grid.push({ t: w, hp: MAT[w].hp, max: MAT[w].hp, burn: 0, hit: 0, o });
       }
-      S.forts.push(f);
+      for (const c of f.grid) if (c) f.tot += c.hp + (c.o ? c.o.hp : 0); S.forts.push(f);
     });
     S.first = floor(rnd(S) * n) % n;
     return S;
@@ -291,25 +310,28 @@ const SIM_SRC = () => {
   const alive = S => S.forts.filter(f => !f.deadTick);
 
   const pos = (f, k) => cellPos(f, k % COLS, floor(k / COLS));
-  const anger = (S, f, n) => { const by = S.forts[S.turn.p]; f.rage = Math.min(100, f.rage + n * .08); if (by && by !== f) by.rage = Math.min(100, by.rage + n * .05); };
+  const anger = (S, f, n) => { const by = S.forts[S.turn.p]; const x = S.rule === 4 ? 2 : 1; f.rage = Math.min(100, f.rage + n * .08 * x); if (by && by !== f) by.rage = Math.min(100, by.rage + n * .05 * x); };
+  // numeri della partita: danni in percentuale del castello colpito
+  function tally(S, f, n) { const p = S.who >= 0 ? S.who : S.turn.p, q = S.st[p]; if (!q || p === f.p || !(n > 0)) return; const d = n / f.tot * 100, w = S.now; q.d += d; if (w && w.p === p) { if (!w.d) q.h++; w.d += d; if (w.d > q.b) { q.b = w.d; q.k = w.k; } } }
+  const credit = (S, f, k) => { const p = S.who >= 0 ? S.who : S.turn.p; if (S.st[p] && p !== f.p) S.st[p][k]++; };
   // danno a chi abita la stanza
   function harm(S, f, k, amt) {
     const c = f.grid[k], o = c && c.o; if (!o || !(amt > 0)) return 0;
     if (o.t === 'K') { const left = Math.max(0, o.max * CAP - f.took); if (amt > left) { if (left > 0) S.ev.push({ e: 'cap', p: f.p, ...pos(f, k) }); amt = left; } f.took += amt; }
     const real = Math.min(o.hp, amt); if (!real) return 0; o.hp -= amt; o.hit = 6;
     if (o.t === 'K') { f.hp = o.hp; if (amt > 3) S.ev.push({ e: 'core', p: f.p, d: amt / o.max * 100, ...pos(f, k) }); }
-    if (o.hp <= 0) { c.o = null; S.ev.push({ e: 'break', p: f.p, t: o.t, ...pos(f, k) }); if (o.t === 'K') f.hp = 0; } else if (amt > 8 && o.t !== 'K') S.ev.push({ e: 'ouch', p: f.p, u: o.u, ...pos(f, k) });
+    if (o.hp <= 0) { credit(S, f, 'o'); c.o = null; S.ev.push({ e: 'break', p: f.p, t: o.t, ...pos(f, k) }); if (o.t === 'K') f.hp = 0; } else if (amt > 8 && o.t !== 'K') S.ev.push({ e: 'ouch', p: f.p, u: o.u, ...pos(f, k) });
     return real;
   }
   // Prima cede il muro, poi chi è dentro. thru = parte del colpo che passa dalla finestra
   function hurt(S, f, k, amt, thru = .2) {
     const c = f.grid[k]; if (!c || S.over || !(amt > 0)) return 0;
     const wall = Math.min(c.hp, amt); let real = wall; c.hp -= wall; c.hit = 6; if (c.t === 'R') f.rage = Math.min(100, f.rage + wall * .16);
-    real += harm(S, f, k, wall ? wall * thru + (amt - wall) * .6 : amt); anger(S, f, real); if (c.hp <= 0) breach(S, f, k, wall > 0); return real;
+    real += harm(S, f, k, wall ? wall * thru + (amt - wall) * .6 : amt); anger(S, f, real); tally(S, f, real); if (c.hp <= 0) breach(S, f, k, wall > 0); return real;
   }
   // Muro sfondato: chi è dentro scappa in una stanza libera accanto; se è in trappola resta a reggere il soffitto
   function breach(S, f, k, fresh) {
-    const c = f.grid[k], x = k % COLS, y = floor(k / COLS); if (fresh) S.ev.push({ e: 'break', p: f.p, t: c.t, ...pos(f, k) });
+    const c = f.grid[k], x = k % COLS, y = floor(k / COLS); if (fresh) credit(S, f, 'r'); if (fresh) S.ev.push({ e: 'break', p: f.p, t: c.t, ...pos(f, k) });
     if (c.o && UNIT[c.o.t]) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const nx = x + dx, ny = y + dy, g = nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS ? f.grid[ny * COLS + nx] : null;
       if (g && g.hp > 0 && !g.o) { g.o = c.o; c.o = null; S.ev.push({ e: 'flee', p: f.p, u: g.o.u, dx: -dx, dy: -dy, ...pos(f, ny * COLS + nx) }); break; }
@@ -327,7 +349,7 @@ const SIM_SRC = () => {
   const lead = f => { let n = 0; for (const c of f.grid) if (c && c.t === 'Z') n++; return n; }; // stanze di piombo: il castello pesa
   function shove(S, f, from, push, up) { push *= Math.max(.4, 1 - lead(f) * .1); f.vx += (f.x >= from ? 1 : -1) * push * (f.ice ? 1.5 : 1); if (up) { f.vy = Math.max(f.vy, up); f.air = true; } }
   function blast(S, sh, x, y, direct, df) {
-    const sp = spec(sh.k), pw = sh.pw || 1, r = sp.r * (pw > 1.3 ? 1.25 : 1), dmg = sp.dmg * pw, from = origin(S, sh, x); let sum = 0;
+    const sp = spec(sh.k), pw = sh.pw || 1, r = sp.r * (pw > 1.3 ? 1.25 : 1), dmg = sp.dmg * pw, from = origin(S, sh, x); let sum = 0; S.who = sh.o;
     S.ev.push({ e: 'boom', x, y, r: Math.max(r, .8), k: sh.k });
     if (r && y - H(S, x) < r) crater(S, x, y, r * (sh.k === 'm' || sh.k === 'h' ? .95 : .7), 'ugpyq'.includes(sh.k));
     for (const P of S.plat) if (P.k !== 'l') for (let k = 0; k < P.hp.length; k++) {
@@ -354,7 +376,7 @@ const SIM_SRC = () => {
       }
       if (got) S.ev.push({ e: 'dmg', p: f.p, d: got, x, y }); sum += got;
     }
-    if (sh.k === 'C' && sum) heal(S, S.forts[sh.o], Math.min(45, sum * .25));
+    S.who = -1; if (sh.k === 'C' && sum) heal(S, S.forts[sh.o], Math.min(45, sum * .25));
   }
   function heal(S, f, n) { const it = find(f, 0), c = it && it.c; if (!c || f.deadTick) return; n = Math.min(n, c.max - c.hp); if (n <= 0) return; c.hp = Math.min(c.max, c.hp + n); f.hp = c.hp; S.ev.push({ e: 'cure', p: f.p, d: n / c.max * 100, x: f.x, y: f.y + 5 }); }
   function gift(S, f, q) {
@@ -454,7 +476,7 @@ const SIM_SRC = () => {
       else put(0, {});
     }
     f.vx -= (vx > 0 ? 1 : -1) * (it.c.t === 'm' ? 3 : 1);
-    S.ev.push({ e: 'fire', x: it.x, y: it.y, k: it.c.t, p, u, pw }); T.ph = 'shot'; T.t = 0; T.still = 0;
+    S.st[p].s++; S.now = { p, k, d: 0 }; S.ev.push({ e: 'fire', x: it.x, y: it.y, k: it.c.t, p, u, pw }); T.ph = 'shot'; T.t = 0; T.still = 0;
   }
 
   function moveShot(S, s) { // true = finito
@@ -557,11 +579,14 @@ const SIM_SRC = () => {
       if (--f.fly <= 0) f.soft = 1; const up = play && f.up; f.vy += ((up ? 4.4 : play ? -1.8 : -4) - f.vy) * .12; f.vx += ((play ? f.mv * 5.6 : 0) - f.vx) * .12; if (f.y > 14 && f.vy > 0) f.vy = 0;
     }
     else if (f.fuel <= 0) f.mv = 0;
+    if (!f.mv) f.lip = 0;
     if (f.mv && !f.air && !f.fly) {
       const up = (H(S, f.x + f.mv * 3.2) - H(S, f.x)) / 3.2, go = 4.6 * (surf(S, f.x, f.y).p ? 1 : Math.max(.4, Math.min(1, 1.25 - up * .7))) * DT, nx = f.x + f.mv * go;
       const wall = S.cliff.find(w => w.s === f.mv && (w.x - f.x) * f.mv > 0 && (w.x - nx) * f.mv < 3.35 && f.y < cliffTop(S, w) - .9 && cliffUp(S, w)); if (wall && f.fuel >= JUMP && !f.ice && cliffTop(S, wall) - f.y < 4) { f.fuel -= JUMP; hop(S, f, wall.x + wall.s * 3, cliffTop(S, wall)); S.ev.push({ e: 'jump', x: f.x, y: f.y, p: f.p, small: 1 }); } // sui gradini bassi sale da solo
       else if (wall && f.wall !== S.turn.n) { f.wall = S.turn.n; S.ev.push({ e: 'wall', x: f.x + f.mv * 3, y: f.y + 2, p: f.p, low: cliffTop(S, wall) - f.y < 4 }); }
-      if (!wall && nx > 4 && nx < S.W - 4 && !S.forts.some(o => o !== f && !o.deadTick && abs(o.y - f.y) < 6 && abs(o.x - nx) < 7.6 && abs(o.x - nx) < abs(o.x - f.x))) { f.x = nx; f.dv = f.mv * go / DT; f.fuel -= go; f.turn = (f.turn || 0) + f.mv * go; drive = true; }
+      const deep = x => { const q = surf(S, x, f.y).y; return f.y - q > 2.5 || q < S.water - .1 && f.y > S.water + .5; }, lip = !wall && deep(nx + f.mv * .9) && deep(nx + f.mv * 2.7);
+      if (!lip) f.lip = 0; else if (f.lip < 24 && f.lip++ === 0) S.ev.push({ e: 'lip', x: f.x + f.mv * 3, y: f.y + 1.5, p: f.p });
+      if (!wall && !(lip && f.lip < 24) && nx > 4 && nx < S.W - 4 && !S.forts.some(o => o !== f && !o.deadTick && abs(o.y - f.y) < 6 && abs(o.x - nx) < 7.6 && abs(o.x - nx) < abs(o.x - f.x))) { f.x = nx; f.dv = f.mv * go / DT; f.fuel -= go; f.turn = (f.turn || 0) + f.mv * go; drive = true; }
     }
     if (f.hx) { if (!f.air) f.hx = 0; else if (f.y > f.hy || f.vy <= 0) { f.vx = (f.hx - f.x) / Math.max(.3, (f.vy + sqrt(Math.max(0, f.vy * f.vy + 2 * G * (f.y - f.hy)))) / G); f.hx = 0; } }
     f.x += f.vx * DT; f.turn = (f.turn || 0) + f.vx * DT;
@@ -601,10 +626,10 @@ const SIM_SRC = () => {
     if (T.p >= 0) for (const f of S.forts) if (!f.deadTick && f.y < S.water - .1) { const it = find(f, 0); S.ev.push({ e: 'drown', x: f.x, y: S.water }); if (it && it.k >= 0) harm(S, f, it.k, 45 + Math.max(0, T.n - FLOOD * S.n) * 6); }
     kill(S); if (S.over) return; for (const f of S.forts) f.took = 0;
     let p = T.p < 0 ? S.first : T.p; if (T.p >= 0) do p = (p + 1) % S.n; while (S.forts[p].deadTick);
-    T.p = p; T.ph = 'play'; T.t = TURN; T.free = 0; T.item = 0; T.dbl = 0; T.rage = 0; T.n++; T.still = 0;
-    if (T.n > FLOOD * S.n) { S.water += .55; S.ev.push({ e: 'flood' }); }
-    if (T.n % 3 === 0 && S.crates.length < 2) for (let i = 0; i < 8; i++) { const x = 5 + rnd(S) * (S.W - 10), t = 'hrcoMWP'[floor(rnd(S) * 7)]; if (surf(S, x, 30).y > S.water + .4 && !S.forts.some(f => !f.deadTick && abs(f.x - x) < 6)) { S.crates.push({ x, y: surf(S, x, 30).y + 14, t, land: false }); break; } }
-    S.wind = Math.round((rnd(S) * 6 - 3) * 10) / 10;
+    T.p = p; T.ph = 'play'; T.t = S.len; T.free = 0; T.item = 0; T.dbl = 0; T.rage = 0; T.n++; T.still = 0;
+    if (T.n > (S.rule === 2 ? 2 : FLOOD) * S.n) { S.water += .55; S.ev.push({ e: 'flood' }); }
+    if (S.rule === 6 ? S.crates.length < 4 : T.n % 3 === 0 && S.crates.length < 2) for (let i = 0; i < 8; i++) { const x = 5 + rnd(S) * (S.W - 10), t = 'hrcoMWP'[floor(rnd(S) * 7)]; if (surf(S, x, 30).y > S.water + .4 && !S.forts.some(f => !f.deadTick && abs(f.x - x) < 6)) { S.crates.push({ x, y: surf(S, x, 30).y + 14, t, land: false }); break; } }
+    S.wind = Math.round((rnd(S) * 6 - 3) * (S.rule === 1 ? 24 : 10)) / 10;
     const f = S.forts[p]; f.shield = 0; f.fuel = f.ice ? 0 : Math.max(4, FUEL - lead(f) * .5); if (f.ice) f.ice--; f.mv = 0; f.up = 0;
     for (const c of f.grid) if (c && c.o) { if (c.o.cd > 0) c.o.cd--; if (c.o.ice > 0) c.o.ice--; }
     for (const c of f.grid) if (c && c.t === 'V' && c.hp > 0) c.hp = Math.min(c.max, c.hp + c.max / 4);
@@ -671,7 +696,7 @@ const SIM_SRC = () => {
     if (best) { const e = () => 1 + (R() - .5) * err; out.shot = best.q ? [best.u, Math.round(best.vx * 100), 0] : [best.u, Math.round(best.vx * e() * 100), Math.round(best.vy * e() * 100)]; }
     return out;
   }
-  return { TPS, DT, COLS, ROWS, Z, LEN, CAP, HOST, parse, hitCell, G, BASE, HALF, BUDGET, MAX_UNITS, START, TURN, FUEL, FLOOD, MAT, UNIT, TAP, GIFT, spec, check, PRESETS, create, step, H, DIG, find, trace, near, reach, surf, spot, MAPS, ITEM, JUMP, WARP, THICK, botPlan, packAim, world, local, cellPos, CELL };
+  return { TPS, DT, COLS, ROWS, Z, LEN, CAP, HOST, parse, hitCell, G, BASE, HALF, BUDGET, MAX_UNITS, RULES, crew, trim, START, TURN, FUEL, FLOOD, MAT, UNIT, TAP, GIFT, spec, check, PRESETS, create, step, H, DIG, find, trace, near, reach, surf, spot, MAPS, ITEM, JUMP, WARP, THICK, botPlan, packAim, world, local, cellPos, CELL };
 };
 const SIM = SIM_SRC();
 // Impronta delle regole: chi ha una versione diversa della pagina viene avvisato invece di giocare una partita diversa
@@ -960,7 +985,9 @@ const P2P = window.claude ? null : (() => {
   const some = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ABC[b % ABC.length]).join(''), tidy = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const uid = some(10), inHash = tidy(location.hash);
   let own = store.get('code', ''); if (!CODE.test(own)) store.set('code', own = some(5));
-  let client = CODE.test(inHash) && inHash !== own, code = client ? inHash : own; // il proprio codice significa: ospito io
+  const mark = v => { try { sessionStorage.setItem('rb-guest', v); } catch {} }, marked = () => { try { return sessionStorage.getItem('rb-guest'); } catch { return ''; } };
+  let taken = -1e9; // ultima volta in cui il codice risultava già usato da un altro
+  let client = CODE.test(inHash) && (inHash !== own || marked() === inHash), code = client ? inHash : own; // il proprio codice significa: ospito io
   const mine = {}, hp = [], hc = [], rem = new Map(); // rem: chi è raggiungibile, per qualunque strada
   let conns = [], relays = [], relayed = [], up = false, peer = null, was = null, seq = 0, beat = 0, relBeat = 0, relAt = 0, relLast = '', since = performance.now(), key = null, topic = '', gen = 0;
   const obj = o => o && typeof o === 'object' && !Array.isArray(o), now = () => performance.now();
@@ -989,7 +1016,7 @@ const P2P = window.claude ? null : (() => {
     me.on('error', e => {
       if (g !== gen) return; if (e.type === 'peer-unavailable') { conns.filter(l => !l.c.open).forEach(l => l.off()); return; }
       // dopo una ricarica il codice resta occupato qualche secondo: intanto si passa dal ponte
-      up = false; state(); if (me.destroyed || e.type === 'unavailable-id') { me.destroy(); if (peer === me) { peer = null; setTimeout(() => { if (g === gen) direct(); }, 2500); } }
+      if (e.type === 'unavailable-id') taken = now(); up = false; state(); if (me.destroyed || e.type === 'unavailable-id') { me.destroy(); if (peer === me) { peer = null; setTimeout(() => { if (g === gen) direct(); }, 2500); } }
     });
   }
 
@@ -1025,10 +1052,10 @@ const P2P = window.claude ? null : (() => {
   function boot() { gen++; since = now(); up = false; relBeat = 0; relLast = ''; direct(); bridge().catch(() => {}); }
   function move(asClient, to) { // cambia stanza senza ricaricare la pagina
     if (asClient === client && to === code && peer) { since = now(); return; } const p = peer; gen++; peer = null; conns.slice().forEach(l => l.off()); relays.forEach(r => r.close()); relays = []; rem.clear(); relayed = []; if (p) p.destroy();
-    client = asClient; code = to; try { history.replaceState(null, '', location.pathname + location.search + (client ? '#' + code : '')); } catch {} boot(); state(); tell();
+    client = asClient; code = to; mark(client ? to : ''); try { history.replaceState(null, '', location.pathname + location.search + (client ? '#' + code : '')); } catch {} boot(); state(); tell();
   }
   setInterval(() => { // si invia solo ciò che cambia, più un battito regolare
-    const t = now(), o = client ? undefined : [...rem].map(([k, r]) => [k, { id: r.p.id, n: r.p.n, jn: r.p.jn, rd: r.p.rd, v: r.p.v }]), body = JSON.stringify({ p: mine, o }), msg = () => ({ u: uid, n: ++seq, p: mine, o }), tick = t - beat > 1000; if (tick) beat = t;
+    const t = now(), o = client ? undefined : [...rem].map(([k, r]) => [k, { id: r.p.id, n: r.p.n, jn: r.p.jn, rd: r.p.rd, v: r.p.v, em: r.p.em }]), body = JSON.stringify({ p: mine, o }), msg = () => ({ u: uid, n: ++seq, p: mine, o }), tick = t - beat > 1000; if (tick) beat = t;
     for (const [k, r] of rem) if (t - r.at > LOST) { rem.delete(k); if (client) relayed = []; state(); tell(); }
     for (const l of conns.slice()) { if (t - l.at > (l.c.open ? LOST : 12000)) { l.off(); continue; } if (!l.c.open || (body === l.last && !tick)) continue; l.last = body; try { l.c.send(msg()); } catch {} }
     const need = [...rem.values()].filter(r => !(r.rtc && r.rtc.c.open && t - r.rtcAt < 2500)), all = t - relBeat > (need.length || !rem.size ? 1000 : 4000);
@@ -1040,7 +1067,10 @@ const P2P = window.claude ? null : (() => {
   return {
     get client() { return client; }, get code() { return code; }, get found() { return rem.size > 0; }, get wired() { return up || relays.some(r => r.open); }, get waited() { return now() - since; },
     get route() { return [...rem.values()].map(r => r.rtc && now() - r.rtcAt < 2500 ? 'diretta' : 'ponte').join(); },
-    ok: s => CODE.test(tidy(s)), tidy, join: s => move(tidy(s) !== own, tidy(s)), own() { move(false, own); },
+    ok: s => CODE.test(tidy(s)), tidy, join: s => move(true, tidy(s)), own() { move(false, own); }, get taken() { return taken; },
+    host(c) { move(false, CODE.test(c) ? c : own); }, // ospitare un codice, anche quello di chi se n’è andato
+    cede() { if (code === own) store.set('code', own = some(5)); }, // il mio codice ora è di chi ha preso il comando
+
     refresh: () => Promise.allSettled([location.pathname, ...[...document.scripts].map(s => s.src)].map(u => fetch(u, { cache: 'reload' }))).then(() => location.reload()),
     room() {
       if (typeof Peer === 'undefined' || typeof RTCPeerConnection === 'undefined') return null; boot();
@@ -1052,14 +1082,18 @@ const P2P = window.claude ? null : (() => {
 </script><script>
 // Rete e torneo. Tutto viaggia nella "presenza" della stanza (sempre l'ultimo stato completo),
 // quindi un messaggio perso non rompe nulla. Chi crea il torneo ospita: ordina i comandi e tiene i punti.
+// Se chi ospita sparisce, il comando passa a un altro giocatore (t.h, t.ep) e chi torna rientra da ospite.
 //  h = torneo   g = partita (orologio + registro comandi)   jn/rd/su/q/ak = dati di ogni giocatore
 const NET = (() => {
-  let room = null, seen = 0;
-  const N = { on: false, dead: false, me: '', t: null, host: false, local: false, match: null, join: '', ready: '', changed() {} };
+  let room = null, seen = 0, hid = '', back = null, checking = false, lastTick = 0, lone = 0, outage = 0, was = false, savedAt = 0; // was: la rete era su, outage: poi è caduta
+  const alive = {}, off = {}, ems = {}, known = {}; // ultimi segni di vita, assenze, reazioni viste, castelli già usati
+  const N = { on: false, dead: false, me: '', t: null, host: false, local: false, match: null, join: '', ready: '', trio: [], changed() {}, note() {}, onReact() {} };
   try { N.me = sessionStorage.getItem('rb-id') || ''; if (!N.me) sessionStorage.setItem('rb-id', N.me = Math.random().toString(36).slice(2, 10)); } catch { N.me = Math.random().toString(36).slice(2, 10); }
   const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   const text = (s, n) => typeof s === 'string' ? s.slice(0, n) : '';
-  const keep = id => { try { sessionStorage.setItem('rb-join', id); } catch {} };
+  const keep = (id, k = 'rb-join') => { try { sessionStorage.setItem(k, id); } catch {} };
+  const RUN = ['prep', 'play', 'res'], rank = h => h.ep * 4 + 3 - h.h, SURE = SIM.MAPS.length + 1; // SURE: mappa scelta a turno dai giocatori
+  const online = () => !P2P ? Promise.resolve(N.on) : location.protocol.startsWith('http') ? fetch(location.pathname + '?' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(() => true, () => false) : Promise.resolve(true);
   const nick = () => store.get('nick', '') || 'Botte ' + N.me.slice(0, 3);
   const send = p => { if (room) room.presence(p).catch(() => {}); };
   const others = () => room ? room.peers().filter(p => !p.sameTab && p.kind === 'viewer' && p.presence.v === SIM.VER) : [];
@@ -1074,32 +1108,47 @@ const NET = (() => {
     if (t.fmt === 'm') return Array.from({ length: t.legs * 3 }, (_, i) => all.map(k => (k + i) % n));
     return [...duel, all];
   }
-  const save = () => { if (N.host && !N.local) store.set('tour', { at: Date.now(), t: N.t }); };
+  const save = () => { if (!N.host || N.local) return; savedAt = performance.now(); const M = N.match; store.set('tour', { at: Date.now(), t: N.t, code: P2P ? P2P.code : '', M: M && M.key === N.t.mk ? { key: M.key, T: M.T, log: M.log, seq: M.seq } : null }); };
   const pub = () => { if (N.host && !N.local) send({ h: N.t }); save(); N.changed(); };
   function newTour(local) {
-    N.leave(); N.host = true; N.local = !!local; N.match = null;
-    N.t = { id: Math.random().toString(36).slice(2, 8), ph: 'lobby', fmt: 'x', legs: 1, map: store.get('map', 0), mp: -1, pl: [{ id: N.me, n: nick() }], sch: [], i: 0, sc: [0], w: [0], mk: '', su: [], last: null };
-    if (!local) pub();
+    N.leave(); N.host = true; N.local = !!local; N.match = null; if (!local && P2P) P2P.own();
+    N.t = { id: Math.random().toString(36).slice(2, 8), ph: 'lobby', ep: 0, h: 0, fmt: 'x', legs: 1, map: store.get('map', 0), mp: -1, rule: store.get('rule', 0), rl: 0, no: [], pk: -1, ch: -1, ord: [], st: [], pl: [{ id: N.me, n: nick() }], sch: [], i: 0, sc: [0], w: [0], mk: '', su: [], last: null };
+    if (!local) { keep(N.t.id, 'rb-host'); pub(); }
   }
-  N.create = () => { if (P2P && P2P.client) P2P.own(); newTour(false); };
+  N.create = () => newTour(false);
   N.saved = () => { const s = store.get('tour', null); return s && s.t && s.t.pl && s.t.ph !== 'end' && Date.now() - s.at < 6 * 36e5 ? s.t : null; };
   N.resume = () => {
-    const t = N.saved(); if (!t) return; N.leave(); if (P2P && P2P.client) P2P.own();
-    N.host = true; N.local = false; N.t = t; t.pl[0].id = N.me; if (t.ph === 'play') prep(); pub();
+    const t = N.saved(), s = store.get('tour', null); if (!t) return; N.leave(); t.ep = (t.ep || 0) + 1; t.h = t.h || 0; t.pl[t.h].id = N.me;
+    N.host = true; N.local = false; N.t = t; keep(t.id, 'rb-host'); lone = outage = 0; was = false; lastTick = performance.now();
+    if (t.ph === 'play' || t.ph === 'res') { const M = newMatch(t), m = s.M; if (M && m && m.key === t.mk) { M.log = m.log; M.T = m.T; M.seq = m.seq || {}; N.match = M; } else if (t.ph === 'play') prep(); }
+    // sono stato via a lungo: può darsi che un altro abbia preso il comando, quindi prima lo cerco
+    if (P2P && RUN.includes(t.ph) && Date.now() - s.at > 7000 && t.pl.some((p, i) => !p.b && i !== t.h)) { t.ep--; seek(9000, s.code || P2P.code); } else { if (P2P) P2P.host(s.code); pub(); }
   };
   N.train = n => { newTour(true); N.t.fmt = n > 1 ? 'm' : 'd'; for (let i = 0; i < n; i++) N.addBot(); N.t.legs = 1; N.start(); N.t.sch = [N.t.pl.map((_, i) => i)]; N.setReady(); };
   const BOTS = ['Bot Barbera', 'Bot Malvasia'];
   N.addBot = () => { const t = N.t; if (t.pl.length > 2) return; const n = BOTS.find(b => !t.pl.some(p => p.n === b)); t.pl.push({ id: 'bot-' + n, n, b: 1 }); t.sc.push(0); t.w.push(0); pub(); };
-  N.kick = i => { const t = N.t; if (t.ph !== 'lobby' || !i) return; t.pl.splice(i, 1); t.sc.pop(); t.w.pop(); pub(); };
-  N.set = (k, v) => { N.t[k] = v; if (k === 'map') store.set('map', v); pub(); };
-  N.start = () => { const t = N.t; t.sc = t.pl.map(() => 0); t.w = t.pl.map(() => 0); t.i = 0; t.last = null; t.sch = schedule(t); prep(); };
-  function prep() { const t = N.t; t.ph = 'prep'; t.mk = t.id + '-' + t.i + '-' + Math.random().toString(36).slice(2, 5); t.su = []; N.ready = '';
-    if (t.map) t.mp = t.map - 1; else { const l = SIM.MAPS.map((_, i) => i).filter(i => i !== t.mp); t.mp = l[Math.floor(Math.random() * l.length)]; } pub(); } // la mappa si sa prima, così si può adattare il castello
+  N.kick = i => { const t = N.t; if (t.ph !== 'lobby' || i === t.h) return; t.pl.splice(i, 1); if (i < t.h) t.h--; t.sc.pop(); t.w.pop(); pub(); };
+  N.set = (k, v) => { N.t[k] = v; if (k === 'map' || k === 'rule') store.set(k, v); pub(); };
+  N.start = () => { const t = N.t; t.sc = t.pl.map(() => 0); t.w = t.pl.map(() => 0); t.i = 0; t.last = null; t.st = t.pl.map(() => ({ d: 0, b: 0, k: '', s: 0, h: 0, r: 0, o: 0 })); t.sch = schedule(t); prep(); };
+  function prep() { const t = N.t; t.ph = 'prep'; t.mk = t.id + '-' + t.i + '-' + Math.random().toString(36).slice(2, 5); t.su = []; N.ready = ''; N.vt = null; const any = n => Math.floor(Math.random() * n);
+    t.rl = t.rule === SIM.RULES.length ? 1 + any(SIM.RULES.length - 1) : t.rule || 0; t.no = []; t.pk = t.ch = -1;
+    if (t.map && t.map < SURE) t.mp = t.map - 1; else { const l = SIM.MAPS.map((_, i) => i).filter(i => i !== t.mp).sort(() => Math.random() - .5); if (t.mp >= 0) l.push(t.mp); t.ord = l; t.mp = l[0]; }
+    if (t.map === SURE && t.sch[t.i]) { const m = t.sch[t.i].filter(i => !t.pl[i].b), all = t.pl.map((_, i) => i).filter(i => m.includes(i)); if (m.length) { t.ch = all[t.i % all.length]; t.no = t.pl.map(() => -1); } } pub(); }
+  // mappa a turno: uno sceglie, gli altri ne scartano una a testa
+  N.vote = (pick, no) => { N.vt = [N.t.mk, pick, no]; send({ vt: N.vt }); hostTick(); N.changed(); };
+  function votes(t, ps) {
+    if (t.map !== SURE || t.ch < 0) return; const top = SIM.MAPS.length - 1, of = i => { const p = t.pl[i], v = p.id === N.me ? N.vt : (ps.find(o => o.presence.id === p.id) || { presence: {} }).presence.vt; return Array.isArray(v) && v[0] === t.mk ? v : null; };
+    const no = t.pl.map((_, i) => { const v = i !== t.ch && t.sch[t.i].includes(i) && of(i); return v && int(v[2], 0, top) ? v[2] : -1; }), v = of(t.ch), pk = v && int(v[1], 0, top) && !no.includes(v[1]) ? v[1] : -1;
+    const mp = pk >= 0 ? pk : t.ord.find(i => !no.includes(i)); if (pk !== t.pk || mp !== t.mp || no.join() !== t.no.join()) { t.pk = pk; t.no = no; t.mp = mp; pub(); }
+  }
+  const setup = () => N.t && N.t.rl === 3 ? SIM.trim(mySetup(), N.trio) : mySetup();
+  N.setup = setup; N.touch = () => { if (N.ready) send({ su: setup() }); }; // castello o squadra cambiati dopo il Pronto
+
   N.next = () => { const t = N.t; if (t.ph === 'lobby') return; t.i++; if (t.i >= t.sch.length) { t.ph = 'end'; N.match = null; pub(); } else prep(); };
   N.again = () => { N.t.ph = 'lobby'; N.match = null; pub(); };
-  N.setReady = () => { N.ready = N.t.mk; send({ rd: N.ready, su: mySetup() }); hostTick(); N.changed(); };
+  N.setReady = () => { N.ready = N.t.mk; send({ rd: N.ready, su: setup() }); hostTick(); N.changed(); };
   N.join = id => { N.join_ = id; seen = performance.now(); keep(id); N.host = N.local = false; send({ jn: id, n: nick(), id: N.me, rd: '', su: mySetup() }); };
-  N.leave = () => { N.join_ = ''; keep(''); N.raw = ''; N.t = null; N.host = N.local = false; N.match = null; N.ready = ''; send({ jn: null, h: null, g: null, q: null, ak: null, rd: null, su: null }); };
+  N.leave = () => { if (N.host && !N.local && N.t && RUN.includes(N.t.ph) && N.t.pl.filter(p => !p.b).length > 1) { if (P2P) P2P.cede(); store.set('tour', null); } back = null; hid = ''; keep('', 'rb-host'); N.join_ = ''; keep(''); N.raw = ''; N.t = null; N.host = N.local = false; N.match = null; N.ready = ''; send({ jn: null, h: null, g: null, q: null, ak: null, rd: null, su: null, vt: null }); };
   N.rooms = () => others().map(p => clean(p.presence.h)).filter(Boolean);
   N.online = id => id === N.me || id.startsWith('bot-') || others().some(p => p.presence.id === id);
   N.readyOf = i => { const p = N.t.pl[i]; return p.b || (p.id === N.me ? N.ready === N.t.mk : others().some(o => o.presence.id === p.id && o.presence.rd === N.t.mk)); };
@@ -1110,14 +1159,17 @@ const NET = (() => {
       if (!h || !['lobby', 'prep', 'play', 'res', 'end'].includes(h.ph) || !Array.isArray(h.pl) || !h.pl.length || h.pl.length > 3) return null;
       const n = h.pl.length, num = a => h.pl.map((_, i) => Number(a && a[i]) || 0);
       const sch = (Array.isArray(h.sch) ? h.sch : []).slice(0, 30).map(m => m.filter(i => int(i, 0, n - 1)).slice(0, 3)).filter(m => m.length > 1);
-      return { id: text(h.id, 12), ph: h.ph, fmt: text(h.fmt, 1), legs: int(h.legs, 1, 3) ? h.legs : 1, pl: h.pl.map(p => ({ id: text(p.id, 24), n: text(p.n, 14) || 'Botte', b: p.b ? 1 : 0 })), sch, i: int(h.i, 0, 99) ? h.i : 0, sc: num(h.sc), w: num(h.w), mk: text(h.mk, 30), su: (Array.isArray(h.su) ? h.su : []).slice(0, 3).map(s => text(s, 60)), sd: int(h.sd, 1, 2147483647) ? h.sd : 1, map: int(h.map, 0, SIM.MAPS.length) ? h.map : 0, mp: int(h.mp, 0, SIM.MAPS.length - 1) ? h.mp : 0, last: Array.isArray(h.last) ? h.last.map(Number) : null };
+      const st = a => (Array.isArray(a) ? a : []).slice(0, n).map(q => ({ d: Number(q && q.d) || 0, b: Number(q && q.b) || 0, k: SIM.UNIT[q && q.k] || q && q.k === 'K' ? q.k : '', s: Number(q && q.s) || 0, h: Number(q && q.h) || 0, r: Number(q && q.r) || 0, o: Number(q && q.o) || 0 }));
+      const top = SIM.MAPS.length - 1, list = (a, m) => (Array.isArray(a) ? a : []).slice(0, m).map(v => int(v, 0, top) ? v : -1), own = int(h.h, 0, n - 1) ? h.h : 0;
+      return { ep: int(h.ep, 0, 9999) ? h.ep : 0, h: own, rule: int(h.rule, 0, SIM.RULES.length) ? h.rule : 0, rl: int(h.rl, 0, SIM.RULES.length - 1) ? h.rl : 0, no: list(h.no, 3), pk: int(h.pk, 0, top) ? h.pk : -1, ch: int(h.ch, 0, n - 1) ? h.ch : -1, ord: list(h.ord, 9), st: st(h.st), id: text(h.id, 12), ph: h.ph, fmt: text(h.fmt, 1), legs: int(h.legs, 1, 3) ? h.legs : 1, pl: h.pl.map(p => ({ id: text(p.id, 24), n: text(p.n, 14) || 'Botte', b: p.b ? 1 : 0 })), sch, i: int(h.i, 0, 99) ? h.i : 0, sc: num(h.sc), w: num(h.w), mk: text(h.mk, 30), su: (Array.isArray(h.su) ? h.su : []).slice(0, 3).map(s => text(s, 60)), sd: int(h.sd, 1, 2147483647) ? h.sd : 1, map: int(h.map, 0, SURE) ? h.map : 0, mp: int(h.mp, 0, SIM.MAPS.length - 1) ? h.mp : 0, last: Array.isArray(h.last) ? h.last.map(Number) : null };
     } catch { return null; }
   }
 
   // ---- partita
   function newMatch(t) {
     const m = t.sch[t.i]; if (!m || t.su.length !== m.length) return null;
-    return { key: t.mk, S: SIM.create(t.su, t.sd, t.mp), pl: m, me: m.indexOf(N.myIdx()), log: [], T: 0, at: performance.now(), rest: 0, frac: 0, done: false, seq: {}, q: [], ptr: 0, bots: {}, lag: 0 };
+    m.forEach((i, k) => { known[t.pl[i].n] = t.su[k]; });
+    return { key: t.mk, ep: t.ep, S: SIM.create(t.su, t.sd, t.mp, t.rl), pl: m, me: m.indexOf(N.myIdx()), log: [], T: 0, at: performance.now(), rest: 0, frac: 0, done: false, seq: {}, q: [], ptr: 0, bots: {}, lag: 0 };
   }
   N.act = (u, vx, vy) => { // interi: vedi il formato dei comandi in sim.js
     const M = N.match; if (!M || M.me < 0) return; vx = Math.round(vx); vy = Math.round(vy);
@@ -1126,18 +1178,27 @@ const NET = (() => {
     send({ q: [M.key, M.q] });
   };
   function hostTick() {
-    const t = N.t; if (!N.host || !t) return;
+    const t = N.t, tk = performance.now(), gap = tk - lastTick; lastTick = tk; if (!N.host || !t) return;
     const ps = others();
+    if (!N.local && RUN.includes(t.ph)) { // qualcuno ha preso il comando mentre non c'ero?
+      const r = ps.map(p => p.presence.h && p.presence.h.id === t.id && clean(p.presence.h)).find(h => h && rank(h) > rank(t)); if (r) return yieldTo();
+      if (P2P) {
+        if (ps.some(p => p.presence.jn === t.id)) lone = outage = 0; else if (!lone) lone = tk; if (P2P.wired) was = true; else if (was) outage = tk;
+        if (t.pl.some((p, i) => !p.b && i !== t.h) && (gap > 9000 || lone && tk - lone > 5000 && (outage && P2P.wired || P2P.taken > lone))) return seek(gap > 9000 ? 12000 : 8000);
+      }
+      if (tk - savedAt > 1000) save();
+    }
+    for (const p of t.pl) if (p.b || N.online(p.id)) off[p.id] = 0; else if (!off[p.id]) off[p.id] = tk;
     if (!N.local) for (const p of ps) { // ingressi, rientri, uscite
       const d = p.presence, id = text(d.id, 24), nm = text(d.n, 14) || 'Botte';
       const i = t.pl.findIndex(x => x.id === id);
-      if (d.jn !== t.id) { if (i > 0 && t.ph === 'lobby') N.kick(i); continue; }
-      if (!id || i >= 0) { if (i > 0 && t.pl[i].n !== nm) { t.pl[i].n = nm; pub(); } continue; }
-      const back = t.pl.findIndex(x => !x.b && x.n === nm && !N.online(x.id));
-      if (back > 0) { t.pl[back].id = id; pub(); }
+      if (d.jn !== t.id) { if (i >= 0 && t.ph === 'lobby') N.kick(i); continue; }
+      if (!id || i >= 0) { if (i >= 0 && i !== t.h && t.pl[i].n !== nm) { t.pl[i].n = nm; pub(); } continue; }
+      const old = t.pl.findIndex((x, i) => i !== t.h && !x.b && x.n === nm && !N.online(x.id));
+      if (old >= 0) { t.pl[old].id = id; pub(); }
       else if (t.ph === 'lobby' && t.pl.length < 3) { t.pl.push({ id, n: nm }); t.sc.push(0); t.w.push(0); pub(); }
     }
-    if (t.ph === 'prep' && t.sch[t.i] && t.sch[t.i].every(N.readyOf)) N.go();
+    if (t.ph === 'prep') votes(t, ps); if (t.ph === 'prep' && t.sch[t.i] && t.sch[t.i].every(N.readyOf)) N.go();
     const M = N.match; if (!M || M.key !== t.mk || (t.ph !== 'play' && t.ph !== 'res')) return;
     const now = performance.now(), adv = Math.min(60, Math.floor((now - M.at) / 1000 * SIM.TPS));
     if (t.ph === 'play') {
@@ -1148,8 +1209,8 @@ const NET = (() => {
           M.seq[k] = c[0]; if (M.log.length < 4000) M.log.push([M.T, k, c[1], c[2], c[3]]);
         }
       }
-      const U = M.S.turn, k = U.p, B = M.bots; // il bot pensa, si muove, mira e spara
-      if (U.ph === 'play' && t.pl[M.pl[k]].b && M.S.tick >= M.T - 1) {
+      const U = M.S.turn, k = U.p, B = M.bots, who = k >= 0 && t.pl[M.pl[k]]; // il bot pensa, si muove, mira e spara; sostituisce anche chi manca da un po'
+      if (U.ph === 'play' && who && (who.b || !N.local && off[who.id] && now - off[who.id] > 25000) && M.S.tick >= M.T - 1) {
         if (B.n !== U.n) { B.n = U.n; B.at = M.T; B.i = 0; B.plan = SIM.botPlan(M.S, k, .1); B.late = B.plan.go ? 95 : 0; }
         const age = M.T - B.at - (B.i > 1 ? B.late : 0), add = (...c) => M.log.push([M.T, k, ...c]);
         if (B.i === 0 && age > 25) { B.i = 1; if (B.plan.go) add(...B.plan.go); else if (B.plan.move) add(10, B.plan.move, 0); }
@@ -1169,33 +1230,62 @@ const NET = (() => {
     N.advance();
     if (t.ph === 'play' && M.S.over) {
       t.ph = 'res'; t.last = M.S.ranks.slice();
-      M.pl.forEach((i, k) => { const r = M.S.ranks[k]; t.sc[i] += M.S.tie && r === 0 ? 1 : r === 0 ? 3 : r === 1 && M.pl.length === 3 ? 1 : 0; if (r === 0 && !M.S.tie) t.w[i]++; });
+      M.pl.forEach((i, k) => { const r = M.S.ranks[k]; t.sc[i] += M.S.tie && r === 0 ? 1 : r === 0 ? 3 : r === 1 && M.pl.length === 3 ? 1 : 0; if (r === 0 && !M.S.tie) t.w[i]++;
+        const a = t.st[i], b = M.S.st[k]; if (a) { for (const x of ['d', 's', 'h', 'r', 'o']) a[x] += b[x]; a.d = Math.round(a.d * 10) / 10; if (b.b > a.b) { a.b = Math.round(b.b * 10) / 10; a.k = b.k; } } });
       pub();
     }
   }
   N.go = () => { // si parte: i setup diventano pubblici
     const t = N.t, ps = others(); if (t.ph !== 'prep') return;
     t.su = t.sch[t.i].map(i => {
-      const p = t.pl[i], o = ps.find(o => o.presence.id === p.id), s = p.b ? null : p.id === N.me ? mySetup() : o && o.presence.su;
-      return SIM.check(s).ok ? s : SIM.PRESETS[Math.floor(Math.random() * SIM.PRESETS.length)].s;
+      const p = t.pl[i], o = ps.find(o => o.presence.id === p.id), s = p.b ? null : p.id === N.me ? setup() : o && o.presence.su || known[p.n], q = SIM.check(s).ok ? s : SIM.PRESETS[Math.floor(Math.random() * SIM.PRESETS.length)].s;
+      return t.rl === 3 && SIM.crew(q).length > 3 ? SIM.trim(q) : q;
     });
     t.sd = 1 + Math.floor(Math.random() * 2147483646); t.ph = 'play'; N.match = newMatch(t); pub();
   };
   function clientTick() {
     if (!N.join_ || N.host) return;
-    const h = others().find(p => p.presence.h && p.presence.h.id === N.join_);
-    N.lost = !h; if (!h) { if (performance.now() - seen > 3000) N.changed(); return; }
-    seen = performance.now();
+    const now = performance.now(), ps = others(), all = ps.filter(p => p.presence.h && p.presence.h.id === N.join_), gap = now - (N.beat || now); N.beat = now; if (gap > 3000) seen = Math.max(seen, now - 1000); // la pagina dormiva: non è chi ospita a mancare
+    const h = all.find(p => p.presence.id === hid) || all.sort((a, b) => rank(clean(b.presence.h) || { ep: 0, h: 0 }) - rank(clean(a.presence.h) || { ep: 0, h: 0 }))[0];
+    N.lost = !h; if (!h) { if (now - seen > 3000) N.changed(); if (back) { if (now > back.until) resumeHost(); } else heir(now); return; }
+    if (back) { back = null; N.match = null; keep('', 'rb-host'); store.set('tour', null); if (P2P) P2P.cede(); } // il comando ormai è suo
+    seen = now; hid = h.presence.id; for (const p of ps) if (p.presence.id) alive[p.presence.id] = now;
     const raw = JSON.stringify(h.presence.h);
-    if (raw !== N.raw) { N.raw = raw; const t = clean(h.presence.h); if (t) { N.t = t; if (t.ph === 'play' || t.ph === 'res') { if (!N.match || N.match.key !== t.mk) N.match = newMatch(t); } else N.match = null; N.changed(); } }
+    if (raw !== N.raw) { N.raw = raw; const t = clean(h.presence.h); if (t) { if (N.t && N.t.id === t.id && N.t.h !== t.h) N.note('Ora ospita ' + t.pl[t.h].n + ': si continua'); if (t.mk !== (N.t && N.t.mk)) { N.vt = null; N.ready = N.ready === t.mk ? t.mk : ''; } N.t = t;
+      if (t.ph === 'play' || t.ph === 'res') { const o = N.match; if (!o || o.key !== t.mk || o.ep !== t.ep) { N.match = newMatch(t); if (N.match && o && o.key === t.mk) { N.match.q = o.q; send({ ak: [t.mk, 0] }); } } } else N.match = null; N.changed(); } } // cambiato chi ospita: si riparte dal suo registro
     const g = h.presence.g, M = N.match;
-    if (!M || !g || g.k !== M.key || g === M.raw) return; M.raw = g;
+    if (!M || !g || g.k !== M.key || g === M.raw) return; M.raw = g; if (Array.isArray(g.a)) M.a = g.a;
     const add = (s, l) => { if (int(s, 0, 4000) && Array.isArray(l)) l.slice(0, 40).forEach((c, i) => { if (s + i === M.log.length && Array.isArray(c) && c.length === 5 && c.every(Number.isInteger)) M.log.push(c); }); };
     const had = M.log.length; add(g.fs, g.f); add(g.s, g.l);
     if (M.log.length >= g.n && int(g.T, 0, 200000)) M.T = Math.max(M.T, g.T);
     if (M.log.length !== had || !M.acked) { M.acked = 1; send({ ak: [M.key, M.log.length] }); }
     if (M.me >= 0 && Array.isArray(g.a) && M.q.length) { const k = M.q.length; M.q = M.q.filter(c => c[0] > g.a[M.me]); if (M.q.length !== k) send({ q: [M.key, M.q] }); }
   }
+  // ---- passaggio di consegne
+  function heir(now) { // chi ospita non risponde: tocca al primo giocatore ancora collegato
+    const t = N.t, me = N.myIdx(); if (!t || me < 0 || !RUN.includes(t.ph) || checking) return;
+    const turn = t.pl.map((_, i) => i).filter(i => i !== t.h && !t.pl[i].b && (i === me || alive[t.pl[i].id] > seen - 9000)).indexOf(me);
+    if (turn < 0 || now - seen < (P2P ? 6000 : 10000) + turn * 9000) return;
+    checking = true; online().then(ok => { setTimeout(() => { checking = false; }, ok ? 0 : 3000); if (ok && N.lost && N.t === t && !N.host && !back) takeover(); });
+  }
+  function takeover() {
+    const t = N.t, M = N.match, now = performance.now(); t.ep++; t.h = N.myIdx(); N.host = true; N.local = false; N.join_ = hid = ''; keep(''); keep(t.id, 'rb-host'); N.lost = false; lone = outage = 0; was = false; lastTick = now;
+    if (M) { M.ep = t.ep; M.at = now; M.seq = {}; (M.a || []).forEach((v, k) => { M.seq[k] = v; }); flush(M); }
+    if (P2P) P2P.host(P2P.code); send({ jn: null, q: null, ak: null, vt: null }); N.note('Chi ospitava è sparito: ora ospiti tu, si continua'); pub();
+  }
+  const flush = M => { for (const c of M.q) if (c[0] > (M.seq[M.me] || 0)) { M.seq[M.me] = c[0]; M.log.push([M.T, M.me, c[1], c[2], c[3]]); } M.q = []; };
+  function guest(id) { N.host = N.local = false; N.join_ = id; hid = N.raw = ''; seen = performance.now(); keep(id); keep('', 'rb-host'); send({ h: null, g: null, jn: id, n: nick(), id: N.me, rd: N.ready, su: setup(), vt: N.vt || null }); }
+  function yieldTo() { const id = N.t.id; store.set('tour', null); N.match = null; guest(id); N.changed(); }
+  function seek(ms, code = P2P.code) { back = { t: N.t, M: N.match, until: performance.now() + ms }; guest(N.t.id); keep(N.t.id, 'rb-host'); N.lost = true; P2P.join(code); N.changed(); }
+  function resumeHost() { // nessuno ha preso il comando: continuo io
+    const { t, M } = back; back = null; N.host = true; N.join_ = ''; keep(''); keep(t.id, 'rb-host'); N.lost = false; N.t = t; N.match = M; t.ep++; lone = outage = 0; was = false; lastTick = performance.now(); if (M) { M.ep = t.ep; M.at = lastTick; flush(M); }
+    P2P.host(P2P.code); send({ jn: null, q: null, ak: null, vt: null }); pub();
+  }
+  Object.defineProperty(N, 'seeking', { get: () => !!back });
+  // ---- reazioni veloci
+  let emAt = 0; N.react = i => { const now = Date.now(); if (now - emAt < 1200 || !N.t) return; emAt = now; send({ em: [now, i] }); const k = N.match ? N.match.pl.indexOf(N.myIdx()) : -1; N.onReact(k, i, N.myIdx()); };
+  function reacts() { for (const p of others()) { const id = p.presence.id, e = p.presence.em, v = Array.isArray(e) && Number.isSafeInteger(e[0]) ? e[0] : 0; if (!id) continue; if (ems[id] !== undefined && v > ems[id] && int(e[1], 0, 9) && N.t) { const i = N.t.pl.findIndex(q => q.id === id); if (i >= 0) N.onReact(N.match ? N.match.pl.indexOf(i) : -1, e[1], i); } ems[id] = Math.max(ems[id] || 0, v); } }
+
   // Fa avanzare la simulazione locale verso l'orologio di chi ospita
   N.advance = () => {
     const M = N.match; if (!M) return;
@@ -1207,13 +1297,14 @@ const NET = (() => {
     while (M.rest >= 1 && M.S.tick < M.T) {
       M.rest--; const c = [];
       while (M.ptr < M.log.length && M.log[M.ptr][0] <= M.S.tick) c.push(M.log[M.ptr++]);
-      SIM.step(M.S, c); if (M.quiet) M.S.ev.length = 0;
+      const cut = c.some(q => q[2] <= 6) ? { S: structuredClone(M.S), from: M.ptr - c.length } : null; // istantanea prima di ogni tiro, per il replay
+      SIM.step(M.S, c); if (cut && M.S.ev.some(e => e.e === 'fire')) { cut.S.ev.length = 0; M.snap = cut; } if (M.quiet) M.S.ev.length = 0;
     }
     if (M.S.tick >= M.T) M.rest = Math.min(M.rest, .99);
     M.frac = Math.min(1, M.rest);
   };
-  N.name = v => { store.set('nick', v); if (N.host && N.t && !N.local) { N.t.pl[0].n = nick(); pub(); } send({ n: nick() }); };
-  setInterval(() => { clientTick(); hostTick(); N.advance(); }, 50);
+  N.name = v => { store.set('nick', v); if (N.host && N.t && !N.local) { N.t.pl[N.t.h].n = nick(); pub(); } send({ n: nick() }); };
+  setInterval(() => { clientTick(); hostTick(); N.advance(); reacts(); }, 50);
 
   (async () => {
     const fail = () => { N.dead = true; N.on = false; N.changed(); };
@@ -1222,7 +1313,8 @@ const NET = (() => {
       room = r; r.onConnection(c => { N.on = c; N.changed(); }, fail);
       r.onPeers(() => { clientTick(); hostTick(); N.changed(); }, fail);
       send({ id: N.me, n: nick(), v: SIM.VER });
-      let j = ''; try { j = sessionStorage.getItem('rb-join') || ''; } catch {} if (j && !(P2P && !P2P.client)) N.join(j); // ricarica pagina: rientra da solo
+      let j = ''; try { j = sessionStorage.getItem('rb-join') || ''; } catch {} let o = ''; try { o = sessionStorage.getItem('rb-host') || ''; } catch {} const s = N.saved(); // ricarica pagina: rientra da solo
+      if (o && s && s.id === o) N.resume(); else if (j && !(P2P && !P2P.client)) N.join(j);
     } catch { fail(); }
   })();
   return N;
@@ -1310,6 +1402,7 @@ const GAME = (() => {
       if (e.e === 'bridge') { smoke(e.x, e.y, 10, 3, '#f3e3cf'); say(e.x, e.y + 1.5, 'Ponte pronto!', '#ffe0a0', 1.2); for (let i = 0; i < 4; i++) setTimeout(() => sound(260, 120, .07, .14, 'square'), i * 90); }
       if (e.e === 'plank') { burst(e.x, e.y, e.k === 'r' ? ART.THEME[theme].dirt : '#c9803f', 7, 6); sound(240, 70, .12, .12, 'square'); }
       if (e.e === 'wall') { say(e.x, e.y + 1.5, e.low ? 'Poca benzina!' : 'Troppo ripido!', '#fff', 1.1); if (e.p === M.me) APP.toast(e.low ? 'Per salire il gradino servono 3 tacche di benzina: riprova al prossimo turno' : 'Parete alta: usa la molla o un oggetto dello zaino'); }
+      if (e.e === 'lip') { say(e.x, e.y, 'Occhio al bordo!', '#ffe14a', 1.1); if (e.p === M.me && !rep) APP.toast('Sei sul bordo: tieni premuta la freccia per scendere lo stesso'); sound(700, 420, .12, .12, 'square'); }
       if (e.e === 'jump') { smoke(e.x, e.y, 10, 2); say(e.x, e.y + 8, 'Opplà!', '#b4ec5c', 1.4); sound(200, 800, .4, .2, 'sine'); }
       if (e.e === 'split') { smoke(e.x, e.y, 4, .6); sound(800, 500, .1, .14); }
       if (e.e === 'thud' && e.v > 2) { shake = Math.min(16, shake + 1); smoke(e.x, e.y, 2, .5, '#f3e3cf'); sound(200, 50, .12, .12, 'n'); }
@@ -1323,6 +1416,31 @@ const GAME = (() => {
     }
     S.ev.length = 0;
   }
+  // ---- replay del colpo decisivo: si riparte dall'istantanea presa prima del tiro e si rigioca al rallentatore
+  let rep = null;
+  const wipe = () => { parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; spots = {}; boing = {}; tagDy = {}; info = null; };
+  function film(M) { const s = M.snap; if (!s || calm.matches || M.S.over - s.S.tick > 340) return false; wipe(); rep = { key: M.key, rest: 0, hold: 1.1, end: M.S.over, cut: true, M: { ...M, me: -1, quiet: false, frac: 0, ptr: s.from, S: structuredClone(s.S) } }; return true; }
+  function roll(dt) { // vero quando è finito
+    const m = rep.M, S = m.S; if (rep.hold > 0) { rep.hold -= dt; m.frac = 0; return false; } const left = rep.end - S.tick; rep.rest += dt * SIM.TPS * (left < 0 ? .7 : left < 34 ? .32 : left < 110 ? .6 : 1);
+    while (rep.rest >= 1) { rep.rest--; const q = []; while (m.ptr < m.log.length && m.log[m.ptr][0] <= S.tick) q.push(m.log[m.ptr++]); SIM.step(S, q); } m.frac = rep.rest; return S.tick > rep.end + 38;
+  }
+  function cutFilm() { const k = rep.key; rep = null; endAt = 0; wipe(); APP.finished(k); }
+  // ---- reazioni: una nuvoletta sopra il castello di chi la manda
+  const SAY = ['Bel colpo!', 'Ahia!', 'Ah ah!', 'Che fortuna!', 'Mira meglio!', 'Ora ti prendo!', 'Dai, muoviti!', 'Brindiamo!']; let bub = {};
+  NET.onReact = (k, i, who) => { if (!SAY[i]) return; if (k < 0 || game.hidden) { if (who !== NET.myIdx()) APP.toast((NET.t.pl[who] ? NET.t.pl[who].n + ': ' : '') + SAY[i]); return; } bub[k] = { s: SAY[i], t: 3 }; sound(500, 900, .1, .12, 'sine'); };
+  SAY.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s; b.onclick = () => { $('says').hidden = true; NET.react(i); }; $('says').append(b); }); $('emo').onclick = () => { $('says').hidden = !$('says').hidden; };
+  // ---- zoom con due dita (o rotella): dura finché non parte un colpo
+  let zoom = null, pinch = null, autoU = 20; const fingers = new Map(), mid = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+  const zoomTo = (k, wx, wy, sx, sy) => { k = Math.max(1, Math.min(4.5, k)); const u = autoU * k; zoom = k < 1.06 ? null : { k, x: wx - (sx - W / 2) / u, y: wy + (sy - H / 2) / u }; };
+  const canZoom = () => { const M = NET.match; return M && !rep && !warp && M.S.turn.ph === 'play' && !M.S.over; };
+  function pinched(e, kind) { // vero se il gesto è uno zoom, e quindi non una mira
+    if (kind === 'down') { if (e.isPrimary) { fingers.clear(); pinch = null; } fingers.set(e.pointerId, VIEW.pt(e)); if (fingers.size === 2 && canZoom()) { try { cv.setPointerCapture(e.pointerId); } catch {} const m = mid(); drag = press = null; info = null; unhow(); pinch = { d: m.d, k: zoom ? zoom.k : 1, x: V.x + (m.x - W / 2) / V.u, y: V.y - (m.y - H / 2) / V.u }; } return fingers.size > 1; }
+    if (kind === 'move') { if (!fingers.has(e.pointerId)) return !!pinch; fingers.set(e.pointerId, VIEW.pt(e)); if (pinch && fingers.size === 2 && canZoom()) { const m = mid(); zoomTo(pinch.k * m.d / pinch.d, pinch.x, pinch.y, m.x, m.y); } return !!pinch; }
+    fingers.delete(e.pointerId); const was = !!pinch; if (!fingers.size) pinch = null; return was;
+  }
+  for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { fingers.delete(e.pointerId); if (!fingers.size) pinch = null; });
+  cv.addEventListener('wheel', e => { if (!canZoom() || drag) return; e.preventDefault(); const p = VIEW.pt(e); zoomTo((zoom ? zoom.k : 1) * Math.exp(-e.deltaY * .0015), V.x + (p.x - W / 2) / V.u, V.y - (p.y - H / 2) / V.u, p.x, p.y); }, { passive: false });
+  $('zout').onclick = () => { zoom = null; };
   let ghostOwner = -1, lastP = -1, turnAt = 0;
 
   // ---- comandi
@@ -1393,14 +1511,14 @@ const GAME = (() => {
     if (canMove(M, h.k)) { if (old && old.p === M.me && old.k === h.k && old.move) { info = null; NET.act(14, sel, h.k); } else info.move = 1; }
   }
   cv.addEventListener('pointerdown', e => {
-    const M = NET.match; if (!M) return; const p = VIEW.pt(e); $('kit').hidden = true; if (warp) { try { cv.setPointerCapture(e.pointerId); } catch {} place(p); return; } const f = mine(M), h = under(M, p); press = { x: p.x, y: p.y, h }; unhow(); if (h) { const me = press; holdT = setTimeout(() => { if (press !== me) return; const o = h.q.o; info = null; press.held = true; how(o ? (o.t === 'd' && h.f.p !== M.me ? 'K' : o.t) : h.q.t); }, 320); } if (!f) return; if (canTap(M)) { press = null; return tap(); }
+    $('says').hidden = true; if (rep) return cutFilm(); if (pinched(e, 'down')) return; const M = NET.match; if (!M) return; const p = VIEW.pt(e); $('kit').hidden = true; if (warp) { try { cv.setPointerCapture(e.pointerId); } catch {} place(p); return; } const f = mine(M), h = under(M, p); press = { x: p.x, y: p.y, h }; unhow(); if (h) { const me = press; holdT = setTimeout(() => { if (press !== me) return; const o = h.q.o; info = null; press.held = true; how(o ? (o.t === 'd' && h.f.p !== M.me ? 'K' : o.t) : h.q.t); }, 320); } if (!f) return; if (canTap(M)) { press = null; return tap(); }
     const own = !!h && h.f === f; if (own && h.q.o && h.q.o.u >= 0) sel = h.q.o.u;
     if (!myTurn(M)) return; const a = at(M, sel), sp = a && SIM.spec(a.c.t); if (!a || sp.self) return; if (a.c.cd > 0) return APP.toast(sp.name + ' torna tra ' + a.c.cd + (a.c.cd > 1 ? ' turni' : ' turno'));
     drag = { x: p.x, y: p.y, px: p.x, py: p.y, far: 0, own, live: false, k: 0, sent: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch {} if (a.c.t === 'q') pull(e);
   });
-  cv.addEventListener('pointermove', e => { if (warp && (warp.on ? e.buttons || e.pointerType === 'mouse' : e.pointerType === 'mouse')) place(VIEW.pt(e)); if (press) { const p = VIEW.pt(e); if (Math.hypot(p.x - press.x, p.y - press.y) > 10) { press = null; unhow(); } } if (drag && e.pointerId === drag.id) pull(e); });
-  cv.addEventListener('pointerup', e => { if (warp) { place(VIEW.pt(e)); land(); return; } const M = NET.match, p = VIEW.pt(e), held = press && press.held; unhow(); if (held) { press = drag = null; return; } if (press && M && Math.hypot(p.x - press.x, p.y - press.y) < 10 && !(drag && drag.live)) touch(M, press.h); press = null; if (!drag || e.pointerId !== drag.id) return; pull(e); const go = drag.live; drag = null; if (go) fire(); });
-  cv.addEventListener('pointercancel', () => { unhow(); drag = press = null; });
+  cv.addEventListener('pointermove', e => { if (pinched(e, 'move')) return; if (warp && (warp.on ? e.buttons || e.pointerType === 'mouse' : e.pointerType === 'mouse')) place(VIEW.pt(e)); if (press) { const p = VIEW.pt(e); if (Math.hypot(p.x - press.x, p.y - press.y) > 10) { press = null; unhow(); } } if (drag && e.pointerId === drag.id) pull(e); });
+  cv.addEventListener('pointerup', e => { if (pinched(e, 'up')) return; if (warp) { place(VIEW.pt(e)); land(); return; } const M = NET.match, p = VIEW.pt(e), held = press && press.held; unhow(); if (held) { press = drag = null; return; } if (press && M && Math.hypot(p.x - press.x, p.y - press.y) < 10 && !(drag && drag.live)) touch(M, press.h); press = null; if (!drag || e.pointerId !== drag.id) return; pull(e); const go = drag.live; drag = null; if (go) fire(); });
+  cv.addEventListener('pointercancel', e => { pinched(e, 'up'); unhow(); drag = press = null; });
 
   // ---- telecamera
   function camera(M, dt, snap) {
@@ -1411,13 +1529,15 @@ const GAME = (() => {
       for (const f of fs) if (f.x > x0 - 2 && f.x < x1 + 2) y1 = Math.max(y1, f.y + top(f) + 1.8);
 
     } else if (warp) { const f = S.forts[T.p]; x0 = Math.max(0, f.x - SIM.WARP - 2); x1 = Math.min(S.W, f.x + SIM.WARP + 2); y0 = 0; y1 = Math.max(12, ...S.plat.map(P => P.y + 8.5), f.y + 9);
-    } else if (T.ph === 'play' && T.t > SIM.TURN - 42 && !drag && !S.forts[T.p].deadTick && !calm.matches) { // a inizio turno si guarda da vicino chi gioca
+    } else if (T.ph === 'play' && T.t > S.len - 42 && !drag && !zoom && !rep && !S.forts[T.p].deadTick && !calm.matches) { // a inizio turno si guarda da vicino chi gioca
       const f = S.forts[T.p]; x0 = f.x - 7; x1 = f.x + 7; y0 = f.y - 1.2; y1 = f.y + top(f) + 2.2;
     } else { const bx = S.crates.map(q => q.x); x0 = Math.min(...fs.map(f => f.x), ...bx.map(x => x + 3)) - 5.4; x1 = Math.max(...fs.map(f => f.x), ...bx.map(x => x - 3)) + 5.4; y0 = Math.min(...fs.map(f => f.y)) - 1.4; y1 = Math.max(...fs.map(f => f.y + top(f) + (f.fly > 0 ? 3.5 : 0))) + 2.2; for (const P of S.plat) if (P.x < x1 && P.x + P.hp.length > x0) y1 = Math.max(y1, (P.hi || P.y) + 1.6); if (S.map === 2) y0 = Math.min(y0, 1.2); if (S.map === 1) y0 = Math.min(y0, 2.4); }
     const high = Math.max(0, Math.min(1, (y1 - y0 - 13) / 5)); // con i castelli a piani diversi si usa anche lo spazio dietro ai pulsanti
-    const side = 0, pt = 58 - high * 8, pb = Math.min(96, H * .2) * (1 - high * .25), u = Math.min((W - side) / (x1 - x0), (H - pt - pb) / (y1 - y0), 72), k = snap ? 1 : 1 - Math.exp(-dt * 3.6); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < S.W + 6) cx = Math.max(hw - 3, Math.min(S.W + 3 - hw, cx)); cx = Math.max(cx, x1 - (W / 2 - side) / u);
+    const side = 0, pt = 58 - high * 8, pb = Math.min(96, H * .2) * (1 - high * .25), u = Math.min((W - side) / (x1 - x0), (H - pt - pb) / (y1 - y0), 72), k = snap ? 1 : 1 - Math.exp(-dt * (zoom ? 16 : 3.6)); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < S.W + 6) cx = Math.max(hw - 3, Math.min(S.W + 3 - hw, cx)); cx = Math.max(cx, x1 - (W / 2 - side) / u);
     // terreno appoggiato sopra i pulsanti
-    const cy = y0 + (H / 2 - pb) / u; V.u += (u - V.u) * k; V.x += (cx - V.x) * k; V.y += (cy - V.y) * k;
+    let cy = y0 + (H / 2 - pb) / u, z = u; autoU = u; if (zoom && !canZoom()) zoom = null;
+    if (zoom) { z = u * zoom.k; const rx = W / 2 / u - W / 2 / z, ry = H / 2 / u - H / 2 / z; cx = zoom.x = Math.max(cx - rx, Math.min(cx + rx, zoom.x)); cy = zoom.y = Math.max(cy - ry, Math.min(cy + ry, zoom.y)); }
+    V.u += (z - V.u) * k; V.x += (cx - V.x) * k; V.y += (cy - V.y) * k;
   }
 
   // ---- disegno
@@ -1489,7 +1609,11 @@ const GAME = (() => {
     if (info && info.box) taken.push(info.box);
   }
   function signs(M) { // nomi dei castelli e segnalino del turno
-    const S = M.S, nm = names(M); for (const g of tags.sort((a, b) => (b.p === S.turn.p) - (a.p === S.turn.p) || a.p - b.p)) {
+    const S = M.S, nm = names(M);
+    for (const i in bub) { const b = bub[i], f = S.forts[i]; if (!f || (b.t -= 1 / 60) <= 0) { delete bub[i]; continue; } const s = b.s, x = X(f.x), y = Math.max(120, Math.min(H - 130, Y(f.y + top(f) + 1.2) - 34)), q = claim('  ' + s + '  ', x, y, 19, 0, 10); if (!q) continue;
+      const w = wide(s, 19) + 18, by = y + q.d, tx = Math.max(q.x - w / 2 + 16, Math.min(q.x + w / 2 - 16, x)), pop = Math.min(1, (3 - b.t) * 7 + .4); c.save(); c.translate(q.x, by - 8); c.scale(pop, pop); c.translate(-q.x, -(by - 8)); c.lineJoin = 'round';
+      c.beginPath(); c.roundRect(q.x - w / 2, by - 24, w, 32, 14); c.moveTo(tx - 8, by + 7); c.lineTo(tx, by + 19); c.lineTo(tx + 8, by + 7); c.strokeStyle = ART.INK; c.lineWidth = 6; c.stroke(); c.fillStyle = '#fff'; c.fill(); c.fillStyle = ART.INK; c.textAlign = 'center'; c.font = "400 19px 'Lilita One',Nunito,sans-serif"; c.fillText(s, q.x, by - 1); c.restore(); }
+    for (const g of tags.sort((a, b) => (b.p === S.turn.p) - (a.p === S.turn.p) || a.p - b.p)) {
       if (g.x < -30 || g.x > W + 30) continue; const s = nm[g.p] + (g.p === M.me ? ' (tu)' : ''), on = S.turn.p === g.p && !S.over && S.turn.ph === 'play', q = claim(s, g.x, g.y, 15, 0, on ? 26 : 0); if (!q) continue; const o = tagDy[g.p], d = tagDy[g.p] = o === undefined || Math.abs(q.d) > Math.abs(o) ? q.d : o + (q.d - o) * .4, y = g.y + d;
       if (on) { const b = calm.matches ? 0 : Math.abs(Math.sin(time * 4)) * 6, z = 10; c.fillStyle = ART.TEAM[g.p]; c.strokeStyle = ART.INK; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(q.x - z, y - 30 - b); c.lineTo(q.x + z, y - 30 - b); c.lineTo(q.x, y - 16 - b); c.closePath(); c.fill(); c.stroke(); }
       label(s, q.x, y, 15, '#fff');
@@ -1605,12 +1729,14 @@ const GAME = (() => {
     M.pl.forEach((_, k) => { const d = D('div', 'hp'), s = D('span'), v = D('b'), q = D('p'), w = D('div'), b = D('i'); b.style.background = ART.TEAM[k]; w.append(b); q.append(s, v); d.append(q, w); el.append(d); hud.push({ d, s, v, b }); });
     wind = D('div', 'chip'); clock = D('div', 'chip'); const q = D('button'); q.textContent = 'Esci'; q.onclick = () => APP.quit(); el.append(D('div', 'sp'), wind, clock, q);
   }
-  let last = 0;
+  let last = 0; const T0 = M => M.S.turn.p === M.me && M.S.turn.ph === 'play';
   function frame(now) {
-    requestAnimationFrame(frame); const M = NET.match, dt = Math.min(.05, (now - last) / 1000); last = now; if (!M || game.hidden) return; NET.advance(); time += dt;
+    requestAnimationFrame(frame); const live = NET.match, dt = Math.min(.05, (now - last) / 1000); last = now; if (rep && (!live || live.key !== rep.key)) rep = null; if (!live || game.hidden) return; NET.advance(); time += dt;
+    if (rep && roll(dt)) return cutFilm(); const M = rep ? rep.M : live;
     if (size !== VIEW.w + 'x' + VIEW.h || cv.width === 300) { const d = Math.min(2, devicePixelRatio || 1); size = VIEW.w + 'x' + VIEW.h; W = VIEW.w; H = VIEW.h; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); }
-    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; tagDy = {}; turnAt = 0; theme = M.S.rs0 % 3; info = null; unhow(); selAt = 0; spots = {}; missed = false; lastP = -1; base0 = M.S.g0; boing = {}; warp = null; lastDir = 0; $('kit').hidden = true; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
+    let snap = false; if (key !== M.key) { key = M.key; parts = []; texts = []; bolts = []; beams = []; tails = []; ghost = []; trail = []; focus = null; joy = {}; pops = {}; drag = null; moving = 0; pend = 0; endAt = 0; big = { s: '', t: 0 }; tagDy = {}; turnAt = 0; theme = M.S.rs0 % 3; info = null; unhow(); selAt = 0; spots = {}; missed = false; lastP = -1; base0 = M.S.g0; boing = {}; warp = null; lastDir = 0; zoom = pinch = null; bub = {}; fingers.clear(); if (M.S.rule && NET.local) setTimeout(() => { if (NET.match === M) APP.toast('Regola: ' + SIM.RULES[M.S.rule].name + '. ' + SIM.RULES[M.S.rule].info); }, 2700); $('kit').hidden = true; if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildTray(M); buildHud(M); snap = true; pickBest(M); }
     for (const k in pops) pops[k] = Math.max(0, pops[k] - dt * 2); for (const k in joy) joy[k] -= dt; for (const k in spots) if ((spots[k].t -= dt * 2.6) <= 0) delete spots[k];
+    if (rep && rep.cut) { rep.cut = false; snap = true; } game.classList.toggle('film', !!rep); game.classList.toggle('solo', NET.local); $('zout').hidden = !zoom; if (T0(M)) $('says').hidden = true;
     effects(M); camera(M, dt, snap); draw(M, dt); const S = M.S, T = S.turn, nm = names(M), me = myTurn(M);
     hud.forEach((h, k) => { const f = S.forts[k], v = Math.max(0, f.hp); put(h.s, nm[k]); put(h.v, Math.ceil(v / f.max * 100) + '%'); h.b.style.width = v / f.max * 100 + '%'; h.d.classList.toggle('out', !!f.deadTick); h.d.classList.toggle('now', T.p === k && !S.over); });
     put(wind, 'Vento ' + (S.wind < 0 ? '← ' : S.wind > 0 ? '→ ' : '') + Math.abs(S.wind).toFixed(1).replace('.', ',')); const sec = Math.ceil(T.t / SIM.TPS); put(clock, T.ph === 'play' ? String(sec) : '…'); clock.classList.toggle('hot', T.ph === 'play' && sec <= 8);
@@ -1623,8 +1749,8 @@ const GAME = (() => {
     else if (f && f.fly > 0 && can) { put($('tip'), 'Tieni ▲ per salire, usa le frecce per spostarti: ' + Math.ceil(f.fly / SIM.TPS)); }
     else if (ct) { put($('tip'), 'Tocca per ' + SIM.TAP[sh.k]); put($('fire'), 'Ora!'); }
     else if (cur && f) { const sp = SIM.spec(cur.t), q = cur.t === 'q', fresh = now - turnAt < 5000; put($('tip'), drag ? (q && !drag.live && drag.far > 12 ? 'Lascia per annullare' : '') : now - selAt < 5000 ? sp.name + ': ' + sp.info : !fresh ? '' : sp.self ? sp.name + ': ' + sp.info : T.n <= S.n ? (q ? 'Tocca il punto da bombardare e lascia' : 'Tira indietro col dito e lascia per lanciare') : T.n <= S.n * 2 ? 'Tieni premuto un personaggio per vedere come funziona' : T.n <= S.n * 3 && !SIM.spec(cur.t).free ? 'Puoi tirare anche verso l’esterno: il colpo rientra dall’altro lato' : ''); put($('fire'), 'Usa!'); game.classList.toggle('self', !!sp.self); if (!at(M, sel)) pickBest(M); }
-    big.t -= dt; let b = big.t > 0 ? big.s : ''; if (NET.lost && !NET.host) b = 'Chi ospita è scollegato…'; else if (M.quiet) b = 'Recupero la partita…'; else if (S.over) { const w = S.ranks.indexOf(0); b = S.tie ? 'Pareggio!' : w === M.me ? 'Hai vinto!' : 'Vince ' + nm[w] + '!'; } else if (T.ph === 'intro') b = SIM.MAPS[S.map].name; if (drag || !$('toast').hidden) b = ''; put($('big'), b); bigS = b; $('tip').hidden = !$('tip').textContent; game.classList.toggle('aiming', !!(drag && drag.live));
-    if (S.over) { endAt = endAt || now; if (now - endAt > 4200) { endAt = 0; APP.finished(M.key); } }
+    big.t -= dt; let b = big.t > 0 ? big.s : ''; if (rep) b = 'Il colpo decisivo'; else if (NET.seeking) b = 'Mi ricollego agli altri…'; else if (NET.lost && !NET.host) b = 'Chi ospita non risponde: tra poco si continua'; else if (M.quiet) b = 'Recupero la partita…'; else if (S.over) { const w = S.ranks.indexOf(0); b = S.tie ? 'Pareggio!' : w === M.me ? 'Hai vinto!' : 'Vince ' + nm[w] + '!'; } else if (T.ph === 'intro') b = S.rule && S.tick > 40 ? SIM.RULES[S.rule].name : SIM.MAPS[S.map].name; if (rep && rep.hold <= 0) b = ''; if (drag || !$('toast').hidden) b = ''; put($('big'), b); bigS = b; if (rep) put($('tip'), 'Tocca per saltare il replay'); $('tip').hidden = !$('tip').textContent; game.classList.toggle('aiming', !!(drag && drag.live));
+    if (S.over && !rep) { endAt = endAt || now; if (now - endAt > 2300 && !M.shown) { M.shown = 1; if (film(M)) return; } if (now - endAt > 4200) { endAt = 0; APP.finished(M.key); } }
   }
   requestAnimationFrame(frame);
   return { mute(v) { if (v !== undefined) { muted = v; store.set('mute', v); } return muted; }, X, Y, V, aims: () => aims };
@@ -1637,7 +1763,7 @@ const mk = (t, txt, cls) => { const e = document.createElement(t); if (txt !== u
 let slots = store.get('slots3', null); if (!Array.isArray(slots) || slots.length !== 3 || slots.some(s => typeof s !== 'string' || s.length !== SIM.LEN)) slots = SIM.PRESETS.slice(0, 3).map(p => p.s);
 let slot = store.get('slot', 0); if (![0, 1, 2].includes(slot)) slot = 0;
 // Castelli salvati con i vecchi prezzi: la gelatina di troppo diventa pietra
-let traded = 0; slots = slots.map(s => { while (SIM.check(s).cost > SIM.BUDGET) { let k = -1; for (let i = 0; i < s.length; i += 2) if (s[i] === 'e') k = i; if (k < 0) break; s = s.slice(0, k) + 's' + s.slice(k + 1); traded++; } return s; }); if (traded) store.set('slots3', slots);
+let traded = 0; slots = slots.map(s => { while (SIM.check(s).cost > SIM.BUDGET) { let k = -1; for (let i = 0; i < s.length; i += 2) if (s[i] === 'e') k = i; for (let i = 0; k < 0 && i < s.length; i += 2) if (s[i] === 'i') k = i; if (k < 0) break; s = s.slice(0, k) + 's' + s.slice(k + 1); traded++; } return s; }); if (traded) store.set('slots3', slots);
 function mySetup() { return SIM.check(slots[slot]).ok ? slots[slot] : SIM.PRESETS[0].s; }
 
 // Scheda di un pezzo: nome, spiegazione e numeri. Usata in officina e tenendo premuto durante la partita
@@ -1656,7 +1782,7 @@ const APP = (() => {
   const show = s => { scr = s; for (const i of ['home', 'ed', 'lob', 'game']) $(i).hidden = i !== s; if (s === 'home' || s === 'lob') scrollTo(0, 0); (s === 'game' || s === 'ed' ? $(s) : document.body).append($('toast')); if (s === 'ed') ED.draw(); if (s === 'home') cast(); };
   const toast = t => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 2600); };
   function route() {
-    const t = NET.t; if (!t) { if (NET.join_) lobby(); else home(); if (!editing) { const s = NET.join_ ? 'lob' : 'home'; if (scr !== s) show(s); } return; }
+    const t = NET.t; if (!t) { if (NET.join_) lobby(); else home(); $('prep').hidden = $('stats').hidden = true; if (!editing) { const s = NET.join_ ? 'lob' : 'home'; if (scr !== s) show(s); } return; }
     if (NET.match && seenKey !== NET.match.key) { editing = false; if (scr !== 'game') show('game'); return; }
     if (NET.local) { if (t.ph === 'res' && !editing) { quit(); } return; }
     lobby(); if (!editing && scr !== 'lob') show('lob');
@@ -1674,33 +1800,58 @@ const APP = (() => {
     if (r.dataset.s !== sig) { r.dataset.s = sig; r.textContent = ''; for (const t of list) { const b = mk('button', 'Entra nel torneo di ' + t.pl[0].n, 'go'); b.onclick = () => { NET.join(t.id); route(); }; r.append(b); } }
   }
   const MAPN = { 0: 'A sorpresa' }; SIM.MAPS.forEach((m, i) => { MAPN[i + 1] = m.name; });
-  for (const k in MAPN) { const o = mk('option', MAPN[k]); o.value = k; $('tmap').append(o); } $('tmap').value = store.get('map', 0); $('tmap').onchange = e => store.set('map', +e.target.value);
+  for (const k in MAPN) { const o = mk('option', MAPN[k]); o.value = k; $('tmap').append(o); } $('tmap').value = MAPN[store.get('map', 0)] ? store.get('map', 0) : 0; $('tmap').onchange = e => store.set('map', +e.target.value);
+  const SURE = SIM.MAPS.length + 1, RULEN = {}; SIM.RULES.forEach((r, i) => { RULEN[i] = r.name; }); RULEN[SIM.RULES.length] = 'A sorpresa';
+  for (const k in RULEN) { const o = mk('option', RULEN[k]); o.value = k; $('trule').append(o); } $('trule').value = store.get('rule', 0); $('trule').onchange = e => store.set('rule', +e.target.value);
+  // Prima dell'incontro: scelta o scarto della mappa, e i tre da portare quando la regola lo chiede
+  function before(t, me, plays) {
+    const e = $('prep'), pick = plays && t.map === SURE && t.ch >= 0, trio = plays && t.rl === 3; e.hidden = !pick && !trio; e.textContent = ''; if (e.hidden) return; const nm = i => t.pl[i].n, locked = NET.ready === t.mk;
+    if (pick) {
+      const own = t.ch === me, row = mk('div', undefined, 'row'), v = NET.vt && NET.vt[0] === t.mk ? NET.vt : [t.mk, -1, -1];
+      e.append(mk('h3', own ? 'Scegli tu la mappa' : 'Sceglie ' + nm(t.ch) + ': tu puoi scartarne una'));
+      SIM.MAPS.forEach((m, i) => { const no = t.no.indexOf(i), b = mk('button', m.name, no >= 0 ? 'no' : i === t.mp ? 'y' : ''); b.title = m.info; b.disabled = locked || own && no >= 0; b.onclick = () => own ? NET.vote(v[1] === i ? -1 : i, -1) : NET.vote(-1, v[2] === i ? -1 : i); row.append(b); }); e.append(row);
+      const out = t.no.map((m, i) => m >= 0 ? nm(i) + ' ha scartato ' + SIM.MAPS[m].name : '').filter(Boolean); if (out.length) e.append(mk('p', out.join('. ') + '.'));
+    }
+    if (trio) {
+      const all = SIM.crew(mySetup()), on = SIM.crew(NET.setup()).map(q => q[1]), row = mk('div', undefined, 'row'); e.append(mk('h3', 'Chi porti? Solo tre'));
+      for (const [o, k] of all) { const b = mk('button', undefined, 'mate' + (on.includes(k) ? ' y' : '')); b.append(ART.icon(o, 52, 0)); b.title = SIM.UNIT[o].name; b.setAttribute('aria-label', SIM.UNIT[o].name); b.setAttribute('aria-pressed', on.includes(k)); b.disabled = locked; b.onclick = () => { NET.trio = on.includes(k) ? on.length > 1 ? on.filter(x => x !== k) : on : [...on, k].slice(-3); sig = ''; lobby(); }; row.append(b); } e.append(row);
+    }
+  }
+  function numbers(t) { // statistiche del torneo
+    const e = $('stats'), n = t.st || [], tot = n.reduce((a, q) => a + q.s, 0); e.hidden = !['res', 'end'].includes(t.ph) || !tot; e.textContent = ''; if (e.hidden) return; e.append(mk('h3', t.ph === 'end' ? 'I numeri del torneo' : 'I numeri finora'));
+    const best = f => n.map((_, i) => i).sort((a, b) => f(n[b]) - f(n[a]))[0], per = v => String(Math.round(v * 10) / 10).replace('.', ',') + '%', ul = mk('ul', undefined, 'sch'), li = (a, i, b) => { const l = mk('li'); l.append(mk('strong', a + ': '), t.pl[i].n + ', ' + b); ul.append(l); };
+    let i = best(q => q.b); if (n[i].b > 0) li('Colpo migliore', i, 'via ' + per(n[i].b) + ' del castello con ' + (n[i].k ? SIM.spec(n[i].k).name : 'un tiro'));
+    i = best(q => q.s ? q.h / q.s * Math.min(1, q.s / 3) : 0); if (n[i].h) li('Mira migliore', i, n[i].h + (n[i].h === 1 ? ' colpo' : ' colpi') + ' a segno su ' + n[i].s);
+    i = best(q => q.r); if (n[i].r) li('Demolitore', i, n[i].r + (n[i].r === 1 ? ' stanza distrutta' : ' stanze distrutte'));
+    i = best(q => q.o); if (n[i].o) li('Buttafuori', i, n[i].o + (n[i].o === 1 ? ' personaggio messo' : ' personaggi messi') + ' fuori gioco');
+    i = best(q => q.d); if (n[i].d > 0) li('Più danni', i, n[i].d < 100 ? 'in tutto ' + per(n[i].d) + ' di un castello' : per(n[i].d / 100).replace('%', '') + ' castelli interi buttati giù'); e.append(ul);
+  }
   const FMT = { x: 'Duelli e mischia finale', d: 'Solo duelli', m: 'Solo mischia' };
   let sig = '';
   function lobby() {
     const t = NET.t;
     if (!t) { $('lt').textContent = 'Entro nel torneo…'; $('ls').textContent = NET.lost ? 'Chi ospita non risponde. Puoi attendere o uscire.' : ''; for (const i of ['ready', 'force']) $(i).hidden = true; return; }
     const me = NET.myIdx(), m = t.sch[t.i], on = t.pl.map(p => p.b || NET.online(p.id)), rd = t.ph === 'prep' ? t.pl.map((_, i) => !!NET.readyOf(i)) : [];
-    const s = JSON.stringify([t, on, rd, NET.lost, NET.ready, slot, slots[slot], NET.stale, P2P && P2P.code]); if (s === sig) return; sig = s;
+    const s = JSON.stringify([t, on, rd, NET.lost, NET.seeking, NET.host, NET.vt, NET.ready, slot, slots[slot], NET.stale, P2P && P2P.code]); if (s === sig) return; sig = s;
     const H = NET.host, plays = t.ph === 'prep' && m.includes(me), nm = i => t.pl[i].n;
     $('lt').textContent = t.ph === 'end' ? 'Fine torneo' : 'Torneo di ' + nm(0);
     const best = Math.max(...t.sc), win = t.pl.filter((_, i) => t.sc[i] === best).map(p => p.n);
-    $('ls').textContent = NET.stale ? 'Un amico ha una versione diversa del gioco: aggiornate la pagina tutti e due, poi rientrate col codice.' : NET.lost && !H ? 'Chi ospita si è scollegato: attendo che torni.' :
-      t.ph === 'lobby' ? (me < 0 ? 'Il torneo è al completo: puoi guardare.' : H ? (t.pl.length < 2 ? P2P ? 'Detta il codice ai tuoi amici: lo scrivono nella prima schermata e premono Entra. Tieni aperta questa pagina.' : 'Fai aprire questa pagina ai tuoi amici: vedranno il pulsante per entrare.' : 'Quando ci siete tutti, dai il via.') : 'Sei dentro. Si parte quando ' + nm(0) + ' dà il via.') :
-      t.ph === 'prep' ? `Incontro ${t.i + 1} di ${t.sch.length}: ${m.map(nm).join(' contro ')}. Mappa: ${SIM.MAPS[t.mp].name}. ` + (plays ? (rd[me] ? 'Sei pronto, attendo gli altri.' : 'Ritocca il castello e premi Pronto.') : 'Tu guardi in diretta.') :
+    $('ls').textContent = NET.stale ? 'Un amico ha una versione diversa del gioco: aggiornate la pagina tutti e due, poi rientrate col codice.' : NET.seeking ? 'Cerco gli altri: se qualcuno ha continuato la partita rientro da lui.' : NET.lost && !H ? t.ph === 'lobby' || t.ph === 'end' ? 'Chi ospita si è scollegato: attendo che torni.' : 'Chi ospita si è scollegato: tra pochi secondi il comando passa a un altro e si continua.' :
+      t.ph === 'lobby' ? (me < 0 ? 'Il torneo è al completo: puoi guardare.' : H ? (t.pl.length < 2 ? P2P ? 'Detta il codice ai tuoi amici: lo scrivono nella prima schermata e premono Entra. Tieni aperta questa pagina.' : 'Fai aprire questa pagina ai tuoi amici: vedranno il pulsante per entrare.' : 'Quando ci siete tutti, dai il via.') : 'Sei dentro. Si parte quando ' + nm(t.h) + ' dà il via.') :
+      t.ph === 'prep' ? `Incontro ${t.i + 1} di ${t.sch.length}: ${m.map(nm).join(' contro ')}. Mappa: ${SIM.MAPS[t.mp].name}. ` + (t.rl ? `Regola: ${SIM.RULES[t.rl].name}. ${SIM.RULES[t.rl].info} ` : '') + (plays ? (rd[me] ? 'Sei pronto, attendo gli altri.' : 'Ritocca il castello e premi Pronto.') : 'Tu guardi in diretta.') :
       t.ph === 'end' ? (win.length > 1 ? 'Parità in testa: ' + win.join(' e ') + '.' : 'Vince ' + win[0] + '!') :
       t.ph === 'res' ? 'Incontro finito.' : 'Partita in corso.';
     const tb = $('tab'); tb.textContent = ''; const hr = mk('tr'); hr.append(mk('th', 'Giocatore'), mk('th', 'Vinte', 'n'), mk('th', 'Punti', 'n'), mk('th', '')); tb.append(hr);
     t.pl.map((p, i) => i).sort((a, b) => t.sc[b] - t.sc[a] || t.w[b] - t.w[a]).forEach(i => {
       const r = mk('tr'), n = mk('td'), d = mk('span', undefined, 'dot'), x = mk('td', undefined, 'n'); d.style.background = on[i] ? '#138a86' : '#fff'; n.append(d, t.pl[i].n + (i === me ? ' (tu)' : ''));
-      if (t.ph === 'lobby' && H && i) { const b = mk('button', 'Togli'); b.onclick = () => NET.kick(i); if (t.pl[i].b) x.append(b); } else x.textContent = !on[i] ? 'Scollegato' : rd[i] && m.includes(i) ? 'Pronto' : '';
+      if (t.ph === 'lobby' && H && i !== t.h) { const b = mk('button', 'Togli'); b.onclick = () => NET.kick(i); if (t.pl[i].b) x.append(b); } else x.textContent = !on[i] ? 'Scollegato' : rd[i] && m.includes(i) ? 'Pronto' : '';
       r.append(n, mk('td', t.w[i], 'n'), mk('td', t.sc[i], 'n'), x); tb.append(r);
     });
     const hs = $('hostset'); hs.textContent = '';
     if (t.ph === 'lobby' && H) {
       const sel = (lab, o, v, f) => { const l = mk('label', lab), e = mk('select'); for (const k in o) { const q = mk('option', o[k]); q.value = k; e.append(q); } e.value = v; e.onchange = () => f(e.value); l.append(e); l.style.flex = '1 1 180px'; hs.append(l); };
       if (t.pl.length === 3) sel('Formula', FMT, t.fmt, v => NET.set('fmt', v));
-      sel('Mappa', MAPN, t.map || 0, v => NET.set('map', +v));
+      sel('Mappa', { ...MAPN, [SURE]: 'A turno, con uno scarto' }, t.map || 0, v => NET.set('map', +v)); sel('Regola speciale', RULEN, t.rule || 0, v => NET.set('rule', +v));
       sel('Durata', { 1: 'Breve', 2: 'Media (doppia)', 3: 'Lunga (tripla)' }, t.legs, v => NET.set('legs', +v));
       if (P2P) {
         const l = mk('div', undefined, 'code'), q = mk('strong', P2P.code), b = mk('button', 'Copia codice', 'go'); q.id = 'bigcode'; l.append(mk('span', 'Codice del torneo'), q); l.style.flex = '1 1 100%';
@@ -1708,6 +1859,7 @@ const APP = (() => {
       }
       if (t.pl.length < 3) { const b = mk('button', 'Aggiungi un bot'); b.onclick = NET.addBot; hs.append(b); }
     } else hs.append(mk('p', 'Duello: 3 punti a chi vince. Mischia: 3 al primo, 1 al secondo. Pareggio: 1 a testa.'));
+    before(t, me, plays); numbers(t);
     const ul = $('sch'); ul.textContent = ''; if (!t.sch.length || t.ph === 'lobby') ul.append(mk('li', 'Il calendario nasce al via.'));
     else t.sch.forEach((q, i) => ul.append(mk('li', q.map(nm).join(' – '), t.ph === 'end' || i < t.i || (i === t.i && t.ph === 'res') ? 'done' : i === t.i ? 'now' : '')));
     const R = $('ready'), F = $('force'); R.hidden = F.hidden = true; R.disabled = false;
@@ -1718,10 +1870,10 @@ const APP = (() => {
     if (t.ph === 'res' && H) set(R, t.i + 1 < t.sch.length ? 'Prossimo incontro' : 'Vedi il podio', () => NET.next());
     if (t.ph === 'end' && H) set(R, 'Rivincita', () => NET.again());
   }
-  function quit() { NET.leave(); if (P2P && P2P.client) P2P.own(); seenKey = ''; editing = trying; show(trying ? 'ed' : 'home'); trying = false; home(); }
+  function quit() { NET.leave(); if (P2P) P2P.own(); seenKey = ''; editing = trying; show(trying ? 'ed' : 'home'); trying = false; home(); }
   // Uscire durante un incontro è definitivo: il primo tocco chiede conferma
   let askT = 0; const askQuit = () => { if (performance.now() - askT < 2600) quit(); else { askT = performance.now(); toast('Tocca di nuovo Esci per abbandonare'); } };
-  NET.changed = route;
+  NET.changed = route; NET.note = toast;
   $('nick').value = store.get('nick', ''); $('nick').onchange = e => NET.name(e.target.value.trim());
   $('host').onclick = () => { NET.create(); route(); }; $('upd').onclick = () => P2P.refresh();
   $('join').onclick = () => { const v = $('code').value; if (!P2P.ok(v)) return toast('Il codice ha 5 caratteri, per esempio K7PQ4'); P2P.join(v); $('code').blur(); home(); }; $('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
@@ -1731,7 +1883,7 @@ const APP = (() => {
   $('t1').onclick = () => { NET.train(1); route(); }; $('t2').onclick = () => { NET.train(2); route(); };
   $('try').onclick = () => { if (NET.t && !NET.local) return toast('Prima finisci il torneo'); if (!SIM.check(slots[slot]).ok) return toast(SIM.check(slots[slot]).err); NET.train(1); trying = true; editing = false; route(); };
   $('toEd').onclick = $('lobEd').onclick = () => { editing = true; show('ed'); };
-  $('edBack').onclick = () => { editing = false; if (!SIM.check(slots[slot]).ok) toast('Castello non valido: useresti la Rocca classica'); show(NET.t || NET.join_ ? 'lob' : 'home'); sig = ''; route(); };
+  $('edBack').onclick = () => { editing = false; if (!SIM.check(slots[slot]).ok) toast('Castello non valido: useresti la Rocca classica'); NET.touch(); show(NET.t || NET.join_ ? 'lob' : 'home'); sig = ''; route(); };
   $('leave').onclick = () => !NET.t || NET.t.ph === 'lobby' || NET.t.ph === 'end' ? quit() : askQuit();
   const snd = () => { $('snd').textContent = 'Suoni: ' + (GAME.mute() ? 'no' : 'sì'); }; $('snd').onclick = () => { GAME.mute(!GAME.mute()); snd(); }; snd();
   function cast() { // la ciurma in parata
@@ -1791,7 +1943,7 @@ const ED = (() => {
   $('preset').append(new Option('Modelli…', '')); SIM.PRESETS.forEach((p, i) => $('preset').append(new Option(p.name, i))); $('preset').onchange = e => { if (e.target.value) put(SIM.PRESETS[e.target.value].s); e.target.value = ''; };
   $('undo').onclick = () => { if (hist.length) put(hist.pop(), false); }; $('clear').onclick = () => put('....wK'.padEnd(SIM.LEN, '.')); addEventListener('resize', () => draw()); return { draw };
 })();
-APP.route(); if (traded) APP.toast('La gelatina ora costa di più: nei tuoi castelli ne ho cambiata una parte in pietra');
+APP.route(); if (traded) APP.toast('Gelatina e ferro ora costano di più: nei tuoi castelli ne ho cambiata una parte in pietra');
 
 </script>
 </body></html>
