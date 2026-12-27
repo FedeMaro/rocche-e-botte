@@ -20,4 +20,6 @@ Paglia, legno, pietra, sughero, muschio (ricresce), rame (carica la Furia), cris
 
 ## File
 
+Si lavora su `sviluppo.html` e sui file `.js`; `node build.js` li unisce in `index.html`, la pagina che si gioca. Così un aggiornamento arriva tutto insieme e mai a pezzi.
+
 `sim.js` motore deterministico e valori di armi e blocchi, `draw.js` disegni, `game.js` partita, `net.js` torneo e sincronizzazione, `p2p.js` collegamento, `app.js` schermate.

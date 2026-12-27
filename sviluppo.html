@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Rocche &amp; Botte</title>
+<meta name="claude:search" content="Gioco multiplayer a turni di artiglieria: due o tre amici costruiscono un castello di stanze su ruote, ci fanno abitare una squadra scelta tra 23 personaggi e si sparano finché crolla la Gran Botte. I castelli si muovono, scivolano, saltano e finiscono in acqua. Tornei a duelli e mischia, bot per allenarsi. Cartone animato colorato, sempre in orizzontale. Carri armati, castelli, fisica, PvP.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#3cc3f2;--ink:#2a1430;--red:#e0322a;--cream:#fffaf0;--blue:#0f6fc0;--sun:#ffc62b}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--sky);color:var(--ink);font:700 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,10vw,88px);color:#fff;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;letter-spacing:.01em}h2{font-size:30px}h3{font-size:20px}p{margin:0}
+button,select,input{font:800 16px/1.15 Nunito,system-ui,sans-serif;color:var(--ink);min-height:46px;border:3px solid var(--ink);border-radius:16px;background:#fff;padding:8px 16px}
+button{-webkit-touch-callout:none;cursor:pointer;box-shadow:0 5px 0 var(--ink);user-select:none;-webkit-user-select:none;touch-action:manipulation}button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button.go{background:var(--red);color:#fff}button.y{background:var(--sun)}button:disabled{filter:grayscale(.7);opacity:.6;cursor:default}button.on{background:var(--blue);color:#fff}
+:focus-visible{outline:4px solid #fff;outline-offset:1px;box-shadow:0 0 0 7px var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.scr{min-height:100%;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.in{max-width:1080px;margin:auto;display:grid;gap:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}#cast{width:100%;height:clamp(150px,24vw,230px);display:block}
+.hero{text-align:center;display:grid;gap:6px;justify-items:center}#lead{font-size:19px;font-weight:900;max-width:32em}
+.panel{background:var(--cream);border:4px solid var(--ink);border-radius:24px;padding:18px;display:grid;gap:14px;align-content:start;box-shadow:0 7px 0 var(--ink)}
+.two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+#code{text-transform:uppercase;letter-spacing:.14em}.code{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 16px}.code strong{font:400 44px/1 'Lilita One',sans-serif;letter-spacing:.1em;color:var(--red);user-select:all;-webkit-user-select:all}.code button{margin-left:auto}
+label{display:grid;gap:4px}label input,label select{width:100%}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;border-bottom:3px solid #2a143022}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;border:3px solid var(--ink);margin-right:8px;vertical-align:-2px}
+ol,ul{margin:0;padding-left:22px}.sch{list-style:none;padding:0;display:grid;gap:6px}.sch li{padding:8px 12px;border-radius:12px;background:#fff}.sch .now{background:var(--blue);color:#fff}.sch .done{opacity:.6}
+/* schermate sempre orizzontali: col telefono dritto vengono ruotate */
+.land{position:fixed;left:0;top:0;width:var(--lw,100vw);height:var(--lh,100vh);transform-origin:0 0;container-type:size;overflow:hidden;background:var(--sky)}
+.rot .land{transform:rotate(90deg) translateY(-100%)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;inset:8px 10px auto;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.hp{flex:1;max-width:260px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:2px 10px 6px;font-size:14px}.hp div{height:11px;background:#2a143026;border-radius:6px;overflow:hidden}.hp i{display:block;height:100%;transition:width .3s}.hp p{display:flex;gap:6px;margin:0;white-space:nowrap}.hp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.hp b{font-weight:900}.hp.out{opacity:.45}.hp.now{background:#ffe58a}
+.chip{font:400 20px/40px 'Lilita One',sans-serif;background:var(--ink);color:#fff;border-radius:14px;padding:0 12px;min-width:52px;text-align:center;white-space:nowrap}.chip.hot{background:var(--red)}
+#hud .sp{flex:1}#hud button{pointer-events:auto;min-height:44px;padding:4px 12px;font-size:14px;box-shadow:none}
+#ctl{position:absolute;inset:auto 10px 10px;display:flex;align-items:flex-end;gap:10px;pointer-events:none}#ctl>*{pointer-events:auto}
+#mv{display:grid;grid-template-columns:54px 54px;gap:6px}#mv button{padding:0;height:54px;touch-action:none}#mv svg{display:block;margin:auto}#fuel{grid-column:1/3;height:12px;border:3px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden}#fuel i{display:block;height:100%;background:#35b34a}
+#mv .off{opacity:.45}#bag{position:relative}#bag.on{background:var(--sun)}#bag b{position:absolute;right:-4px;top:-6px;min-width:24px;font-size:14px;line-height:20px;background:var(--sun);border:2px solid var(--ink);border-radius:11px}
+#gad{position:absolute;right:10px;bottom:94px;font:400 19px 'Lilita One',sans-serif;min-height:50px;z-index:2}.idle #gad{display:none}#game:has(#gad:not([hidden])) #tip{left:130px;right:216px;max-width:none}
+#tray,#act,#mv{transition:opacity .15s}.aiming #tray,.aiming #act,.aiming #mv,.aiming #gad{opacity:.3}
+#kit{position:absolute;left:130px;bottom:92px;width:min(400px,58%);z-index:4;background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:8px;display:grid;gap:6px;box-shadow:0 6px 0 var(--ink)}#kit button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:4px 10px;box-shadow:none;font-size:14px;font-weight:700}#kit strong{display:block;font:400 17px 'Lilita One',sans-serif}#kit p{font-size:14px;text-align:center}
+#tray{flex:1;display:flex;justify-content:center;gap:6px}#tray button{position:relative;flex:0 1 70px;height:70px;padding:0;display:grid;place-items:center;overflow:hidden;border-radius:18px;background:#fff}#tray button.sel{background:var(--sun);transform:translateY(-8px)}#tray button.free{background:#d8f5c8}#tray button.free.sel{background:#9be36f}#tray canvas{max-width:96%;height:auto!important;aspect-ratio:1}#tray b{position:absolute;inset:0;display:grid;place-items:center;font:400 30px 'Lilita One',sans-serif;color:#fff;background:#2a1430a8}#tray .dead{opacity:.25}
+#fire{width:104px;height:70px;font:400 25px 'Lilita One',sans-serif;border-radius:22px;padding:0}
+#tip{position:absolute;left:0;right:0;bottom:94px;margin:auto;width:fit-content;max-width:54%;background:var(--ink);color:#fff;border-radius:14px;padding:5px 14px;font-size:14px;text-align:center;pointer-events:none}
+#how{position:absolute;inset:62px 0 auto;margin:auto;width:min(460px,76%);z-index:3;background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:10px 16px;display:grid;grid-template-columns:66px minmax(0,1fr);gap:14px;align-items:center;font-size:16px;line-height:1.3;box-shadow:0 6px 0 var(--ink);pointer-events:none}#how strong{font:400 22px 'Lilita One',sans-serif}
+#big{position:absolute;inset:62px 0 auto;text-align:center;font:400 clamp(28px,5cqw,64px)/1 'Lilita One',sans-serif;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;pointer-events:none}
+#act{width:104px;display:flex;justify-content:flex-end}#rage{position:relative;width:104px;height:70px;border-radius:22px;padding:0;overflow:hidden;font:400 19px 'Lilita One',sans-serif;box-shadow:none}#rage i{position:absolute;inset:auto 0 0;background:#ffb52b}#rage span{position:relative}#rage.full{background:var(--red);color:#fff}#rage.full i{background:var(--red)}#rage.armed{outline:5px solid var(--sun)}.idle #rage{opacity:.7}
+#fire{display:none}.self:not(.idle) #fire,.idle.tapnow #fire{display:block}.self:not(.idle) #rage,.tapnow #rage{display:none}.idle.tapnow #tip{visibility:visible}.tapnow #fire{background:var(--sun);color:var(--ink)}
+.idle #ctl #mv,.idle #tip{visibility:hidden}.idle #tray{opacity:.75}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;z-index:9;width:max-content;max-width:92%;text-align:center}
+#edin{height:100%;padding:8px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 14px}
+#edtop{grid-column:1/3;display:flex;gap:8px;align-items:center}#edtop h2{margin-right:auto}#edtop button,#edtop select{min-height:44px;padding:6px 12px;font-size:15px;box-shadow:0 3px 0 var(--ink)}#edtop select{max-width:150px}
+#grid{touch-action:none;border:4px solid var(--ink);border-radius:20px;display:block;cursor:crosshair;align-self:start}
+#shop{overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;gap:8px;align-content:start;padding:0 4px 10px}
+.meter{height:24px;border:3px solid var(--ink);border-radius:13px;background:#fff;overflow:hidden;flex:1 1 90px}.meter i{display:block;height:100%;background:#35b34a}.meter.bad i{background:var(--red)}
+#info{position:sticky;top:0;z-index:2;background:var(--cream);border:3px solid var(--ink);border-radius:18px;padding:6px 12px;display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;align-items:center;min-height:84px;font-size:15px;line-height:1.25}#info strong{font:400 20px 'Lilita One',sans-serif}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:7px}.pal button{position:relative;display:grid;justify-items:center;padding:2px;font-size:13px;box-shadow:none;border-radius:16px;min-height:66px}.pal canvas{pointer-events:none}.pal span{position:absolute;right:-2px;bottom:-2px;background:var(--sun);border:3px solid var(--ink);border-radius:12px;min-width:28px;text-align:center;color:var(--ink);font-weight:900}
+@container (max-width:760px){#gad{bottom:86px;min-height:44px;font-size:17px}#kit{left:112px;bottom:84px}#tray button{height:58px}#mv{grid-template-columns:46px 46px}#mv button{height:46px;min-height:46px}#fire,#rage{width:92px;height:62px}#act{width:92px}#tray{gap:4px}#ctl{gap:6px}#edtop h2{display:none}#edtop{gap:5px}#edtop button,#edtop select{padding:4px 8px;font-size:14px}#edtop select{max-width:100px;margin-right:auto}}
+@container (max-height:460px){.pal{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px}.pal button{min-height:58px}.pal canvas{width:46px!important;height:46px!important}#info{min-height:74px}#info canvas{width:54px!important;height:54px!important}#tip{bottom:84px}#hud{top:6px}}
+@media(prefers-reduced-motion:reduce){.hp i{transition:none}}
+</style></head><body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<main id="home" class="scr"><div class="in">
+ <div class="top"><button id="snd">Suoni: sì</button><claude-share></claude-share></div>
+ <div class="hero"><h1>Rocche &amp; Botte</h1><canvas id="cast" aria-hidden="true"></canvas><p id="lead">Un castello su ruote, una ciurma di matti e un bersaglio solo: la Gran Botte dei tuoi amici.</p></div>
+ <div class="two">
+  <section class="panel"><h2>Torneo online</h2>
+   <label>Il tuo nome<input id="nick" maxlength="14" autocomplete="off" placeholder="Es. Volpe"></label>
+   <div id="rooms" class="row"></div>
+   <button id="host" class="go" disabled>Crea un torneo</button><div id="byCode" class="row" hidden><label style="flex:1 1 150px">Hai un codice?<input id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Es. K7PQ4"></label><button id="join" class="y" style="align-self:end">Entra</button></div><button id="upd" class="go" hidden>Aggiorna la pagina</button><p id="net">Collegamento alla stanza…</p><button id="resume" hidden>Riprendi il torneo interrotto</button></section>
+  <section class="panel"><h2>Il tuo castello</h2><p id="mysetup"></p><button id="toEd" class="y">Apri l’officina</button>
+   <h3>Allenamento</h3><label>Mappa<select id="tmap"></select></label><div class="row"><button id="t1">Duello con un bot</button><button id="t2">Mischia con 2 bot</button></div></section>
+ </div>
+ <section class="panel"><h2>Come si gioca</h2><ul><li>Si gioca a turni. Nel tuo turno muovi il castello con le frecce, scegli un personaggio, premi sullo schermo, tira indietro come una fionda e lascia: il colpo parte subito.</li><li>Più tiri, più va forte. Se torni al punto di partenza annulli. I puntini mostrano solo l’inizio del volo, e una scia chiara ricorda come partiva il tuo ultimo tiro.</li><li>Tieni premuto un personaggio, nei pulsanti o nella sua stanza, per vedere come funziona.</li><li>Il campo è chiuso ad anello: un colpo che esce da un lato rientra dall’altro, quindi puoi colpire anche passando da fuori.</li><li>Le mappe hanno più livelli. ▲ fa saltare il castello; vicino a molle, ascensori e portali compare un pulsante giallo per usarli. Ponti e isole si rompono sotto i colpi, e chi cade si fa male.</li><li>Nello zaino hai mongolfiera, teletrasporto e ponte portatile: uno per turno, senza rinunciare al tiro. Altri arrivano con le casse.</li><li>I personaggi con lo sfondo verde sono mosse gratis: li usi e puoi ancora sparare.</li><li>Alcuni colpi hanno un comando in volo: tocca lo schermo mentre volano per aprirli, accelerarli o farli tornare indietro.</li><li>La Furia si carica con i danni fatti e subiti: quando è piena, attivala per un tiro molto più potente.</li><li>Le casse col paracadute danno vita, Furia, scudo o ricariche: raggiungile col castello o colpiscile.</li><li>I personaggi abitano nelle stanze. Un colpo rompe prima il muro, poi ferisce chi è dentro. Se il muro cede, chi ci abita scappa in una stanza libera accanto: se non c’è, resta allo scoperto.</li><li>La vita è in percentuale. Sotto ogni personaggio c’è una barretta fissa; quella dei muri compare quando li colpisci e poi sparisce.</li><li>Tocca una stanza, tua o nemica, per vedere quanto regge. Nel tuo turno puoi spostare gratis chi hai scelto, anche la Gran Botte, in una stanza libera vicina: toccala due volte.</li><li>I crolli ammaccano le stanze ma non le distruggono, e in un turno la Gran Botte può perdere al massimo il 40% della vita.</li><li>Il vento cambia a ogni turno. Chi finisce il turno in acqua perde vita, e dopo 8 giri l’acqua sale.</li><li>Spingi, attira e fai cadere: i castelli scivolano, si scontrano e si ammaccano nelle cadute.</li></ul></section>
+</div></main>
+<main id="lob" class="scr" hidden><div class="in">
+ <div class="top"><h2 id="lt"></h2><button id="leave">Esci</button></div><p id="ls" role="status"></p>
+ <div class="two"><section class="panel"><h3>Classifica</h3><table id="tab"></table><div id="hostset" class="row"></div></section>
+ <section class="panel"><h3>Incontri</h3><ul class="sch" id="sch"></ul></section></div>
+ <div class="row"><button id="lobEd" class="y">Cambia castello</button><button id="ready" class="go"></button><button id="force"></button></div>
+</div></main>
+<main id="ed" class="land" hidden><div id="edin">
+ <div id="edtop"><h2>Officina</h2><div id="slots" style="display:flex;gap:6px"></div><select id="preset" aria-label="Carica un modello"></select><button id="undo">Annulla</button><button id="clear">Svuota</button><button id="try" class="y">Prova</button><button id="edBack" class="go">Salva</button></div>
+ <canvas id="grid" aria-label="Griglia del castello, il nemico è a destra"></canvas>
+ <div id="shop"><div id="info"></div><div class="row"><b id="cost"></b><div class="meter" id="meter"><i></i></div><span id="msg" role="status"></span></div><h3>1. Costruisci le stanze</h3><div class="pal" id="pm"></div><h3>2. Fai entrare la ciurma, massimo 6</h3><div class="pal" id="pu"></div></div>
+</div></main>
+<div id="game" class="land" hidden><canvas id="cv"></canvas><div id="hud"></div><div id="big" role="status"></div><div id="tip"></div><button id="gad" class="y" hidden></button><div id="kit" hidden></div><div id="how" role="status" hidden></div>
+ <div id="ctl"><div id="mv"><button id="mj" aria-label="Salta"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M3 18 13 6l10 12z" fill="#2a1430"/></svg></button><button id="bag" aria-label="Oggetti da viaggio"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M10 8V6a4 4 0 0 1 8 0v2" fill="none" stroke="#2a1430" stroke-width="3"/><rect x="5" y="8" width="18" height="17" rx="5" fill="#ff9ac0" stroke="#2a1430" stroke-width="3"/><path d="M9 17h10" stroke="#2a1430" stroke-width="3"/></svg><b id="bagn">3</b></button><button id="ml" aria-label="Muovi a sinistra"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M18 3 6 13l12 10z" fill="#2a1430"/></svg></button><button id="mr" aria-label="Muovi a destra"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M8 3l12 10L8 23z" fill="#2a1430"/></svg></button><div id="fuel"><i></i></div></div><div id="tray"></div><div id="act"><button id="rage"><i></i><span>Furia</span></button><button id="fire" class="go">Usa!</button></div></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="sim.js"></script><script src="draw.js"></script><script src="store.js"></script><script src="peerjs.min.js"></script><script src="p2p.js"></script><script src="net.js"></script><script src="game.js"></script><script src="app.js"></script>
+</body></html>
