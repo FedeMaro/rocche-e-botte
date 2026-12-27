@@ -42,7 +42,7 @@ function STAGE(o) {
   // ---- telecamera: inquadra il rettangolo b = { x0, x1, y0, y1 } di un campo largo `world`, con lo zoom del giocatore sopra
   st.look = (b, world, dt, snap) => {
     const { x0, x1, y0, y1 } = b, { W, H } = st, high = Math.max(0, Math.min(1, (y1 - y0 - 13) / 5)); // scene alte: si usa anche lo spazio dietro ai pulsanti
-    const pt = 58 - high * 8, pb = Math.min(96, H * .2) * (1 - high * .25), u = Math.min(W / (x1 - x0), (H - pt - pb) / (y1 - y0), 72), k = snap ? 1 : 1 - Math.exp(-dt * (st.zoom ? 16 : 3.6)); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < world + 6) cx = Math.max(hw - 3, Math.min(world + 3 - hw, cx)); cx = Math.max(cx, x1 - W / 2 / u);
+    const pt = 58 - high * 8, pb = Math.min(96, H * .2) * (1 - high * .25), u = Math.min(W / (x1 - x0), (H - pt - pb) / (y1 - y0), 72), k = snap ? 1 : 1 - Math.exp(-dt * (st.zoom ? 16 : 3.6)); let cx = (x0 + x1) / 2; const hw = W / u / 2; if (hw * 2 < world + 6) cx = Math.max(hw - 3, Math.min(world + 3 - hw, cx)); else cx = world / 2; cx = Math.max(cx, x1 - W / 2 / u);
     let cy = y0 + (H / 2 - pb) / u, z = u; autoU = u; if (st.zoom && !o.canZoom()) st.zoom = null; // terreno appoggiato sopra i pulsanti
     if (st.zoom) { const q = st.zoom; z = u * q.k; const rx = W / 2 / u - W / 2 / z, ry = H / 2 / u - H / 2 / z; cx = q.x = Math.max(cx - rx, Math.min(cx + rx, q.x)); cy = q.y = Math.max(cy - ry, Math.min(cy + ry, q.y)); }
     V.u += (z - V.u) * k; V.x += (cx - V.x) * k; V.y += (cy - V.y) * k;

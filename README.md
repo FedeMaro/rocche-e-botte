@@ -35,7 +35,7 @@ I browser provano a collegarsi direttamente con [PeerJS](https://peerjs.com) (li
 
 ## Castle smashers, in breve
 
-Mappe: Colline, Ponte sul canyon, Isole nel cielo, Miniera a due piani, Rocca dei portali. Ci si muove con frecce, salto (▲), molle, ascensori, portali e tre oggetti da viaggio: mongolfiera, teletrasporto, ponte portatile. Il campo è chiuso ad anello: un colpo che esce da un lato rientra dall'altro.
+Mappe: Colline, Ponti sul canyon, Isole nel cielo, Miniera a due piani, Rocca dei portali. Ci si muove con frecce, salto (▲), molle, ascensori, portali e tre oggetti da viaggio: mongolfiera, teletrasporto, ponte portatile. Il campo è chiuso ad anello: un colpo che esce da un lato rientra dall'altro.
 
 Materiali: paglia, legno, pietra, sughero, muschio (ricresce), rame (carica la Furia), cristallo (chi ci spara da dentro fa più danni), gelatina (rimanda un colpo, poi si sgonfia), ferro, piombo (pesa: meno spinte, meno benzina). Prezzi e resistenze stanno in `MAT`, le regole speciali in `RULES`, in `castle/sim.js`.
 

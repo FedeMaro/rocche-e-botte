@@ -6,7 +6,7 @@ const SIM_SRC = () => {
   const TPS = 30, DT = 1 / TPS, COLS = 5, ROWS = 5, Z = 1.4, G = 13, BASE = .9, HALF = 3.5, CELL = .25;
   // Il castello è fatto di stanze (muri) che possono ospitare qualcuno. Setup = 50 caratteri: muro + ospite per casella, dal basso.
   const LEN = COLS * ROWS * 2, CAP = .4; // CAP = quota massima di Gran Botte che si può perdere in un turno
-  const BUDGET = 120, MAX_UNITS = 6, OVERHANG = 2, START = 75, TURN = 40 * TPS, FUEL = 8, FLOOD = 8;
+  const BUDGET = 120, MAX_UNITS = 6, OVERHANG = 2, START = 75, TURN = 40 * TPS, FUEL = 14, FLOOD = 10;
 
   const MAT = {
     w: { name: 'Stanza di legno', hp: 100, cost: 2, burn: 1.1, info: 'Costa poco, ma brucia in fretta.' },
@@ -55,10 +55,10 @@ const SIM_SRC = () => {
   const GIFT = { h: 'Vita +70', r: 'Furia piena', c: 'Tutti pronti', o: 'Scudo', M: 'Mongolfiera +1', W: 'Teletrasporto +1', P: 'Ponte +1' };
   // Mappe a più livelli. Il terreno si scava, le piattaforme (S.plat) si rompono asse per asse; dal basso ci si passa attraverso, dall'alto reggono.
   const MAPS = [
-    { name: 'Colline', info: 'Prati e buche, tutto a terra.' },
-    { name: 'Ponte sul canyon', info: 'Un ponte di legno su un burrone: se si rompe si cade. Le molle in fondo riportano su.' },
-    { name: 'Isole nel cielo', info: 'Isole sospese a tre altezze. Chi cade trova una molla.' },
-    { name: 'Miniera a due piani', info: 'Un ascensore a testa porta al piano di sopra.' },
+    { name: 'Colline', info: 'Un colle da conquistare, dossi per ripararsi.' },
+    { name: 'Ponti sul canyon', info: 'Ponti di legno sui burroni: se si rompono si cade. Le molle in fondo riportano su.' },
+    { name: 'Isole nel cielo', info: 'Isole sospese a più altezze, con un riparo alle spalle. Chi cade trova una molla.' },
+    { name: 'Miniera a due piani', info: 'Un ascensore a testa porta al piano di sopra. Quello in mezzo è di chi ci arriva.' },
     { name: 'Rocca dei portali', info: 'Un altopiano da conquistare. Nei portali passano castelli e colpi.' }
   ];
   const ITEM = [
@@ -75,7 +75,7 @@ const SIM_SRC = () => {
     { name: 'Turni lampo', info: 'Solo 16 secondi per turno.' },
     { name: 'Pioggia di casse', info: 'Una cassa nuova quasi a ogni turno.' }
   ];
-  const DIG = 1.2, JUMP = 3, FLY = 150, WARP = 18, THICK = { b: .5, r: 1.4, l: .5 };
+  const DIG = 1.2, JUMP = 3, FLY = 150, WARP = 26, THICK = { b: .5, r: 1.4, l: .5 };
   const spec = t => UNIT[t] || HOST[t] || MAT[t], abs = Math.abs, sqrt = Math.sqrt, floor = Math.floor;
 
   function unstable(has) {
@@ -125,16 +125,22 @@ const SIM_SRC = () => {
   const rnd = S => { S.rs = (Math.imul(S.rs, 1664525) + 1013904223) >>> 0; return (S.rs >>> 8) / 16777216; };
 
   function create(setups, seed, map, rule) {
-    const n = setups.length, W = n > 2 ? 54 : 40; if (!MAPS[map]) map = 0; if (!RULES[rule]) rule = 0;
+    const n = setups.length, W = n > 2 ? 84 : 64; // campo ad anello: i castelli partono tutti alla stessa distanza, da un lato e dall'altro
+    if (!MAPS[map]) map = 0; if (!RULES[rule]) rule = 0;
     const S = { tick: 0, W, n, map, rule, len: rule === 5 ? 16 * TPS : TURN, st: setups.map(() => ({ d: 0, b: 0, k: '', s: 0, h: 0, r: 0, o: 0 })), now: null, who: -1, plat: [], gad: [], cliff: [], rs: (seed >>> 0) || 1, rs0: (seed >>> 0) || 1, ground: [], water: 0, forts: [], shots: [], queue: [], stuck: [], crates: [], ev: [], over: 0, ranks: null, tie: false, wind: 0, turn: { p: -1, ph: 'intro', t: 0, n: 0, free: 0, still: 0, dbl: 0, rage: 0, item: 0 } };
     for (let i = 0; i < 5; i++) rnd(S);
     // colline: somma di gobbe paraboliche, spianate sotto ogni castello
-    const spots = setups.map((_, i) => n > 2 ? 9 + i * 18 : 9.5 + i * 21), N = W / CELL + 1, h = new Array(N).fill(2.6), humps = [];
-    for (let i = 0; i < (n > 2 ? 9 : 7); i++) humps.push([rnd(S) * W, 4 + rnd(S) * 6, rnd(S) * 4 - 1.3]);
-    for (let i = 0; i + 1 < n; i++) humps.push([(spots[i] + spots[i + 1]) / 2 + rnd(S) * 2 - 1, 5 + rnd(S) * 2, rnd(S) < .7 ? 1 + rnd(S) * 2.6 : -4.5]);
+    const spots = setups.map((_, i) => n > 2 ? 14 + i * 28 : map === 1 ? 14.5 + i * 35 : 16 + i * 32), N = W / CELL + 1, h = new Array(N).fill(2.6), humps = [];
+    for (let i = 0; i < (n > 2 ? 12 : 9); i++) humps.push([rnd(S) * W, 5 + rnd(S) * 6, rnd(S) * 3 - 1]);
+    // tra un castello e l'altro: un colle da conquistare con due dossi dietro cui ripararsi, oppure uno stagno tra due colli
+    const up = rnd(S) < .7, hill = 3.2 + rnd(S) * 1.4, far = 7.4 + rnd(S) * 1.6, side = 1.8 + rnd(S) * 1.2;
+    for (let i = 0; i + 1 < n; i++) { const q = (spots[i] + spots[i + 1]) / 2; humps.push([q, up ? 10 : 5.5, up ? hill : -4.5], [q - far, 5.5, up ? side : side + 1], [q + far, 5.5, up ? side : side + 1]); }
+    for (const x of [0, W]) humps.push([x, 9, side + .6]); // un dosso anche alle spalle, contro i colpi che fanno il giro largo
     for (let i = 0; i < N; i++) { const x = i * CELL; for (const [cx, w, a] of humps) { const d = (x - cx) / w; if (d > -1 && d < 1) { const q = 1 - d * d; h[i] += a * q * q; } } }
     const lv = spots.map(x => { let m = 0; for (let k = -14; k <= 14; k++) m += h[Math.round(x / CELL) + k]; return Math.max(1.4, Math.min(5, m / 29)); });
     for (let i = 0; i < N; i++) { const x = i * CELL; spots.forEach((c, j) => { const d = abs(x - c); if (d < 7) { const k = d < 4 ? 1 : (7 - d) / 3, s = k * k * (3 - 2 * k); h[i] = h[i] * (1 - s) + lv[j] * s; } }); h[i] = Math.max(-2, h[i]); }
+    for (let i = 1; i < N; i++) h[i] = Math.min(h[i], h[i - 1] + CELL * 1.05); for (let i = N - 2; i >= 0; i--) h[i] = Math.min(h[i], h[i + 1] + CELL * 1.05); // niente pareti: le ruote salgono ovunque
+    for (let j = 0; j < 4; j++) { const o = h.slice(); for (let i = 3; i < N - 3; i++) h[i] = (o[i - 3] + o[i - 2] + o[i - 1] + o[i] + o[i + 1] + o[i + 2] + o[i + 3]) / 7; } // cime e fondi tondi
     S.ground = h; if (map) build(S, spots, lv);
     S.g0 = S.ground.slice();
     setups.forEach((s, p) => {
@@ -143,13 +149,17 @@ const SIM_SRC = () => {
       let u = 1;
       for (const [w, t] of parse(s)) {
         if (w === '.') { f.grid.push(null); continue; } let o = null;
-        if (t !== '.') { const hp = spec(t).hp * (mid && t === 'K' ? 1.35 : 1); o = { t, hp, max: hp, u: t === 'K' ? 0 : UNIT[t] ? u++ : -1, cd: 0, hit: 0, ice: 0 }; if (t === 'K') f.hp = f.max = hp; }
+        if (t !== '.') { const hp = spec(t).hp * (mid && t === 'K' ? 1.5 : 1); o = { t, hp, max: hp, u: t === 'K' ? 0 : UNIT[t] ? u++ : -1, cd: 0, hit: 0, ice: 0 }; if (t === 'K') f.hp = f.max = hp; }
         f.grid.push({ t: w, hp: MAT[w].hp, max: MAT[w].hp, burn: 0, hit: 0, o });
       }
       for (const c of f.grid) if (c) f.tot += c.hp + (c.o ? c.o.hp : 0); S.forts.push(f);
     });
     S.first = floor(rnd(S) * n) % n;
+    for (let p = 0; p + 1 < n; p++) drop(S, (spots[p] + spots[p + 1]) / 2); // una cassa in mezzo da subito: conviene andarci
     return S;
+  }
+  function drop(S, x) { // una cassa dal cielo, se lì sotto c'è un posto asciutto e libero
+    const y = surf(S, x, 30).y; if (!(y > S.water + .4) || S.forts.some(f => !f.deadTick && abs(f.x - x) < 6) || S.crates.some(q => abs(q.x - x) < 5)) return false; S.crates.push({ x, y: y + 14, t: 'hrcoMWP'[floor(rnd(S) * 7)], land: false }); return true;
   }
   // ---- mappe a più livelli: tutte simmetriche, così nessuno parte avvantaggiato
   function build(S, spots, lv) {
@@ -160,25 +170,26 @@ const SIM_SRC = () => {
     const level = (a, b, y) => { for (let i = 0; i < h.length; i++) if (i * CELL >= a && i * CELL <= b) h[i] = y; };
     const spring = (x, y, tx, ty) => S.gad.push({ k: 's', x, y, tx, ty }), port = (x, y, col) => S.gad.push({ k: 'w', x, y, col, o: 0, h: 0 });
     if (m === 1) { // canyon tra un castello e l'altro, con ponte di legno
-      const hi = 6.6 + tall, half = S.n > 2 ? 4.5 : 5.25; flat(hi, 0); spots.forEach((_, p) => { lv[p] = hi; });
-      for (let p = 0; p + 1 < S.n; p++) {
-        const q = (spots[p] + spots[p + 1]) / 2, w = floor(half * 2) + 3; level(q - half, q + half, 1); wall(q - half, -1, 1, hi); wall(q + half, 1, 1, hi); plat('b', q - w / 2, hi + .06, w);
-        const out = S.n > 2 ? p ? 1 : -1 : 0; if (out) spring(q, 1, spots[p + (out > 0 ? 1 : 0)], hi); else { spring(q - 1.8, 1, spots[p] + 1, hi); spring(q + 1.8, 1, spots[p + 1] - 1, hi); }
-      }
+      const hi = 6.6 + tall; flat(hi, 0); spots.forEach((_, p) => { lv[p] = hi; });
+      // in due c'è una rupe in mezzo ai due burroni; in tre un burrone tra ogni coppia
+      const gaps = S.n > 2 ? [0, 1].map(p => [(spots[p] + spots[p + 1]) / 2 + (p ? 1.5 : -1.5), 4.25, spots[p] + 1, spots[p + 1] - 1]) : [[c - 9.2, 4.7, spots[0] + 1, c], [c + 9.2, 4.7, c, spots[1] - 1]];
+      for (const [q, half, l, r] of gaps) { const w = floor(half * 2) + 3; level(q - half, q + half, 1); wall(q - half, -1, 1, hi); wall(q + half, 1, 1, hi); plat('b', q - w / 2, hi + .06, w); spring(q - half + 3.4, 1, l, hi); spring(q + half - 3.4, 1, r, hi); }
     }
     if (m === 2) { // isole: le estreme più basse, quella centrale più alta
       flat(1.2, amp); const y0 = 6 + tall * .6, y1 = y0 + 3; spots.forEach((x, p) => { const mid = S.n > 2 && p === 1; lv[p] = mid ? y1 : y0; plat('r', x - 5.5, lv[p], 11); spring(x, 1, x, lv[p]); });
-      if (S.n > 2) for (const sd of [-1, 1]) plat('b', c + sd * 9 - 2.5, y0 + 1.5, 5); else { plat('r', c - 4.5, y1, 9); spring(c, 1, c, y1); }
+      if (S.n > 2) for (const sd of [-1, 1]) { plat('b', c + sd * 14 - 3.5, y0 + 1.5, 7); spring(c + sd * 14, 1, c + sd * 14, y0 + 1.5); } // una passerella a metà strada
+      else { plat('r', c - 4.5, y1, 9); spring(c, 1, c, y1); for (const sd of [-1, 1]) plat('b', c + sd * 7.5 - 2, y0 + 1.5, 4); }
+      const w = S.n > 2 ? 9 : 10; for (const x of [1, W - 1 - w]) plat('r', x, y0 - 2.2, w); // isolotti bassi alle spalle, per ripararsi
     }
     if (m === 3) { // due piani: ogni castello parte sul suo ascensore
-      flat(1.6, amp * .6); const hi = 10 + tall * .3; spots.forEach((x, p) => { lv[p] = 1.6; S.gad.push({ k: 'l', x, y: 0, p: S.plat.length }); S.plat.push({ k: 'l', x: x - 3.5, y: 1.8, v: 0, hi, to: 0, max: 1e9, hp: new Array(7).fill(1e9) }); });
-      for (let p = 0; p + 1 < S.n; p++) plat('b', spots[p] + 3.5, hi, floor(spots[p + 1] - spots[p] - 7));
+      flat(1.6, amp * .6); const hi = 10 + tall * .3, lift = x => { S.gad.push({ k: 'l', x, y: 0, p: S.plat.length }); S.plat.push({ k: 'l', x: x - 3.5, y: 1.8, v: 0, hi, to: 0, max: 1e9, hp: new Array(7).fill(1e9) }); }; spots.forEach((x, p) => { lv[p] = 1.6; lift(x); });
+      for (let p = 0; p + 1 < S.n; p++) { const q = (spots[p] + spots[p + 1]) / 2, w = floor(q - spots[p] - 7); lift(q); plat('b', spots[p] + 3.5, hi, w); plat('b', q + 3.5, hi, w); } // un ascensore in più a metà, da contendersi
     }
     if (m === 4) { // altopiano al centro: ci si sale saltando, con la molla o dai portali
-      const hi = 5.1, half = S.n > 2 ? 7.4 : 5.8; flat(1.8, amp * .5); level(c - half, c + half, hi); wall(c - half, 1, 1.8, hi); wall(c + half, -1, 1.8, hi); spots.forEach((x, p) => { lv[p] = S.n > 2 && p === 1 ? hi : 1.8; });
-      if (S.n < 3) plat('b', c - 3.5, hi + 5.4, 7);
+      const hi = 5.1, half = S.n > 2 ? 10 : 8.5; flat(1.8, amp * .5); level(c - half, c + half, hi); wall(c - half, 1, 1.8, hi); wall(c + half, -1, 1.8, hi); spots.forEach((x, p) => { lv[p] = S.n > 2 && p === 1 ? hi : 1.8; });
+      if (S.n < 3) plat('b', c - 4.5, hi + 5.4, 9);
       port(5, 2, 0); port(c - half + 3, hi, 0); port(W - 5, 2, 1); port(c + half - 3, hi, 1); S.gad.forEach((g, i) => { g.o = i ^ 1; }); // le molle vengono dopo, così i portali restano a coppie
-      if (S.n < 3) spring(c, hi, c, hi + 5.4); else for (const sd of [-1, 1]) spring(c + sd * 11.2, 1.8, c + sd * 4, hi);
+      if (S.n < 3) spring(c, hi, c, hi + 5.4); else for (const sd of [-1, 1]) spring(c + sd * (half + 3.8), 1.8, c + sd * (half - 3.4), hi);
     }
     spots.forEach((x, p) => { if (m !== 2) for (let i = 0; i < h.length; i++) { const d = abs(i * CELL - x); if (d < 3.6) h[i] = lv[p]; } });
     for (const g of S.gad) if (g.k !== 'l') g.y = surf(S, g.x, g.y + .6).y;
@@ -532,9 +543,9 @@ const SIM_SRC = () => {
     let p = T.p < 0 ? S.first : T.p; if (T.p >= 0) do p = (p + 1) % S.n; while (S.forts[p].deadTick);
     T.p = p; T.ph = 'play'; T.t = S.len; T.free = 0; T.item = 0; T.dbl = 0; T.rage = 0; T.n++; T.still = 0;
     if (T.n > (S.rule === 2 ? 2 : FLOOD) * S.n) { S.water += .55; S.ev.push({ e: 'flood' }); }
-    if (S.rule === 6 ? S.crates.length < 4 : T.n % 3 === 0 && S.crates.length < 2) for (let i = 0; i < 8; i++) { const x = 5 + rnd(S) * (S.W - 10), t = 'hrcoMWP'[floor(rnd(S) * 7)]; if (surf(S, x, 30).y > S.water + .4 && !S.forts.some(f => !f.deadTick && abs(f.x - x) < 6)) { S.crates.push({ x, y: surf(S, x, 30).y + 14, t, land: false }); break; } }
+    if (S.rule === 6 ? S.crates.length < S.n + 3 : T.n % 2 === 0 && S.crates.length < S.n) for (let i = 0; i < 8; i++) if (drop(S, 5 + rnd(S) * (S.W - 10))) break;
     S.wind = Math.round((rnd(S) * 6 - 3) * (S.rule === 1 ? 24 : 10)) / 10;
-    const f = S.forts[p]; f.shield = 0; f.fuel = f.ice ? 0 : Math.max(4, FUEL - lead(f) * .5); if (f.ice) f.ice--; f.mv = 0; f.up = 0;
+    const f = S.forts[p]; f.shield = 0; f.fuel = f.ice ? 0 : Math.max(6, FUEL - lead(f) * .7); if (f.ice) f.ice--; f.mv = 0; f.up = 0;
     for (const c of f.grid) if (c && c.o) { if (c.o.cd > 0) c.o.cd--; if (c.o.ice > 0) c.o.ice--; }
     for (const c of f.grid) if (c && c.t === 'V' && c.hp > 0) c.hp = Math.min(c.max, c.hp + c.max / 4);
     S.ev.push({ e: 'turn', p });
@@ -575,7 +586,7 @@ const SIM_SRC = () => {
   const packAim = (vx, vy) => Math.round((Math.max(-29, Math.min(29, vx)) + 30) * 100) * 10000 + Math.round((Math.max(-29, Math.min(29, vy)) + 30) * 100);
   // Mossa del bot: gira solo da chi ospita, quindi qui il caso è permesso
   function botPlan(S, p, err) {
-    const R = Math.random, f = S.forts[p], out = { move: 0, free: null, shot: null, rage: f.rage >= 100 }; const box = S.crates.find(q => abs(q.x - f.x) < 9); if (f.y < S.water + .8) out.move = H(S, f.x + 5) > H(S, f.x - 5) ? 1 : -1; else if (box) out.move = box.x > f.x ? 1 : -1; else if (R() < .35) out.move = R() < .5 ? 1 : -1;
+    const R = Math.random, f = S.forts[p], out = { move: 0, free: null, shot: null, rage: f.rage >= 100 }; const box = S.crates.find(q => abs(q.x - f.x) < 14 && abs(q.y - f.y) < 5); if (f.y < S.water + .8) out.move = H(S, f.x + 5) > H(S, f.x - 5) ? 1 : -1; else if (box) out.move = box.x > f.x ? 1 : -1; else if (R() < .35) out.move = R() < .5 ? 1 : -1;
     const mine = f.grid.map(c => c && c.o).filter(o => o && o.u >= 0 && o.cd <= 0), dmg = f.grid.some(c => c && c.hp < c.max * .6), core = find(f, 0);
     for (const c of mine) if (c.t === 'E' || c.t === 'o' && R() < .6 || c.t === 'r' && dmg) out.free = [c.u, 0, 0];
     if (core && core.k >= 0 && f.grid[core.k].hp <= 0) for (const [dx, dy] of [[-1, 0], [0, -1], [1, 0], [0, 1]]) { const x = core.gx + dx, y = core.gy + dy, g = x >= 0 && x < COLS && y >= 0 && y < ROWS ? f.grid[y * COLS + x] : null; if (g && !g.o && g.hp > 40) { out.free = [14, 0, y * COLS + x]; break; } }
@@ -584,7 +595,8 @@ const SIM_SRC = () => {
     for (let n = 0; n < 60; n++) {
       const g = guns.length > 1 && R() < .8 ? guns.filter(c => c.u)[floor(R() * (guns.length - (guns.some(c => !c.u) ? 1 : 0)))] || guns[0] : guns[0], foe = foes[floor(R() * foes.length)], a = find(f, g.u), tg = [];
       foe.grid.forEach((q, k) => { if (q) for (let i = !q.o ? 1 : q.o.u > 0 ? 3 : 9; i > 0; i--) tg.push(k); }); if (!tg.length) continue;
-      const k = tg[floor(R() * tg.length)], t = cellPos(foe, k % COLS, floor(k / COLS)), T = 1 + R() * 2, tx = t.x + (R() < .4 ? (t.x > a.x ? -S.W : S.W) : 0), vm = spec(g.t).v; let vx = (tx - a.x) / T - S.wind * T / 2, vy = (t.y - a.y) / T + G * T / 2;
+      const k = tg[floor(R() * tg.length)], t = cellPos(foe, k % COLS, floor(k / COLS)), T = 1 + R() * 2, far = abs(t.x - a.x) > S.W / 2, tx = t.x + ((R() < .3) !== far ? (t.x > a.x ? -S.W : S.W) : 0), // di solito per la via corta dell'anello
+        vm = spec(g.t).v; let vx = (tx - a.x) / T - S.wind * T / 2, vy = (t.y - a.y) / T + G * T / 2;
       const rate = (clear, x, y) => { const s = (clear ? 10 : 0) + spec(g.t).cost / 4 + R() * 3; if (!best || s > best.s) best = { s, u: g.u, vx: x, vy: y, q: g.t === 'q' }; };
       if (g.t === 'q') { rate(true, t.x + (R() - .5) * 2, 0); continue; }
       if (g.t === 'l') { const dx = tx - a.x, dy = t.y - a.y, d = sqrt(dx * dx + dy * dy); let ok = true; for (let i = 1; i < 60; i++) { let x = a.x + dx * i / 60; if (x < 0) x += S.W; if (x > S.W) x -= S.W; const y = a.y + dy * i / 60; if (H(S, x) > y || !inBox(f, x, y) && plank(S, x, y)) ok = false; } rate(ok, dx / d * 20, dy / d * 20); continue; }
