@@ -1,7 +1,7 @@
 # CovoHub: come è fatto e cosa deve offrire un gioco
 
-CovoHub è un sito statico in JavaScript semplice, senza librerie (a parte `peerjs.min.js` per la rete). Ospita più giochi a turni:
-**Castle smashers** (cartella `castle/`) e **Robot Wars** (cartella `robot/`). Una sola stanza col codice per tutti i giochi, fino a 4 persone.
+CovoHub è un sito statico in JavaScript semplice, senza librerie (a parte `peerjs.min.js` per la rete). Ospita più giochi:
+**Castle smashers** (cartella `castle/`), **Robot Wars** (cartella `robot/`), a turni, e **Rissa Robot** (cartella `rissa/`), dal vivo. Una sola stanza col codice per tutti i giochi, fino a 4 persone.
 
 ## File
 
@@ -13,7 +13,7 @@ CovoHub è un sito statico in JavaScript semplice, senza librerie (a parte `peer
 | `p2p.js`, `peerjs.min.js`, `store.js` | collegamento diretto e di riserva, memoria del browser | hub |
 | `giochi.js` | registro dei giochi (`GIOCHI`) e formato degli incontri | hub |
 | `stage.js` | palco comune a ogni partita: telecamera, zoom, suoni, particelle, scritte che non si coprono, reazioni, replay | comune: chi lo cambia avvisa e non rompe l'altro gioco |
-| `castle/*`, `robot/*` | un gioco ciascuno: `sim.js` motore, `draw.js` disegni, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` officina, un `.html` e un `.css` propri | il gioco |
+| `castle/*`, `robot/*`, `rissa/*` | un gioco ciascuno: `sim.js` motore, `draw.js` disegni, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` officina, un `.html` e un `.css` propri | il gioco |
 
 `node build.js` mette tutto dentro `index.html` (mai modificarlo a mano): va rifatto prima di ogni prova e di ogni commit.
 
@@ -57,6 +57,18 @@ Campi di `S` letti da rete e palco: `tick`; `W` larghezza del campo; `turn = { p
 - `create(costruzioni, seme, mappa, regola, modo)` → `S`. Nel modo `'t'` la squadra è `posto % 2`: posti 0 e 2 contro 1 e 3.
 - `bot(S, posto, B, eta, add)` chiamata a ogni tick nel turno di un bot; `B` è memoria per quel turno e quel posto (con `turn.all` è chiamata una volta per ogni bot che deve decidere), `add(azione, a, b)` manda un comando.
 - `stat.clean(q)` numeri puliti (anche da `null`), `stat.add(totale, partita)`. Il campo `s` = tiri fatti (0 = niente da mostrare).
+
+## I giochi dal vivo
+
+Con `live: 1` nell'iscrizione si gioca tutti insieme senza turni. Lo stato certo (`M.S`) avanza solo fin dove arriva il registro di chi ospita; ogni altro telefono ne disegna uno previsto (`M.V`), qualche tick più avanti, e lo ricalcola da `M.S` quando arrivano notizie. In più servono:
+
+- `sim.TPS` 60 e `sim.copy(S)`: copia svelta dello stato con `ev` vuoto (una a ogni notizia).
+- `sure`: nomi degli eventi da mostrare solo quando sono certi (un K.O., un pezzo perso). Gli altri si mostrano in anticipo e non si ripetono.
+- `slip(M, vecchio, nuovo)`: quanto si è spostata la previsione. Si somma in `M.err` e chi disegna lo assorbe un po' alla volta.
+- `bot` gira a ogni tick solo da chi ospita, e guida anche chi manca da 4 secondi.
+- `turn.ph` è `'play'` finché si combatte.
+
+I messaggi veloci passano da `P2P.fast`, un canale che può perderli. Se chi ospita chiude, un altro prende il comando in un secondo circa; se tace, dopo 6. Un tick deve costare meno di 0,1 ms, perché la previsione ne rifà molti per fotogramma.
 
 ## Gli incontri e il torneo
 

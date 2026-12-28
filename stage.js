@@ -108,7 +108,7 @@ function STAGE(o) {
   st.bubbles = () => { for (const t of st.texts) { const z = Math.max(16, V.u * (o.text || .8)) * t.z, x = X(t.x), y = Y(t.y + 1.8 * (1 - t.t)); if (x < -40 || x > st.W + 40) continue; const q = st.claim(t.s, x, y, z, t.dy); if (!q) continue; t.dy = q.d; st.label(t.s, q.x, y + q.d, z * Math.min(1, (1 - t.t) * 9 + .3), t.col); } };
 
   // ---- replay del colpo decisivo: si riparte dall'istantanea presa prima del tiro (M.snap) e si rigioca al rallentatore
-  st.film = M => { const s = M.snap; if (!s || CALM.matches || M.S.over - s.S.tick > 340) return false; st.clear(); st.rep = { key: M.key, rest: 0, hold: 1.1, end: M.S.over, cut: true, M: { ...M, me: -1, quiet: false, frac: 0, ptr: s.from, S: structuredClone(s.S) } }; return true; };
+  st.film = M => { const s = M.snap; if (!s || CALM.matches || M.S.over - s.S.tick > 340) return false; st.clear(); st.rep = { key: M.key, rest: 0, hold: 1.1, end: M.S.over, cut: true, M: { ...M, me: -1, quiet: false, frac: 0, ptr: s.from, S: structuredClone(s.S), ...M.G.live && { log: M.log.filter(c => c[0] >= s.S.tick).sort((a, b) => a[0] - b[0]) } } }; return true; }; // dal vivo il registro non è in ordine di tempo
   st.roll = dt => { // vero quando è finito
     const r = st.rep, m = r.M, S = m.S, sim = m.G.sim; if (r.hold > 0) { r.hold -= dt; m.frac = 0; return false; } const left = r.end - S.tick; r.rest += dt * sim.TPS * (left < 0 ? .7 : left < 34 ? .32 : left < 110 ? .6 : 1);
     while (r.rest >= 1) { r.rest--; const q = []; while (m.ptr < m.log.length && m.log[m.ptr][0] <= S.tick) q.push(m.log[m.ptr++]); sim.step(S, q); } m.frac = r.rest; return S.tick > r.end + 38;

@@ -1,11 +1,12 @@
 # CovoHub
 
-Il covo degli amici: minigiochi a turni nel browser, da soli contro i bot o in stanza fino a quattro persone, con una classifica sola. Nessun livello, tutto sbloccato. In partita il telefono si usa in orizzontale.
+Il covo degli amici: minigiochi nel browser, da soli contro i bot o in stanza fino a quattro persone, con una classifica sola. Nessun livello, tutto sbloccato. In partita il telefono si usa in orizzontale.
 
 ## I giochi
 
 - **Castle smashers** (`castle/`): costruisci un castello di stanze su ruote, riempilo con una ciurma scelta tra 23 personaggi e sfonda la Gran Botte degli altri. Duelli o tutti contro tutti, al massimo in tre per incontro.
 - **Robot Wars** (`robot/`): monta un robot snodato, programma tre mosse di nascosto e guardale partire insieme a quelle degli altri. Arena vista dall'alto, pezzi che si staccano. Duelli, tutti contro tutti in quattro, due contro due.
+- **Rissa Robot** (`rissa/`, in prova): gli stessi robot in una rissa dal vivo, senza turni. Più colpi prendi, più voli lontano; vince chi butta gli altri fuori dall'isola. Mosse e formule dei voli vengono da [Super Bash Folds](https://github.com/Swarek/Super_Bash_Folds) (MIT).
 
 Un gioco nuovo si aggiunge con una cartella e due iscrizioni: come è fatto e cosa deve offrire sta in `CONTRATTO.md`. La casa, la sala e la rete lo trovano da sole.
 
@@ -28,7 +29,7 @@ I browser provano a collegarsi direttamente con [PeerJS](https://peerjs.com) (li
 
 ## Se qualcuno sparisce
 
-- Se chi ospita sparisce per una dozzina di secondi, il comando passa al primo giocatore ancora collegato e la partita continua dallo stesso punto. Chi ospitava, quando torna, cerca la stanza e rientra da ospite. Dopo una ricarica veloce riprende invece a ospitare da solo.
+- Se chi ospita sparisce per una dozzina di secondi, il comando passa al primo giocatore ancora collegato e la partita continua dallo stesso punto. Nella Rissa Robot succede molto prima: circa un secondo se ha chiuso la pagina, sei o sette se è solo sparito. Chi ospitava, quando torna, cerca la stanza e rientra da ospite. Dopo una ricarica veloce riprende invece a ospitare da solo.
 - Si rientra col codice anche da una scheda nuova: il posto si ritrova dal nome.
 - Il codice ha tre "porte" dirette. Se chi ospitava si addormenta tenendo occupata la prima, chi prende il comando apre la successiva e gli altri le provano tutte.
 - Al turno di chi manca da più di 25 secondi gioca un bot.
@@ -61,4 +62,4 @@ Si lavora su `sviluppo.html`, sui file `.js` e nelle cartelle dei giochi; `node 
 | `giochi.js` | registro dei giochi e formato degli incontri |
 | `stage.js` | palco comune: telecamera, zoom, suoni, particelle, scritte, reazioni, replay |
 | `store.js` | memoria del browser |
-| `castle/`, `robot/` | un gioco ciascuno: `sim.js` motore deterministico, `draw.js` disegni, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` officina, più un `.html` e un `.css` |
+| `castle/`, `robot/`, `rissa/` | un gioco ciascuno: `sim.js` motore deterministico, `draw.js` disegni, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` officina, più un `.html` e un `.css` |

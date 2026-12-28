@@ -79,10 +79,10 @@ ol,ul{margin:0;padding-left:22px}.sch{list-style:none;padding:0;display:grid;gap
 @container (max-height:460px){.pal{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px}.pal button{min-height:58px}.pal canvas{width:46px!important;height:46px!important}.info{min-height:74px}.info canvas{width:54px!important;height:54px!important}.tip{bottom:84px}.hud{top:6px}}
 @media(prefers-reduced-motion:reduce){.hp i{transition:none}.h-eye{animation:none}}
 </style>
-<link rel="stylesheet" href="castle/castle.css"><link rel="stylesheet" href="robot/robot.css"></head><body>
+<link rel="stylesheet" href="castle/castle.css"><link rel="stylesheet" href="robot/robot.css"><link rel="stylesheet" href="rissa/rissa.css"></head><body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <main id="home" class="scr"><div class="in">
- <header class="hero"><button id="snd"></button><claude-share></claude-share><h1 id="logo" aria-label="CovoHub"></h1><p id="lead">Il covo dove ci si sfida tra amici: tanti giochi a turni, una classifica sola.</p></header>
+ <header class="hero"><button id="snd"></button><claude-share></claude-share><h1 id="logo" aria-label="CovoHub"></h1><p id="lead">Il covo dove ci si sfida tra amici: tanti giochi, una classifica sola.</p></header>
  <div class="h-home" id="cards">
   <section class="panel h-room"><h2>Entra nel covo</h2>
    <label>Il tuo nome<input id="nick" maxlength="14" autocomplete="off" placeholder="Es. Volpe"></label>
@@ -99,12 +99,17 @@ ol,ul{margin:0;padding-left:22px}.sch{list-style:none;padding:0;display:grid;gap
 </div></main>
 <!--# castle/castle.html -->
 <!--# robot/robot.html -->
+<!--# rissa/rissa.html -->
 <div id="toast" role="status" hidden></div>
 <script src="store.js"></script><script src="giochi.js"></script>
 <script src="castle/sim.js"></script><script src="castle/draw.js"></script><script src="castle/gioco.js"></script>
 <script src="robot/sim.js"></script><script src="robot/draw.js"></script><script src="robot/gioco.js"></script>
+<script src="rissa/sim.js"></script>
+<script src="rissa/gioco.js"></script>
 <script src="peerjs.min.js"></script><script src="p2p.js"></script><script src="net.js"></script><script src="stage.js"></script>
 <script src="castle/game.js"></script><script src="castle/app.js"></script>
 <script src="robot/game.js"></script><script src="robot/app.js"></script>
+<script src="rissa/game.js"></script>
+<script src="rissa/app.js"></script>
 <script src="app.js"></script>
 </body></html>

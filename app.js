@@ -161,7 +161,7 @@ const APP = (() => {
     const l = x.createRadialGradient(w / 2, -40, 20, w / 2, -40, Math.max(420, w * .6)); l.addColorStop(0, 'rgba(255,214,110,.42)'); l.addColorStop(1, 'rgba(255,214,110,0)'); x.fillStyle = l; x.fillRect(0, 0, w, h);
   }
   den(); let wide = innerWidth; addEventListener('resize', () => { den(); if (innerWidth !== wide) { wide = innerWidth; covers(); sigs.delete('prep'); if (scr === 'lob') lobby(); } });
-  return { show, toast, route, edit, edited, tryOut, quit: askQuit, finished(k) { seenKey = k; if (NET.local) quit(); else route(); } };
+  return { get editing() { return editing; }, show, toast, route, edit, edited, tryOut, quit: askQuit, finished(k) { seenKey = k; if (NET.local) quit(); else route(); } };
 })();
 for (const g of GIOCHI.list) if (g.boot) g.boot();
 NET.boot(); APP.show('home'); APP.route();

@@ -4,7 +4,7 @@
 //  h = torneo   g = partita (orologio + registro comandi)   jn/rd/su/q/ak = dati di ogni giocatore
 // Qui non c'è niente di un gioco in particolare: tutto passa dai campi di GIOCHI (vedi CONTRATTO.md).
 const NET = (() => {
-  let room = null, seen = 0, hid = '', back = null, checking = false, lastTick = 0, lone = 0, outage = 0, probe = 0, tries = 0, was = false, savedAt = 0, beatAt = 0; const pulse = new Map(); // was: la rete era su, outage: poi è caduta
+  let room = null, seen = 0, hid = '', back = null, checking = false, lastTick = 0, lone = 0, outage = 0, probe = 0, tries = 0, was = false, savedAt = 0, beatAt = 0, nap = 0; const pulse = new Map(); // was: la rete era su, outage: poi è caduta
   const alive = {}, off = {}, ems = {}, known = {}; // ultimi segni di vita, assenze, reazioni viste, castelli già usati
   const N = { on: false, dead: false, me: '', t: null, host: false, local: false, match: null, join: '', ready: '', changed() {}, note() {}, onReact() {} };
   try { N.me = sessionStorage.getItem('rb-id') || ''; if (!N.me) sessionStorage.setItem('rb-id', N.me = Math.random().toString(36).slice(2, 10)); } catch { N.me = Math.random().toString(36).slice(2, 10); }
@@ -61,8 +61,8 @@ const NET = (() => {
     const t = N.saved(), s = store.get('covo', null); if (!t) return; N.leave(); t.ep = (t.ep || 0) + 1; t.h = t.h || 0; t.pl[t.h].id = N.me;
     N.host = true; N.local = false; N.t = t; keep(t.id, 'rb-host'); lone = outage = 0; was = false; lastTick = performance.now();
     if (t.ph === 'play' || t.ph === 'res') { const M = newMatch(t), m = s.M; if (M && m && m.key === t.mk && s.v === GIOCHI.VER) { M.log = m.log; M.T = m.T; M.seq = m.seq || {}; N.match = M; } else if (t.ph === 'play') prep(); }
-    // sono stato via a lungo: può darsi che un altro abbia preso il comando, quindi prima lo cerco
-    if (P2P && RUN.includes(t.ph) && Date.now() - s.at > 7000 && t.pl.some((p, i) => !p.b && i !== t.h)) { t.ep--; seek(9000, s.code || P2P.code); } else { if (P2P) P2P.host(s.code); pub(); }
+    // sono stato via a lungo (dal vivo bastano pochi istanti): può darsi che un altro abbia preso il comando, quindi prima lo cerco
+    const L = playing(); if (P2P && RUN.includes(t.ph) && (L || Date.now() - s.at > 7000) && t.pl.some((p, i) => !p.b && i !== t.h)) { t.ep--; seek(L ? 6000 : 9000, s.code || P2P.code); } else { if (P2P) P2P.host(s.code); pub(); }
   };
   N.train = (n, g = GIOCHI.list[0].id, m = n > 1 ? 'm' : 'd') => { n = Math.min(n, GIOCHI[g].max - 1); newTour(true); for (let i = 0; i < n; i++) N.addBot(); N.start([g + (n < 2 ? 'd' : m === 't' && n < 3 ? 'm' : m) + [...Array(n + 1).keys()].join('')]); N.setReady(); }; // contro n bot, subito
   const BOTS = ['Bot Barbera', 'Bot Malvasia', 'Bot Bonarda'];
@@ -98,7 +98,7 @@ const NET = (() => {
   N.again = () => { N.t.ph = 'lobby'; N.match = null; pub(); };
   N.setReady = () => { N.ready = N.t.mk; send({ rd: N.ready, su: kits() }); hostTick(); N.changed(); };
   N.join = id => { N.join_ = id; seen = performance.now(); keep(id); N.host = N.local = false; send({ jn: id, n: nick(), id: N.me, rd: '', su: kits() }); };
-  N.leave = () => { if (N.host && !N.local && N.t && RUN.includes(N.t.ph) && N.t.pl.filter(p => !p.b).length > 1) { if (P2P) P2P.cede(); store.set('covo', null); } back = null; hid = ''; keep('', 'rb-host'); N.join_ = ''; keep(''); N.raw = ''; N.t = null; N.host = N.local = false; N.match = null; N.ready = ''; send({ jn: null, h: null, g: null, bt: null, q: null, ak: null, rd: null, su: null, vt: null }); };
+  N.leave = () => { if (N.host && !N.local && N.t && RUN.includes(N.t.ph) && N.t.pl.filter(p => !p.b).length > 1) { if (P2P) P2P.cede(); store.set('covo', null); } back = null; hid = ''; keep('', 'rb-host'); N.join_ = ''; keep(''); N.raw = ''; N.t = null; N.host = N.local = false; N.match = null; N.ready = ''; send({ jn: null, h: null, g: null, bt: null, q: null, ak: null, rd: null, su: null, vt: null, fm: null }); };
   N.rooms = () => others().map(p => clean(p.presence.h)).filter(Boolean);
   N.online = id => id === N.me || id.startsWith('bot-') || others().some(p => p.presence.id === id);
   N.readyOf = i => { const p = N.t.pl[i]; return p.b || (p.id === N.me ? N.ready === N.t.mk : others().some(o => o.presence.id === p.id && o.presence.rd === N.t.mk)); };
@@ -121,10 +121,11 @@ const NET = (() => {
   function newMatch(t) {
     const m = now_(t), G = game(t); if (!m || t.su.length !== m.p.length) return null;
     m.p.forEach((i, k) => { (known[t.pl[i].n] = known[t.pl[i].n] || {})[G.id] = t.su[k]; });
-    return { key: t.mk, ep: t.ep, G, m: m.m, S: G.create(t.su, t.sd, t.mp, t.rl, m.m), pl: m.p, me: m.p.indexOf(N.myIdx()), log: [], T: 0, at: performance.now(), rest: 0, frac: 0, done: false, seq: {}, q: [], ptr: 0, bots: {}, lag: 0 };
+    return { key: t.mk, ep: t.ep, G, m: m.m, S: G.create(t.su, t.sd, t.mp, t.rl, m.m), pl: m.p, me: m.p.indexOf(N.myIdx()), log: [], T: 0, at: performance.now(), rest: 0, frac: 0, done: false, seq: {}, q: [], ptr: 0, bots: {}, lag: 0, ...G.live && { V: null, ev: [], by: new Map(), ix: 0, lt: {}, from: {}, need: [], seen: [], sq: 0, snaps: [] } };
   }
   N.act = (u, vx, vy) => { // interi: il significato lo decide il motore del gioco
     const M = N.match; if (!M || M.me < 0) return; vx = Math.round(vx); vy = Math.round(vy);
+    if (M.G.live) { if (N.host) put(M, M.me, u, vx, vy); else { M.sq = Math.max(M.sq + 1, Date.now() * 10); M.q.push([M.sq, u, vx, vy, M.V ? M.V.tick : M.T]); if (M.q.length > 40) M.q.shift(); whisper(M, performance.now(), true); } return; }
     if (N.host) { M.log.push([M.T, M.me, u, vx, vy]); return; }
     M.q.push([Date.now() * 10 + M.q.length, u, vx, vy]); if (M.q.length > 8) M.q.shift();
     send({ q: [M.key, M.q] });
@@ -135,11 +136,12 @@ const NET = (() => {
     if (!N.local && RUN.includes(t.ph)) { // qualcuno ha preso il comando mentre non c'ero?
       const r = ps.map(p => p.presence.h && p.presence.h.id === t.id && clean(p.presence.h)).find(h => h && rank(h) > rank(t)); if (r) return yieldTo();
       if (P2P) {
+        const L = playing(); if (gap > 2500) nap = tk; else if (tk - nap > 30000) nap = 0; // nap: la mia pagina si è appena addormentata
         if (ps.some(p => p.presence.jn === t.id)) lone = outage = tries = 0; else if (!lone) lone = tk; if (P2P.wired) was = true; else if (was) outage = tk;
-        if (t.pl.some((p, i) => !p.b && i !== t.h) && (gap > 9000 || lone && tk - lone > 7000 && (outage && P2P.wired || P2P.taken > lone && tk > probe))) { probe = tk + (30000 + Math.random() * 15000) * 2 ** Math.min(4, tries++); // se resta solo cerca sempre più di rado
-          return seek(gap > 9000 ? 12000 : 8000); }
+        if (t.pl.some((p, i) => !p.b && i !== t.h) && (gap > (L ? 5000 : 9000) || lone && L && nap && tk - lone > 2500 || lone && tk - lone > 7000 && (outage && P2P.wired || P2P.taken > lone && tk > probe))) { probe = tk + (30000 + Math.random() * 15000) * 2 ** Math.min(4, tries++); // se resta solo cerca sempre più di rado
+          nap = 0; return seek(L || gap > 9000 ? 12000 : 8000); }
       }
-      if (tk - savedAt > 1000) save();
+      if (tk - savedAt > (N.match && N.match.G.live && t.ph === 'play' ? 4000 : 1000)) save();
     }
     for (const p of t.pl) if (p.b || N.online(p.id)) off[p.id] = 0; else if (!off[p.id]) off[p.id] = tk;
     if (!N.local) for (const p of ps) { // ingressi, rientri, uscite
@@ -153,8 +155,9 @@ const NET = (() => {
     }
     if (t.ph === 'prep') { const q = now_(t); if (q && q.g === '?') choice(t, ps, tk); else { votes(t, ps); if (q && q.p.every(N.readyOf)) N.go(); } }
     const M = N.match; if (!M || M.key !== t.mk || (t.ph !== 'play' && t.ph !== 'res')) return;
-    const now = performance.now(), adv = Math.min(60, Math.floor((now - M.at) / 1000 * M.G.sim.TPS));
-    if (t.ph === 'play') {
+    const now = performance.now(), adv = M.G.live ? 0 : Math.min(60, Math.floor((now - M.at) / 1000 * M.G.sim.TPS));
+    if (M.G.live) { if (!P2P) for (const p of ps) if (p.presence.fm) feed(p.presence.id, p.presence.fm); }
+    else if (t.ph === 'play') {
       for (const p of ps) {
         const k = M.pl.findIndex(i => t.pl[i].id === p.presence.id), q = p.presence.q;
         if (k < 0 || !Array.isArray(q) || q[0] !== M.key || !Array.isArray(q[1])) continue;
@@ -168,7 +171,7 @@ const NET = (() => {
       }
     }
     if (adv > 0) { M.T += adv; M.at = adv === 60 ? now : M.at + adv * 1000 / M.G.sim.TPS; }
-    if (!N.local) {
+    if (!N.local && !M.G.live) {
       let min = M.log.length;
       for (const p of ps) if (p.presence.jn === t.id) { const a = p.presence.ak; min = Math.min(min, Array.isArray(a) && a[0] === M.key && int(a[1], 0, 4000) ? a[1] : 0); }
       const s = Math.max(0, M.log.length - 35);
@@ -176,7 +179,7 @@ const NET = (() => {
     }
     N.advance();
     if (t.ph === 'play' && M.S.over) {
-      t.ph = 'res'; t.last = M.S.ranks.slice(); t.out[t.i] = M.S.ranks.join('') + (M.S.tie ? '=' : '');
+      if (M.G.live) M.done = true; t.ph = 'res'; t.last = M.S.ranks.slice(); t.out[t.i] = M.S.ranks.join('') + (M.S.tie ? '=' : '');
       const g = M.G.id; t.old[g] = t.mp; M.pl.forEach((i, k) => {
         const r = M.S.ranks[k], p = points(r, M.pl.length, M.m, M.S.tie), won = r === 0 && !M.S.tie ? 1 : 0; t.sc[i] += p; t.w[i] += won; const y = t.by[i][g] = t.by[i][g] || [0, 0]; y[0] += p; y[1] += won; if (t.st[i]) M.G.stat.add(t.st[i][g], M.S.st[k]);
       });
@@ -193,9 +196,11 @@ const NET = (() => {
     });
     t.sd = 1 + Math.floor(Math.random() * 2147483646); t.ph = 'play'; N.match = newMatch(t); pub();
   };
+  const playing = () => { const M = N.match; return M && M.G.live && N.t && N.t.ph === 'play' && !M.S.over ? M : null; };
   function clientTick() {
     if (!N.join_ || N.host) return;
-    const now = performance.now(), ps = others(), all = ps.filter(p => p.presence.h && p.presence.h.id === N.join_ ), gap = now - (N.beat || now); N.beat = now; if (gap > 3000) { seen = Math.max(seen, now - 1000); pulse.clear(); } // la pagina dormiva: non è chi ospita a mancare
+    const now = performance.now(), ps = others(), all = ps.filter(p => p.presence.h && p.presence.h.id === N.join_ ), gap = now - (N.beat || now); N.beat = now; const L = playing(); if (gap > 3000) { seen = Math.max(seen, now - 1000); pulse.clear(); if (L) L.fed = now; } // la pagina dormiva: non è chi ospita a mancare
+    const mute = L && L.fed && (now - L.fed > 3000 || P2P && P2P.gone > L.fed && now - L.fed > 500 && (L.bye = 1)); if (mute && P2P && now - (L.dial || 0) > 1500) { L.dial = now; P2P.redial(); } if (mute) for (let i = all.length; i--;) if (all[i].presence.id === hid) all.splice(i, 1); // dal vivo tre secondi di silenzio bastano (o la chiusura del collegamento): chi ospita manca, anche se il suo segnale non è ancora scaduto
     const h = all.find(p => p.presence.id === hid) || all.sort((a, b) => rank(clean(b.presence.h) || { ep: 0, h: 0 }) - rank(clean(a.presence.h) || { ep: 0, h: 0 }))[0];
     N.lost = !h; if (!h) { if (now - seen > 3000) N.changed(); if (back) { if (now > back.until) resumeHost(); } else heir(now); return; }
     if (back) { back = null; N.match = null; keep('', 'rb-host'); store.set('covo', null); if (P2P) P2P.cede(); } // il comando ormai è suo
@@ -203,7 +208,7 @@ const NET = (() => {
     const raw = JSON.stringify(h.presence.h);
     if (raw !== N.raw) { N.raw = raw; const t = clean(h.presence.h); if (t) { if (N.t && N.t.id === t.id && N.t.h !== t.h) N.note('Ora ospita ' + t.pl[t.h].n + ': si continua'); if (t.mk !== (N.t && N.t.mk)) { N.vt = null; N.ready = N.ready === t.mk ? t.mk : ''; } N.t = t;
       if (t.ph === 'play' || t.ph === 'res') { const o = N.match; if (!o || o.key !== t.mk || o.ep !== t.ep) { N.match = newMatch(t); if (N.match && o && o.key === t.mk) { N.match.q = o.q; send({ ak: [t.mk, 0] }); } } } else N.match = null; if (N.match) N.match.me = N.match.pl.indexOf(N.myIdx()); N.changed(); } } // cambiato chi ospita: si riparte dal suo registro. Chi rientra da una scheda nuova ritrova il posto un attimo dopo (me)
-    const g = h.presence.g, M = N.match;
+    const g = h.presence.g, M = N.match; if (M && M.G.live) { if (!P2P && h.presence.fm) feed(hid, h.presence.fm); return; }
     if (!M || !g || g.k !== M.key || g === M.raw) return; M.raw = g; if (Array.isArray(g.a)) M.a = g.a;
     const add = (s, l) => { if (int(s, 0, 4000) && Array.isArray(l)) l.slice(0, 40).forEach((c, i) => { if (s + i === M.log.length && Array.isArray(c) && c.length === 5 && c.every(Number.isInteger)) M.log.push(c); }); };
     const had = M.log.length; add(g.fs, g.f); add(g.s, g.l);
@@ -215,15 +220,15 @@ const NET = (() => {
   function heir(now) { // chi ospita non risponde: tocca al primo giocatore ancora collegato
     const t = N.t, me = N.myIdx(); if (!t || me < 0 || !RUN.includes(t.ph) || checking) return;
     const turn = t.pl.map((_, i) => i).filter(i => i !== t.h && !t.pl[i].b && (i === me || alive[t.pl[i].id] > seen - 9000)).indexOf(me);
-    if (turn < 0 || now - seen < (P2P ? 6000 : 10000) + turn * 9000) return;
+    const L = playing(), wait = L ? (L.bye ? 200 : 3000) + turn * 3500 : (P2P ? 6000 : 10000) + turn * 9000; if (turn < 0 || now - seen < wait) return;
     checking = true; online().then(ok => { setTimeout(() => { checking = false; }, ok ? 0 : 3000); if (ok && N.lost && N.t === t && !N.host && !back) takeover(); });
   }
   function takeover() {
     const t = N.t, M = N.match, now = performance.now(); t.ep++; t.h = N.myIdx(); probe = tries = 0; N.host = true; N.local = false; N.join_ = hid = ''; keep(''); keep(t.id, 'rb-host'); N.lost = false; lone = outage = 0; was = false; lastTick = now;
-    if (M) { M.ep = t.ep; M.at = now; M.seq = {}; (M.a || []).forEach((v, k) => { M.seq[k] = v; }); flush(M); }
+    if (M) { M.ep = t.ep; M.at = now; M.seq = {}; (M.a || []).forEach((v, k) => { M.seq[k] = v; }); if (M.G.live) { M.V = null; M.from = {}; } flush(M); }
     if (P2P) P2P.host(P2P.code); send({ jn: null, q: null, ak: null, vt: null }); N.note('Chi ospitava è sparito: ora ospiti tu, si continua'); pub();
   }
-  const flush = M => { for (const c of M.q) if (c[0] > (M.seq[M.me] || 0)) { M.seq[M.me] = c[0]; M.log.push([M.T, M.me, c[1], c[2], c[3]]); } M.q = []; };
+  const flush = M => { if (M.G.live) for (const c of M.log) M.lt[c[1]] = c[0]; for (const c of M.q) if (c[0] > (M.seq[M.me] || 0)) { M.seq[M.me] = c[0]; if (M.G.live) put(M, M.me, c[1], c[2], c[3]); else M.log.push([M.T, M.me, c[1], c[2], c[3]]); } M.q = []; };
   function guest(id) { N.host = N.local = false; N.join_ = id; hid = N.raw = ''; seen = performance.now(); keep(id); keep('', 'rb-host'); send({ h: null, g: null, jn: id, n: nick(), id: N.me, rd: N.ready, su: kits(), vt: N.vt || null }); }
   function yieldTo() { const id = N.t.id; store.set('covo', null); N.match = null; guest(id); N.changed(); }
   function seek(ms, code = P2P.code) { back = { t: N.t, M: N.match, until: performance.now() + ms }; guest(N.t.id); keep(N.t.id, 'rb-host'); N.lost = true; P2P.join(code); N.changed(); }
@@ -236,9 +241,55 @@ const NET = (() => {
   let emAt = 0; N.react = i => { const now = Date.now(); if (now - emAt < 1200 || !N.t) return; emAt = now; send({ em: [now, i] }); const k = N.match ? N.match.pl.indexOf(N.myIdx()) : -1; N.onReact(k, i, N.myIdx()); };
   function reacts() { for (const p of others()) { const id = p.presence.id, e = p.presence.em, v = Array.isArray(e) && Number.isSafeInteger(e[0]) ? e[0] : 0; if (!id) continue; if (ems[id] !== undefined && v > ems[id] && int(e[1], 0, 9) && N.t) { const i = N.t.pl.findIndex(q => q.id === id); if (i >= 0) N.onReact(N.match ? N.match.pl.indexOf(i) : -1, e[1], i); } ems[id] = Math.max(ems[id] || 0, v); } }
 
+  // ---- giochi dal vivo (G.live): ognuno gioca sempre, senza turni. Il registro è lo stesso, cambia il modo di viverlo:
+  //  chi ospita fa correre l'orologio a ogni fotogramma e manda messaggi piccoli e frequenti (feed), che possono anche perdersi;
+  //  gli altri tengono lo stato certo (S, fin dove arriva il registro) e ne disegnano uno previsto (V), più avanti di quanto serve
+  //  perché i propri comandi arrivino in tempo: così il proprio robot risponde subito. A ogni notizia V si ricalcola da S.
+  const LONG = 20000, AHEAD = 45; let fm = null;
+  const fast = m => { if (P2P) P2P.fast(m); else fm = m; };
+  if (P2P) P2P.onFast((id, d) => feed(id, d));
+  function put(M, k, u, a, b, at = M.T) { if (M.log.length >= LONG) return; const T = M.lt[k] = Math.max(M.T, Math.min(M.T + 15, at), M.lt[k] || 0); M.log.push([T, k, u, a, b]); }
+  function clock(M, now) { const v = 1000 / M.G.sim.TPS, adv = Math.floor((now - M.at) / v); if (adv > 60) { M.T += 60; M.at = now; } else if (adv > 0) { M.T += adv; M.at += adv * v; } }
+  function feed(id, d) {
+    const M = N.match, t = N.t, now = performance.now(); if (!M || !M.G.live || !d || d.k !== M.key || d === M.fm) return; M.fm = P2P ? null : d;
+    if (N.host) {
+      if (t.ph !== 'play' && t.ph !== 'res') return; clock(M, now); const w = M.from[id] = M.from[id] || {}; if (int(d.n, 0, LONG)) w.n = d.n; if (Number.isFinite(d.d) && int(d.p, 0, 1e6)) w.need = Math.round((d.d - d.p + M.T) * 10) / 10; // quanto avanti deve stare chi scrive
+      const k = M.pl.findIndex(i => t.pl[i].id === id); if (k >= 0 && t.ph === 'play' && Array.isArray(d.q)) for (const c of d.q.slice(0, 40)) if (Array.isArray(c) && Number.isSafeInteger(c[0]) && c[0] > (M.seq[k] || 0) && int(c[4], 0, 1e6) && M.G.ok(c[1], c[2], c[3])) { M.seq[k] = c[0]; put(M, k, c[1], c[2], c[3], c[4]); }
+    } else if (id === hid && d.e === M.ep) {
+      M.fed = now; M.bye = 0;
+      const had = M.log.length, add = (s, l) => { if (int(s, 0, LONG) && Array.isArray(l)) l.slice(0, 200).forEach((c, i) => { if (s + i === M.log.length && Array.isArray(c) && c.length === 5 && c.every(Number.isInteger) && M.pl[c[1]] !== undefined && M.G.ok(c[2], c[3], c[4])) M.log.push(c); }); }; add(d.fs, d.f); add(d.s, d.l); if (M.log.length !== had) M.dirty = true;
+      if (Array.isArray(d.a)) M.a = M.pl.map((_, k) => Math.max(M.a && M.a[k] || 0, Number(d.a[k]) || 0)); const w = d.w && d.w[N.me]; if (Number.isFinite(w) && w !== M.need[M.need.length - 1]) { M.need.push(w); if (M.need.length > 36) M.need.shift(); }
+      if (M.log.length >= d.n) { if (int(d.T, 0, 1e6)) M.T = Math.max(M.T, d.T); if (M.me >= 0 && M.q.length && M.a) { const k = M.q.length; M.q = M.q.filter(c => c[0] > M.a[M.me]); if (M.q.length !== k) M.dirty = true; } }
+    }
+  }
+  function shout(M, now) { // chi ospita → tutti
+    if (now - (M.said || 0) < 28) return; M.said = now; const n = M.log.length, w = {}; let min = n; for (const p of others()) if (p.presence.jn === N.t.id) { const o = M.from[p.presence.id] || {}; min = Math.min(min, o.n || 0); if (o.need !== undefined) w[p.presence.id] = o.need; }
+    const s = Math.max(min, n - 24); fast({ k: M.key, e: M.ep, T: M.T, n, s, l: M.log.slice(s), ...min < s && { fs: min, f: M.log.slice(min, Math.min(s, min + 200)) }, a: M.pl.map((_, k) => M.seq[k] || 0), w });
+  }
+  function whisper(M, now, soon) { if (!soon && now - (M.said || 0) < 45) return; M.said = now; if (M.D !== undefined) fast({ k: M.key, n: M.log.length, p: Math.max(0, Math.floor(now * M.G.sim.TPS / 1000 + M.D)), d: Math.round(M.D * 10) / 10, q: M.q }); }
+  const due = (M, t) => { while (M.ix < M.log.length) { const c = M.log[M.ix++], l = M.by.get(c[0]); if (l) l.push(c); else M.by.set(c[0], [c]); } return M.by.get(t) || []; };
+  // Un fatto già mostrato in anticipo non si ripete quando diventa certo; quelli importanti (G.sure) aspettano la certezza
+  function show(M, S, sure, pass) {
+    for (const e of S.ev) { if (M.G.sure.includes(e.e)) { if (sure) M.ev.push(e); continue; } const k = e.e + (e.p ?? '') + (e.w || e.t || ''), o = M.seen.find(o => o.k === k && !o.ok && o.pass !== pass && Math.abs(o.t - S.tick) <= 12); if (o) { o.pass = pass; if (sure) o.ok = 1; } else { M.ev.push(e); M.seen.push({ k, t: S.tick, pass, ok: sure }); } } S.ev.length = 0;
+  }
+  function live(M) {
+    const now = performance.now(), dt = Math.min(.1, (now - (M.last || now)) / 1000), sim = M.G.sim, v = sim.TPS / 1000; M.last = now; if (N.host) clock(M, now);
+    let n = 0, S = M.S; const lag = M.T - S.tick; M.quiet = lag > 90;
+    while (S.tick < M.T && n++ < 500) {
+      if (S.tick % 60 === 0 && !S.over) { M.snaps.push({ S: sim.copy(S), from: 0 }); if (M.snaps.length > 5) M.snaps.shift(); } sim.step(S, due(M, S.tick)); M.dirty = true; if (S.over && !M.snap) M.snap = M.snaps.find(s => s.S.tick > S.tick - 200 && s.S.turn.ph === 'play') || M.snaps[M.snaps.length - 1];
+      if (M.quiet) S.ev.length = 0; else if (N.host) { M.ev.push(...S.ev); S.ev.length = 0; } else show(M, S, 1);
+      if (N.host && N.t.ph === 'play') M.pl.forEach((i, k) => { const p = N.t.pl[i], away = p.b || !N.local && off[p.id] && now - off[p.id] > 4000; if (away) M.G.bot(S, k, M.bots[k] = M.bots[k] || {}, 0, (u, a, b) => put(M, k, u, a, b, M.T + 4)); else if (M.bots[k]) { delete M.bots[k]; put(M, k, 0, 0, 0); } }); // chi manca da un po' lo guida un bot
+    }
+    if (N.host || M.quiet) { M.V = S; M.P = S.tick; M.frac = N.host ? Math.max(0, Math.min(1, (now - M.at) * v)) : 0; if (M.quiet) M.seen.length = 0; if (N.host && !N.local) shout(M, now); else if (!N.host) { if (M.D === undefined) M.D = M.T + 8 - now * v; whisper(M, now); } return; }
+    if (M.D === undefined) M.D = M.T + 8 - now * v; if (M.need.length) { const l = M.need.slice().sort((a, b) => b - a), e = l[l.length > 8 ? 1 : 0] + 1.5 - M.D; M.D += Math.abs(e) > 25 ? e : Math.max(-.12, Math.min(.4, e * .06)) * dt * 60; }
+    M.P = Math.max(S.tick, Math.min(S.tick + AHEAD, now * v + M.D)); const to = Math.floor(M.P), pass = M.pass = (M.pass || 0) + 1, one = V => { const c = due(M, V.tick).slice(); while (M.vp < M.q.length && M.q[M.vp][4] <= V.tick) { const q = M.q[M.vp++]; c.push([V.tick, M.me, q[1], q[2], q[3]]); } sim.step(V, c); show(M, V, 0, pass); };
+    if (!M.V || M.V === S || M.dirty || M.V.tick > to + 12) { const o = M.V, V = sim.copy(S); M.vp = 0; M.dirty = false; if (o && o !== S && o.tick >= V.tick && o.tick <= to + 12) { while (V.tick < o.tick) one(V); M.G.slip(M, o, V); } M.V = V; }
+    while (M.V.tick < to) one(M.V); M.frac = Math.max(0, Math.min(1, M.P - M.V.tick)); while (M.seen.length && M.seen[0].t < S.tick - 60) M.seen.shift(); whisper(M, now);
+  }
+
   // Fa avanzare la simulazione locale verso l'orologio di chi ospita
   N.advance = () => {
-    const M = N.match; if (!M) return;
+    const M = N.match; if (!M) return; if (M.G.live) return live(M);
     const now = performance.now(), dt = Math.min(1, (now - (M.last || now)) / 1000); M.last = now;
     const lag = M.T - M.S.tick, want = N.host ? 1 : 4;
     let rate = lag > 60 ? 0 : 1 + Math.max(-.5, Math.min(1, (lag - want) * .06));
@@ -254,7 +305,7 @@ const NET = (() => {
     M.frac = Math.min(1, M.rest);
   };
   N.name = v => { store.set('nick', v); if (N.host && N.t && !N.local) { N.t.pl[N.t.h].n = nick(); pub(); } send({ n: nick() }); };
-  setInterval(() => { if (!room && !N.local) return; beat(); clientTick(); hostTick(); N.advance(); reacts(); }, 50);
+  setInterval(() => { if (!room && !N.local) return; beat(); clientTick(); hostTick(); N.advance(); reacts(); if (fm && !P2P) { send({ fm }); fm = null; } }, 50);
 
   N.boot = async () => { // chiamata da app.js quando tutti i giochi sono pronti
     const fail = () => { N.dead = true; N.on = false; N.changed(); };
