@@ -44,7 +44,7 @@ Campi di `sim`:
 | `PRESETS` | `[{ name, s }]` costruzioni pronte |
 | `step(S, comandi)` | avanza di un tick; `comandi` = `[[tick, posto, azione, a, b], …]` |
 
-Campi di `S` letti da rete e palco: `tick`; `W` larghezza del campo; `turn = { p: posto di turno o -1, ph: 'intro' | 'play' | altro, n: numero progressivo del turno, t: tick rimasti }`; `over` = 0 oppure il tick in cui è finita; `ranks[posto]` = 0 per chi vince, poi 1, 2, 3 (compagni di squadra pari merito); `tie`; `st[posto]` numeri della partita; `ev` = eventi per la grafica, svuotati da chi disegna. Un lancio deve mettere in `ev` un `{ e: 'fire' }` nello stesso tick del comando: serve al replay.
+Campi di `S` letti da rete e palco: `tick`; `W` larghezza del campo; `turn = { p: posto di turno o -1, ph: 'intro' | 'play' | altro, n: numero progressivo del turno, t: tick rimasti }`; se si gioca tutti insieme `turn` ha anche `all` = posti che devono ancora decidere, e `p` è -1; `over` = 0 oppure il tick in cui è finita; `ranks[posto]` = 0 per chi vince, poi 1, 2, 3 (compagni di squadra pari merito); `tie`; `st[posto]` numeri della partita; `ev` = eventi per la grafica, svuotati da chi disegna. Un lancio deve mettere in `ev` un `{ e: 'fire' }` nello stesso tick del comando: serve al replay.
 
 ## L'iscrizione del gioco (`gioco.js`, prima di `net.js`)
 
@@ -52,9 +52,10 @@ Campi di `S` letti da rete e palco: `tick`; `W` larghezza del campo; `turn = { p
 
 - `ok(u, a, b)` il comando arrivato da fuori è accettabile? (interi già controllati)
 - `shot(u)` il comando può lanciare qualcosa? (prima si salva un'istantanea per il replay)
+- `cut(S)` facoltativa: vero nel tick in cui salvare l'istantanea per il replay, quando il momento buono non coincide con un comando (Robot Wars: un attimo prima che partano le mosse)
 - `valid(s)`, `spare()`, `fix(s, regola)`, `entry(regola)`: costruzione valida?, una di riserva a caso, adattata alla regola, quella che porto io. Una costruzione è un testo di al massimo 240 caratteri.
 - `create(costruzioni, seme, mappa, regola, modo)` → `S`. Nel modo `'t'` la squadra è `posto % 2`: posti 0 e 2 contro 1 e 3.
-- `bot(S, posto, B, eta, add)` chiamata a ogni tick nel turno di un bot; `B` è memoria per quel turno, `add(azione, a, b)` manda un comando.
+- `bot(S, posto, B, eta, add)` chiamata a ogni tick nel turno di un bot; `B` è memoria per quel turno e quel posto (con `turn.all` è chiamata una volta per ogni bot che deve decidere), `add(azione, a, b)` manda un comando.
 - `stat.clean(q)` numeri puliti (anche da `null`), `stat.add(totale, partita)`. Il campo `s` = tiri fatti (0 = niente da mostrare).
 
 ## Gli incontri e il torneo

@@ -5,7 +5,7 @@ Il covo degli amici: minigiochi a turni nel browser, da soli contro i bot o in s
 ## I giochi
 
 - **Castle smashers** (`castle/`): costruisci un castello di stanze su ruote, riempilo con una ciurma scelta tra 23 personaggi e sfonda la Gran Botte degli altri. Duelli o tutti contro tutti, al massimo in tre per incontro.
-- **Robot Wars** (`robot/`): monta un robot pezzo per pezzo e fallo combattere in arene futuristiche. Duelli, tutti contro tutti in quattro, due contro due.
+- **Robot Wars** (`robot/`): monta un robot snodato, programma tre mosse di nascosto e guardale partire insieme a quelle degli altri. Arena vista dall'alto, pezzi che si staccano. Duelli, tutti contro tutti in quattro, due contro due.
 
 Un gioco nuovo si aggiunge con una cartella e due iscrizioni: come è fatto e cosa deve offrire sta in `CONTRATTO.md`. La casa, la sala e la rete lo trovano da sole.
 
@@ -38,6 +38,15 @@ I browser provano a collegarsi direttamente con [PeerJS](https://peerjs.com) (li
 Mappe: Colline, Ponti sul canyon, Isole nel cielo, Miniera a due piani, Rocca dei portali. Ci si muove con frecce, salto (▲), molle, ascensori, portali e tre oggetti da viaggio: mongolfiera, teletrasporto, ponte portatile. Il campo è chiuso ad anello: un colpo che esce da un lato rientra dall'altro.
 
 Materiali: paglia, legno, pietra, sughero, muschio (ricresce), rame (carica la Furia), cristallo (chi ci spara da dentro fa più danni), gelatina (rimanda un colpo, poi si sgonfia), ferro, piombo (pesa: meno spinte, meno benzina). Prezzi e resistenze stanno in `MAT`, le regole speciali in `RULES`, in `castle/sim.js`.
+
+## Robot Wars, in breve
+
+- **Robot**: base, busto, due braccia, spalle, testa e due moduli, 34 pezzi in tutto. Il limite è il peso che la base può reggere.
+- **Round**: tutti programmano tre mosse nello stesso momento (25 secondi, 35 al primo round). In ogni mossa ci si può spostare e usare un attrezzo. Poi le mosse partono insieme.
+- **Energia e calore**: ogni attrezzo costa energia e scalda. A 100% di calore il robot si spegne e salta un round.
+- **Danni**: ogni pezzo ha la sua vita. Un braccio distrutto cade a terra e lo può montare chiunque ci passi sopra. Da dietro i colpi fanno più male.
+- **Si perde** quando si rompe il busto o si cade nella fossa. Dal settimo round l'arena si stringe.
+- **Arene**: La Fossa, Officina delle presse, Pista ghiacciata.
 
 ## File
 

@@ -162,9 +162,9 @@ const NET = (() => {
           M.seq[k] = c[0]; if (M.log.length < 4000) M.log.push([M.T, k, c[1], c[2], c[3]]);
         }
       }
-      const U = M.S.turn, k = U.p, who = k >= 0 && t.pl[M.pl[k]]; // turno di un bot, che sostituisce anche chi manca da un po'
-      if (U.ph === 'play' && who && (who.b || !N.local && off[who.id] && now - off[who.id] > 25000) && M.S.tick >= M.T - 1) {
-        if (M.bots.n !== U.n) M.bots = { n: U.n, at: M.T }; M.G.bot(M.S, k, M.bots, M.T - M.bots.at, (...c) => M.log.push([M.T, k, ...c]));
+      const U = M.S.turn; // turno di un bot, che sostituisce anche chi manca da un po'. U.all = chi sta decidendo, nei giochi dove si programma insieme
+      if (U.ph === 'play' && M.S.tick >= M.T - 1) { if (M.bots.n !== U.n) M.bots = { n: U.n, at: M.T, m: {} };
+        for (const k of U.all || [U.p]) { const who = k >= 0 && t.pl[M.pl[k]]; if (who && (who.b || !N.local && off[who.id] && now - off[who.id] > 25000)) M.G.bot(M.S, k, M.bots.m[k] = M.bots.m[k] || { n: U.n }, M.T - M.bots.at, (...c) => M.log.push([M.T, k, ...c])); }
       }
     }
     if (adv > 0) { M.T += adv; M.at = adv === 60 ? now : M.at + adv * 1000 / M.G.sim.TPS; }
@@ -247,7 +247,7 @@ const NET = (() => {
     while (M.rest >= 1 && M.S.tick < M.T) {
       M.rest--; const c = [];
       while (M.ptr < M.log.length && M.log[M.ptr][0] <= M.S.tick) c.push(M.log[M.ptr++]);
-      const cut = c.some(q => M.G.shot(q[2])) ? { S: structuredClone(M.S), from: M.ptr - c.length } : null; // istantanea prima di ogni tiro, per il replay
+      const cut = c.some(q => M.G.shot(q[2])) || M.G.cut && M.G.cut(M.S) ? { S: structuredClone(M.S), from: M.ptr - c.length } : null; // istantanea prima di ogni tiro, per il replay
       M.G.sim.step(M.S, c); if (cut && M.S.ev.some(e => e.e === 'fire')) { cut.S.ev.length = 0; M.snap = cut; } if (M.quiet) M.S.ev.length = 0;
     }
     if (M.S.tick >= M.T) M.rest = Math.min(M.rest, .99);
