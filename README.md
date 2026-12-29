@@ -6,7 +6,7 @@ Il covo degli amici: minigiochi nel browser, da soli contro i bot o in stanza fi
 
 - **Castle smashers** (`castle/`): costruisci un castello di stanze su ruote, riempilo con una ciurma scelta tra 23 personaggi e sfonda la Gran Botte degli altri. Duelli o tutti contro tutti, al massimo in tre per incontro.
 - **Robot Wars** (`robot/`): monta un robot snodato, programma tre mosse di nascosto e guardale partire insieme a quelle degli altri. Arena vista dall'alto, pezzi che si staccano. Duelli, tutti contro tutti in quattro, due contro due.
-- **Rissa Robot** (`rissa/`, in prova): gli stessi robot in una rissa dal vivo, senza turni. Più colpi prendi, più voli lontano; vince chi butta gli altri fuori dall'isola. Mosse e formule dei voli vengono da [Super Bash Folds](https://github.com/Swarek/Super_Bash_Folds) (MIT).
+- **Rissa Robot** (`rissa/`, in prova): gli stessi robot in una rissa dal vivo, senza turni. Più colpi prendi, più voli lontano; vince chi butta gli altri fuori dall'isola. Quattro pulsanti e una super mossa, bot a tre livelli e un allenamento guidato di un minuto. Le formule dei voli vengono da [Super Bash Folds](https://github.com/Swarek/Super_Bash_Folds) (MIT).
 
 Un gioco nuovo si aggiunge con una cartella e due iscrizioni: come è fatto e cosa deve offrire sta in `CONTRATTO.md`. La casa, la sala e la rete lo trovano da sole.
 

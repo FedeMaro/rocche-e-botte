@@ -13,17 +13,28 @@ Rissa dal vivo, senza turni, su un'isola sospesa vista di lato. Si usano i robot
 
 Mosse, tempi, formule dei voli, lanci, scontro tra armi e correzione di traiettoria sono presi da [Super Bash Folds](https://github.com/Swarek/Super_Bash_Folds) (licenza MIT, testo intero in fondo a `sim.js`: va lasciato lì). Sono riscritti senza seni e coseni, per quattro robot invece di due e per il gioco in rete. Nessun disegno, suono o personaggio viene da quel progetto o da altri giochi.
 
+## La regola di casa
+
+Si deve capire cosa succede. Prima di aggiungere qualcosa, guardare questi numeri (partite tra bot difficili, in quattro): circa 1 colpo a segno al secondo, 20% del tempo senza controllo, schermo che trema meno del 10% del tempo, nessuna scritta che non sia importante, robot alti più di un quarto dello schermo. Nella prima versione erano 4 colpi al secondo, 33% e 85%.
+
+- Un effetto per colpo (la stella), più il lampo bianco su chi lo prende. Trema solo per i colpi forti e i K.O.
+- I colpi forti si annunciano: chi carica lampeggia, davanti a lui si vede la zona dove arriverà, e una volta rilasciato passano ancora 8 tick. Le armi a distanza mostrano una luce del loro colore prima di sparare.
+- Dopo un colpo c'è un attimo di protezione (`safe`): niente raffiche infinite.
+- Dopo un K.O. il motore va a un terzo della velocità per 36 tick (`slow`). È dentro la simulazione, quindi uguale per tutti.
+
 ## Come funziona
 
 - Ogni colpo alza la percentuale `pc`. La spinta è `((pc/10 + pc*d/20) * 280/(peso+100) + 18) * g + b` (`kick`), diventa velocità con `SPEED` e cala di `SLOW` al secondo. Da 80 in su il robot rotola via (`tum`).
 - Una vita si perde solo uscendo da `BOX`. Le vite sono `LIVES`, il tempo è `TIME`. A tempo scaduto esce chi ha meno vite; se sono pari, morte improvvisa (`sud`): 300 per cento a testa e bombe dal cielo.
-- Pulsanti (`KEYS`): 1 sinistra, 2 destra, 4 su, 8 giù, 16 braccio sinistro, 32 destro, 64 spalle, 128 scudo. In rete viaggia solo questo numero, quando cambia.
-- `MOVE` ha 12 mosse per direzione. `WPN` dice come ogni arma da mischia le cambia (`p` potenza, `s` velocità, `r` portata, `n` colpi a raffica). Braccio vuoto, perso o surriscaldato = pugno (`'.'`). A terra un tocco è un colpo svelto, dal nono tick con il pulsante premuto diventa la mossa caricata (`BIG`).
-- Le altre armi stanno in `ACT` e mirano da sole nella direzione della levetta (`aim`).
-- `128` è la bolla: con la levetta rotola, in aria scatta, con un braccio afferra. Il bordo si prende da soli (`ledge`).
-- I pezzi colpiti si staccano (`off`), restano a terra (`loot`) e chi passa li monta. Tornano tutti con la vita nuova.
-- La super sfera (`orb`): chi la rompe ha `sup` e lancia il super colpo col pulsante delle spalle.
+- Pulsanti (`KEYS`): 1 sinistra, 2 destra, 4 su, 8 giù, 16 Colpo, 32 Arma, 64 Super, 128 Scudo, 256 Salto. In rete viaggia solo questo numero, quando cambia. La levetta in su è solo una direzione: il salto ha il suo pulsante.
+- `roles` decide chi fa cosa: Colpo è il braccio con l'arma da mischia (o un pugno), Arma è l'altro. Con due armi a distanza Arma le alterna.
+- `MOVE` ha 5 mosse: `f` normale, `F` caricata, `u` in su, `d`/`s` in giù a terra e in aria, `a` in aria. `WPN` dice come ogni arma da mischia le cambia (`p` potenza, `s` velocità, `r` portata, `rip` quanto rovina i pezzi). Braccio vuoto o perso = pugno (`'.'`).
+- Le altre armi stanno in `ACT` e mirano da sole nella direzione della levetta (`aim`). `cd` è la ricarica.
+- La super mossa (`great`) la decidono le spalle. `sup` sale da 0 a 100 dando colpi, e un po' anche prendendoli, e resta da una vita all'altra.
+- `128` è la bolla: con la levetta rotola, in aria scatta. Il bordo si prende da soli (`ledge`).
+- I pezzi colpiti si staccano (`off`) e tornano da soli dopo `REGROW` tick. Le casse sono di due tipi, `+` ripara e `*` dà potenza, una alla volta.
+- I bot hanno tre livelli (`SBOT.LV`), scelti nella carta dell'allenamento o in sala da chi ospita. `SBOT.doll` è il bot fermo dell'allenamento guidato, che sta in `game.js` (`LES`).
 
 ## Cambiare i numeri
 
-Dopo ogni modifica: molte partite tra bot (nessuna deve restare aperta e il replay deve dare lo stesso stato), poi una prova con quattro browser. Una partita dura in media 2 minuti; un robot vola via intorno al 150 per cento.
+Dopo ogni modifica: molte partite tra bot (nessuna deve restare aperta e il replay deve dare lo stesso stato), poi una prova con quattro browser. Una partita dura in media 2 minuti; un robot vola via intorno al 145 per cento.

@@ -64,7 +64,7 @@ const NET = (() => {
     // sono stato via a lungo (dal vivo bastano pochi istanti): può darsi che un altro abbia preso il comando, quindi prima lo cerco
     const L = playing(); if (P2P && RUN.includes(t.ph) && (L || Date.now() - s.at > 7000) && t.pl.some((p, i) => !p.b && i !== t.h)) { t.ep--; seek(L ? 6000 : 9000, s.code || P2P.code); } else { if (P2P) P2P.host(s.code); pub(); }
   };
-  N.train = (n, g = GIOCHI.list[0].id, m = n > 1 ? 'm' : 'd') => { n = Math.min(n, GIOCHI[g].max - 1); newTour(true); for (let i = 0; i < n; i++) N.addBot(); N.start([g + (n < 2 ? 'd' : m === 't' && n < 3 ? 'm' : m) + [...Array(n + 1).keys()].join('')]); N.setReady(); }; // contro n bot, subito
+  N.train = (n, g = GIOCHI.list[0].id, m = n > 1 ? 'm' : 'd', plain) => { n = Math.min(n, GIOCHI[g].max - 1); newTour(true); for (let i = 0; i < n; i++) N.addBot(); N.start([g + (n < 2 ? 'd' : m === 't' && n < 3 ? 'm' : m) + [...Array(n + 1).keys()].join('')]); if (plain) N.t.rl = 0; N.setReady(); }; // contro n bot, subito (plain: senza regola speciale)
   const BOTS = ['Bot Barbera', 'Bot Malvasia', 'Bot Bonarda'];
   N.addBot = () => { const t = N.t; if (t.pl.length >= MAX) return; const n = BOTS.find(b => !t.pl.some(p => p.n === b)); t.pl.push({ id: 'bot-' + n, n, b: 1 }); t.sc.push(0); t.w.push(0); pub(); };
   N.kick = i => { const t = N.t; if (t.ph !== 'lobby' || i === t.h) return; t.pl.splice(i, 1); if (i < t.h) t.h--; t.sc.pop(); t.w.pop(); pub(); };
