@@ -24,17 +24,20 @@ Si deve capire cosa succede. Prima di aggiungere qualcosa, guardare questi numer
 
 ## Come funziona
 
-- Ogni colpo alza la percentuale `pc`. La spinta è `((pc/10 + pc*d/20) * 280/(peso+100) + 18) * g + b` (`kick`), diventa velocità con `SPEED` e cala di `SLOW` al secondo. Da 80 in su il robot rotola via (`tum`).
+- Ogni colpo alza la percentuale `pc`. La spinta (`kick`) è `(heat(pc) * (1/10 + d/20) * 280/(peso+100) + 18) * g + b`: `heat` pesa poco la percentuale fino a 80 e molto dopo. Diventa velocità con `SPEED` e cala di `SLOW` al secondo, più in fretta quando si riprende il controllo.
+- Un colpo solo su un robot fermo al centro lo butta giù dall'isola circa dal 60-80% se caricato, dal 120-180% se è un tocco o un'arma a distanza. Caricare aumenta il danno (`MORE`), non la spinta. Attenzione: i bot rientrano quasi sempre, quindi la percentuale media a cui perdono una vita non dice quanto è dura per una persona. Da 80 in su il robot rotola via (`tum`).
 - Una vita si perde solo uscendo da `BOX`. Le vite sono `LIVES`, il tempo è `TIME`. A tempo scaduto esce chi ha meno vite; se sono pari, morte improvvisa (`sud`): 300 per cento a testa e bombe dal cielo.
 - Pulsanti (`KEYS`): 1 sinistra, 2 destra, 4 su, 8 giù, 16 Colpo, 32 Arma, 64 Super, 128 Scudo, 256 Salto. In rete viaggia solo questo numero, quando cambia. La levetta in su è solo una direzione: il salto ha il suo pulsante.
 - `roles` decide chi fa cosa: Colpo è il braccio con l'arma da mischia (o un pugno), Arma è l'altro. Con due armi a distanza Arma le alterna.
 - `MOVE` ha 5 mosse: `f` normale, `F` caricata, `u` in su, `d`/`s` in giù a terra e in aria, `a` in aria. `WPN` dice come ogni arma da mischia le cambia (`p` potenza, `s` velocità, `r` portata, `rip` quanto rovina i pezzi). Braccio vuoto o perso = pugno (`'.'`).
 - Le altre armi stanno in `ACT` e mirano da sole nella direzione della levetta (`aim`). `cd` è la ricarica.
 - La super mossa (`great`) la decidono le spalle. `sup` sale da 0 a 100 dando colpi, e un po' anche prendendoli, e resta da una vita all'altra.
-- `128` è la bolla: con la levetta rotola, in aria scatta. Il bordo si prende da soli (`ledge`).
+- `128` è lo scudo. Sopra l'isola, a terra o in aria, apre sempre la bolla, qualunque cosa faccia la levetta, e interrompe una carica o una mira. Con la bolla già aperta un colpetto di lato rotola. Fuori dall'isola è lo scatto per rientrare. `sh` è quanto ne resta, `sb` l'attesa se si consuma del tutto, `gd` tiene buona la pressione per qualche tick. Para tutto tranne la pinza, e chi colpisce da vicino resta sbilanciato.
+- Il braccio con lo scudo (`D`) para da davanti finché resta alzato e mentre dà la botta (`wall`).
+- Il bordo si prende da soli (`ledge`). I fianchi dell'isola fermano solo chi arriva di lato o da sotto: chi arriva da sopra lo ferma il pavimento.
 - I pezzi colpiti si staccano (`off`) e tornano da soli dopo `REGROW` tick. Le casse sono di due tipi, `+` ripara e `*` dà potenza, una alla volta.
 - I bot hanno tre livelli (`SBOT.LV`), scelti nella carta dell'allenamento o in sala da chi ospita. `SBOT.doll` è il bot fermo dell'allenamento guidato, che sta in `game.js` (`LES`).
 
 ## Cambiare i numeri
 
-Dopo ogni modifica: molte partite tra bot (nessuna deve restare aperta e il replay deve dare lo stesso stato), poi una prova con quattro browser. Una partita dura in media 2 minuti; un robot vola via intorno al 145 per cento.
+Dopo ogni modifica: molte partite tra bot (nessuna deve restare aperta e il replay deve dare lo stesso stato), poi una prova con quattro browser. Una partita dura in media 3 minuti; tra bot difficili un robot perde la vita intorno al 200 per cento.
