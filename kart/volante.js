@@ -4,7 +4,7 @@
 // "presa" = di quanto è girata l'immagine rispetto al telefono (90: la cima è a sinistra, 270: a destra). L'angolo si misura sulla presa e mai sulla pagina: se il sistema ruota la pagina a metà curva lo sterzo non se ne accorge, e VIEW rimette dritta l'immagine.
 const KVOL = (() => {
   const K = KSIM.KEYS, MAX = KSIM.STERZO, GR = Math.PI / 180, { abs, min, max, sign, round, hypot, atan2, asin, sin, cos } = Math, lim = (v, a, b) => max(a, min(b, v)), ora = () => performance.now();
-  const MORTA = 1.8, TUTTO = [52, 38, 27], CURVA = 1.15, CENTRO = 12, RAG = 64, MODI = ['tel', 'dito', 'tasti', 'pad']; // gradi: zona morta, tutto sterzo per le tre sensibilità; RAG: pixel del dito per tutto sterzo
+  const MORTA = 1.5, TUTTO = [34, 24, 17], CURVA = 1.1, CENTRO = 12, RAG = 64, MODI = ['tel', 'dito', 'tasti', 'pad']; // gradi: zona morta, tutto sterzo per le tre sensibilità; RAG: pixel del dito per tutto sterzo
   const TOCCO = !matchMedia('(hover: hover) and (pointer: fine)').matches, ORI = window.DeviceOrientationEvent, CHIEDE = !!(ORI && ORI.requestPermission), BOT = { derapa: K.DERAPA, oggetto: K.OGGETTO, freno: K.FRENO, dietro: K.DIETRO };
   let modo = store.get('volK', ''), sens = store.get('sensK', 1), ultimo = TOCCO ? 'mani' : 'tasti', v = 0, b = 0, aperto = false, pad = null; if (!MODI.includes(modo)) modo = ''; if (!TUTTO[sens]) sens = 1; if (modo === 'pad') ultimo = 'pad';
 

@@ -75,7 +75,9 @@ const KSIM_SRC = () => {
   const copy = S => ({ ...S, su: S.su.slice(), ev: [], kar: S.kar.map(f => ({ ...f })), cose: S.cose.map(f => ({ ...f })), casse: S.casse.slice(), ranks: S.ranks && S.ranks.slice(), st: S.st.map(s => ({ ...s })), turn: { ...S.turn } });
 
   // ---- guida
-  const volta = v => { const a = abs(v); return a < 7 ? .3 * a : max(1.12, 2.48 - .0544 * a); }; // quanto può girare (rad/s) a volante tutto girato: piano si gira stretto, forte si gira largo
+  const VO = 2.6, VK = .046, VM = 1.45, DB = 1.25, DV = .8, DF = 1, MORBIDO = .8; // volante: rad/s da fermo, quanto cala con la velocità, il minimo; derapata: quanto gira da sola, quanto stringe e quanto allarga il volante; MORBIDO: 1 = risposta dritta
+  const volta = v => { const a = abs(v); return a < 7 ? .326 * a : max(VM, VO - VK * a); }; // quanto può girare (rad/s) a volante tutto girato: piano si gira stretto, forte si gira largo
+  const piega = s => s * (MORBIDO + (1 - MORBIDO) * abs(s)), spiega = s => (sqrt(MORBIDO * MORBIDO + 4 * (1 - MORBIDO) * s) - MORBIDO) / (2 - 2 * MORBIDO); // dal volante alla curva e ritorno
   function gira(f, g) { const x = f.hx - f.hz * g, z = f.hz + f.hx * g, l = len(x, z); f.hx = x / l; f.hz = z / l; }
   function spinge(S, f, t, l, w) { const q = w === 't' ? 10 : FORZA[l]; f.tl = f.turbo > 0 ? max(f.tl, l) : l; f.piu = f.turbo > 0 ? max(f.piu, q) : q; f.turbo = max(f.turbo, t); ev(S, { e: 'turbo', p: f.p, l, w }); }
   function molla(S, f) { // fine della derapata: la carica diventa turbo
@@ -95,19 +97,19 @@ const KSIM_SRC = () => {
   function guida(S, T, f) { // un tick di un kart
     f.px = f.x; f.py = f.y; f.pz = f.z; f.phx = f.hx; f.phz = f.hz; for (const k of TEMPI) if (f[k] > 0) f[k]--; if (f.cad) return cade(S, T, f);
     if (f.ogg) f.oq++; if (f.rul && !--f.rul) { f.ogg = sorte(S, f); f.oq = 0; ev(S, { e: 'ogg', p: f.p, t: f.ogg }); }
-    const Q = S.turn, K = KEYS, corre = Q.ph !== 'intro', preme = f.pr & K.DERAPA, tiene = f.inp & K.DERAPA; f.st += clamp((f.vol / STERZO - f.st) * .28, -.11, .11); if (abs(f.st) < .004) f.st = 0;
+    const Q = S.turn, K = KEYS, corre = Q.ph !== 'intro', preme = f.pr & K.DERAPA, tiene = f.inp & K.DERAPA; f.st += clamp((f.vol / STERZO - f.st) * .36, -.16, .16); if (abs(f.st) < .004) f.st = 0;
     // partenza: chi preme Derapa nell'attimo del via parte a razzo, chi ha troppa fretta tossisce. raz: 1 pronto, -1 falsa, sotto -1 tick di motore spento
     if (!corre) { if (preme && Q.t <= 75 && !f.raz) { f.raz = Q.t <= 12 ? 1 : -1; if (f.raz < 0) ev(S, { e: 'falsa', p: f.p }); } return; }
     if (S.tick - S.via <= 8 && !f.fine) { if (f.raz === 1 || preme && !f.raz) { f.raz = 2; spinge(S, f, 66, 2, 'v'); } else if (f.raz === -1) f.raz = -45; } if (f.raz < -1) f.raz++;
     const volo = f.aria && !f.hop, giu = f.ko > 0, fuori = !f.aria && abs(f.d) > T.w[f.i] + .3; f.fuori = fuori ? 1 : 0; if (f.turbo > 0 && !--f.turbo) f.tl = 0; if (f.ko) f.ko--;
     let vf = f.vx * f.hx + f.vz * f.hz, vs; const va = abs(vf), frena = f.inp & K.FRENO && !f.fine;
-    // derapata: saltello, poi entro mezzo secondo basta un po' di volante per scegliere il lato
+    // derapata: saltello, poi finché si tiene premuto basta un filo di volante per scegliere il lato
     if (preme && !giu && !f.fine) { if (volo) { if (f.aria > 5 && !f.acr) { f.acr = 1; ev(S, { e: 'acro', p: f.p }); } } else if (vf > 4 && !f.aria) { f.vy = 3; f.aria = f.hop = 1; f.att = 30; ev(S, { e: 'saltello', p: f.p }); } }
-    if (!f.der && f.att && tiene && vf > 9 && abs(f.st) > .22 && !volo) { f.der = f.st > 0 ? 1 : -1; f.att = f.car = f.liv = 0; ev(S, { e: 'derapa', p: f.p }); }
+    if (f.att && tiene && !giu) f.att = 30; if (!f.der && f.att && tiene && vf > 9 && abs(f.st) > .1 && !volo) { f.der = f.st > 0 ? 1 : -1; f.att = f.car = f.liv = 0; ev(S, { e: 'derapa', p: f.p }); }
     if (f.der) { if (!tiene || vf < 7 || giu) molla(S, f); else if (!volo && !fuori) { f.car++; if (f.liv < 3 && f.car >= CARICA[f.liv]) { f.liv++; ev(S, { e: 'carica', p: f.p, l: f.liv }); } } }
     if (f.pr & K.OGGETTO && f.ogg && !giu && !f.fine) usa(S, T, f);
     // volante: curva dolce al centro, piena in fondo. In derapata il kart gira da solo verso il suo lato e il volante stringe o allarga
-    const s = f.st * (.64 + .36 * abs(f.st)), sl = f.sl, dentro = f.st * f.der; let w = f.der ? f.der * (1 + .72 * dentro) * clamp(va / 20, .6, 1) : s * volta(vf) * (vf < 0 ? -1 : 1); w *= f.ten; if (giu) w = 0; else if (volo) w *= .45; else if (fuori) w *= .9;
+    const s = piega(f.st), sl = f.sl, dentro = f.st * f.der; let w = f.der ? f.der * (DB + (dentro > 0 ? DV : DF) * dentro) * clamp(va / 20, .6, 1) : s * volta(vf) * (vf < 0 ? -1 : 1); w *= f.ten; if (giu) w = 0; else if (volo) w *= .45; else if (fuori) w *= .9;
     f.sl += ((f.der ? f.der * (.4 + .12 * dentro) : 0) - f.sl) * (f.der ? .14 : .1); gira(f, w * DT + (f.sl - sl) * (f.der ? 1 : .75)); // sl: di quanto il muso è girato rispetto a dove si va davvero
     // motore
     const forza = f.fur ? max(6.5, f.turbo ? f.piu : 0) : f.turbo ? f.piu : 0, top = (forza ? f.top + forza : fuori ? ERBA * f.ten : f.top * (f.der ? (1 - .03 * max(0, dentro)) * (1 - f.sl * f.sl / 2) : 1 - .05 * s * s)) * (f.pic ? .7 : 1) * (f.fine ? .7 : 1) * (1 + f.ela * .05);
@@ -197,9 +199,9 @@ const KSIM_SRC = () => {
     // quanto girare: l'arco che dal kart passa per quel punto
     const W = T.taglio, corto = W && lv > 1.2 && !f.ink && f.i >= W[0] && f.i < (W[0] + W[1]) / 2 && (f.d > T.w[f.i] + 2 || f.fur > 90 || f.ogg === 't' && f.oq > 20 || f.turbo > 50 && f.piu > 9), m = corto ? W[1] : j; if (corto) d = 1; // scorciatoia: solo con una spinta in tasca, puntando dritto all'altro capo
     const x = T.x[m] - T.tz[m] * d - f.x, z = T.z[m] + T.tx[m] * d - f.z, l2 = x * x + z * z || 1, sp = len(f.vx, f.vz), ux = v > 5 ? f.vx / sp : f.hx, uz = v > 5 ? f.vz / sp : f.hz, lato = ux * z - uz * x, avanti = ux * x + uz * z, giro = avanti < 0 ? (lato < 0 ? -3 : 3) : 2 * lato / l2 * max(5, v); // rad/s
-    let a = 0, st; if (f.der) st = clamp((giro * f.der / (f.ten * clamp(abs(v) / 20, .6, 1)) - 1) / .72, -1, 1) * f.der; else { const s = min(1, abs(giro) / (volta(v) * f.ten || 1)); st = (sqrt(.4096 + 1.44 * s) - .64) / .72 * (giro < 0 ? -1 : 1); }
+    let a = 0, st; if (f.der) { const q = giro * f.der / (f.ten * clamp(abs(v) / 20, .6, 1)) - DB; st = clamp(q / (q > 0 ? DV : DF), -1, 1) * f.der; } else st = spiega(min(1, abs(giro) / (volta(v) * f.ten || 1))) * (giro < 0 ? -1 : 1);
     // frenare prima delle curve che non si riescono a fare. I facili ci arrivano più piano del necessario
-    const bravo = lv < .5 ? .69 + .4 * lv : 1, derapa = lv > .6 && !corto; let freno = 0; if (!corto) for (let k = 1; k < 16; k++) { const c = abs(T.lk[at(k)]) * (lv < .5 ? 1.1 : 1); if (c < .015) continue; const vm = max(17, (derapa ? 1.82 : 2.48) * f.ten / (derapa ? c : c + .0544) * bravo); if (v > vm + 1 && v * v > vm * vm + 16 * k * T.passo) freno = 1; }
+    const bravo = lv < .5 ? .69 + .4 * lv : 1, derapa = lv > .6 && !corto; let freno = 0; if (!corto) for (let k = 1; k < 16; k++) { const c = abs(T.lk[at(k)]) * (lv < .5 ? 1.1 : 1); if (c < .015) continue; const vm = max(17, (derapa ? (DB + DV) * 1.05 / c : max(VO / (c + VK), VM / c)) * f.ten * bravo); if (v > vm + 1 && v * v > vm * vm + 16 * k * T.passo) freno = 1; }
     const calma = f.top * min(1, .915 + .19 * lv); if (lv < .46 && !f.turbo && !f.fur && v > calma - (f.inp & K.FRENO ? 2.2 : 0)) freno = 1; // i meno bravi ogni tanto alzano il piede: chi comincia deve poterli superare
     if (v > 9 && (freno || abs(f.d) < T.w[f.i] && abs(giro) > 2.4 && v > 15 && !f.der)) a |= K.FRENO;
     // derapare: quando la traiettoria gira parecchio e sempre dallo stesso lato. Si molla alla carica voluta, o quando la curva finisce

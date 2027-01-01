@@ -77,6 +77,11 @@ Prima di tutto leggi `../CONTRATTO.md` (regole di ogni gioco, motore determinist
 ## Misure da rispettare
 Motore sotto 0,05 ms a tick con 6 kart. Disegni: meno di 150 chiamate e 150 000 triangoli, scala dei pixel che scende da sola se il telefono fatica. `modelli.js` sotto i 300 KB. Testi a schermo sempre leggibili a 667×375 e mai sovrapposti.
 
+## Quanto gira
+- Telefono (`volante.js`, `TUTTO`): tutto sterzo a 34, 24 o 17 gradi (sensibilità bassa, media, alta), zona morta 1,5. Con 38 gradi, la prima versione, una mano che non va oltre i 25 finiva di continuo contro i muri.
+- Kart (`sim.js`, `VO VK VM`): da 2,6 rad/s quasi fermo a 1,45 a tutta velocità.
+- Derapata (`DB DV DF`): parte con un decimo di sterzo, finché Derapa è premuto. Da sola gira a 1,25 rad/s; il volante la stringe fino a 2,05 o la allarga fino a 0,25. Se non si potesse allargare tanto, nelle curve dolci si finirebbe sull'erba all'interno.
+
 ## Quanto sono bravi gli altri
 - `KBOT.LV` trasforma facile, medio, difficile in una bravura da 0 a 1,8. Sotto 0,46 un pilota non derapa e ogni tanto alza il piede: chi comincia deve poterlo superare.
 - Le comparse non conoscono il livello scelto (il motore è uguale per tutti): hanno bravure a gradini, da 0,1 a 1,45, e un elastico che le tiene vicine ai giocatori veri.
