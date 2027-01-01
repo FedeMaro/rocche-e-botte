@@ -1,11 +1,15 @@
 // Palco: ciò che tutte le partite a turni hanno in comune, qualunque sia il gioco. Le regole stanno nel motore di ogni gioco, i disegni nel suo game.js.
 const $ = id => document.getElementById(id);
 const mk = (t, txt, cls) => { const e = document.createElement(t); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e; };
-const VIEW = { rot: false, w: 0, h: 0 }; // telefono dritto = schermata ruotata di 90 gradi
+// Telefono dritto = schermata ruotata di 90 gradi (rot). gira = di quanto è ruotata davvero, in senso orario: 90 o 270 col telefono dritto, 0 o 180 di traverso.
+// Chi legge la gravità (Covo Kart) chiama VIEW.tieni(presa): presa = di quanto è girata l'immagine rispetto al telefono (90 = la cima del telefono è a sinistra). Così, anche se il sistema ruota la pagina, chi gioca la vede sempre diritta. VIEW.tieni(null) torna al solito.
+const VIEW = { rot: false, w: 0, h: 0, gira: 0, presa: null, volte: 0 }; // volte: quante volte la pagina ha cambiato verso o misura
 (() => {
-  const fit = () => { const w = innerWidth, h = innerHeight, r = h > w && w < 700; VIEW.rot = r; VIEW.w = r ? h : w; VIEW.h = r ? w : h; const d = document.documentElement; d.classList.toggle('rot', r); d.style.setProperty('--lw', VIEW.w + 'px'); d.style.setProperty('--lh', VIEW.h + 'px'); };
-  fit(); addEventListener('resize', fit);
-  VIEW.pt = e => VIEW.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
+  VIEW.angolo = () => { const o = screen.orientation, a = o && typeof o.angle === 'number' ? o.angle : Number(window.orientation) || 0; return (a % 360 + 360) % 360; }; // quanto il sistema ha già girato la pagina
+  const fit = () => { const w = innerWidth, h = innerHeight, r = h > w && w < 700, g = VIEW.presa === null ? -1 : (VIEW.presa - VIEW.angolo() + 720) % 360; VIEW.rot = r; VIEW.gira = g % 180 === (r ? 90 : 0) ? g : r ? 90 : 0; VIEW.w = r ? h : w; VIEW.h = r ? w : h; VIEW.volte++; const d = document.documentElement; d.classList.toggle('rot', r); d.classList.toggle('rot270', VIEW.gira === 270); d.classList.toggle('rot180', VIEW.gira === 180); d.style.setProperty('--lw', VIEW.w + 'px'); d.style.setProperty('--lh', VIEW.h + 'px'); };
+  fit(); addEventListener('resize', fit); addEventListener('orientationchange', fit); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', fit);
+  VIEW.fit = fit; VIEW.tieni = p => { if (p !== VIEW.presa) { VIEW.presa = p; fit(); } };
+  VIEW.pt = e => { const x = e.clientX, y = e.clientY; return VIEW.gira === 90 ? { x: y, y: innerWidth - x } : VIEW.gira === 270 ? { x: innerHeight - y, y: x } : VIEW.gira === 180 ? { x: innerWidth - x, y: innerHeight - y } : { x, y }; };
 })();
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 // Tenere premuto: on() dopo un attimo, off() al rilascio
