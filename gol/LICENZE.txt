@@ -1,0 +1,12 @@
+Turbo Gol - fonti e licenze della parte grafica
+
+Macchine (gol/modelli.js): le carrozzerie partono da sei modelli del "Car Kit" di Kenney (https://kenney.nl/assets/car-kit),
+licenza Creative Commons Zero (CC0 1.0): sedan, sedan-sports, van, suv, race, race-future.
+Presi dal pacchetto npm @netforge/asset-library-files 0.2.0, cartella library/lowpoly (sedan, sedan_sports, van, suv, race_car, race_car_future).
+Li abbiamo ridipinti, abbassati e completati: strisce, paraurti, alettoni, propulsori, fari, portapacchi, barre, pinne.
+
+Ruote, cappelli, palla, stadi, pubblico, effetti, icone e copertina: fatti per CovoHub.
+Palme, barche, faro, ombrelloni, mongolfiere, nuvole e altre decorazioni sono quelle di Covo Kart: fonti in kart/LICENZE.txt.
+Libreria 3D: three.js (MIT), la stessa di Covo Kart: licenza in kart/LICENZE.txt.
+
+CC0 non chiede di citare l'autore: lo facciamo volentieri.

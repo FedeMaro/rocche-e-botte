@@ -8,10 +8,10 @@ const K3 = (() => {
   const CALMO = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');
   let R = null, sc = null, cam = null, W = 1, H = 1, tempo = 0;
 
-  // ---- modelli: da KMOD (vedi strumenti/converti.mjs) a vertici con normali, normali morbide per il contorno e colori. Il quarto canale del colore: 0 normale, 128 tinta scelta, 255 luminoso
+  // ---- modelli: da KMOD (vedi strumenti/converti.mjs) a vertici con normali, normali morbide per il contorno e colori. Il quarto canale del colore: 0 normale, 128 tinta scelta, 64 seconda tinta (solo Turbo Gol), 255 luminoso
   const pronti = {};
-  function mod(nome) {
-    if (pronti[nome]) return pronti[nome]; const s = atob(KMOD.g[nome]), B = new Uint8Array(s.length); for (let j = 0; j < s.length; j++) B[j] = s.charCodeAt(j); const D = new DataView(B.buffer), pal = KMOD.pal, ng = D.getUint16(0, true), a = [0, 1, 2].map(k => D.getFloat32(2 + k * 4, true)), e = [0, 1, 2].map(k => D.getFloat32(14 + k * 4, true) / 1023), P = [], N = [], S = [], C = [], I = []; let o = 26;
+  function mod(nome, L = KMOD) { // L: da quale raccolta (anche Turbo Gol ne ha una, GMOD)
+    const id = L === KMOD ? nome : 'g.' + nome; if (pronti[id]) return pronti[id]; const s = atob(L.g[nome]), B = new Uint8Array(s.length); for (let j = 0; j < s.length; j++) B[j] = s.charCodeAt(j); const D = new DataView(B.buffer), pal = L.pal, ng = D.getUint16(0, true), a = [0, 1, 2].map(k => D.getFloat32(2 + k * 4, true)), e = [0, 1, 2].map(k => D.getFloat32(14 + k * 4, true) / 1023), P = [], N = [], S = [], C = [], I = []; let o = 26;
     for (let g = 0; g < ng; g++) {
       const nv = D.getUint16(o, true), nt = D.getUint16(o + 2, true), cs = cos(B[o + 4] * PI / 180) - 1e-4, v = new Float32Array(nv * 3), ix = new Uint16Array(nt * 3), f = new Float32Array(nt * 4), di = Array.from({ length: nv }, () => []), fatti = Array.from({ length: nv }, () => []); o += 5;
       for (let j = 0; j < nv; j++, o += 4) { const u = D.getUint32(o, true); v[j * 3] = a[0] + (u & 1023) * e[0]; v[j * 3 + 1] = a[1] + (u >>> 10 & 1023) * e[1]; v[j * 3 + 2] = a[2] + (u >>> 20 & 1023) * e[2]; }
@@ -20,10 +20,10 @@ const K3 = (() => {
       const morb = new Float32Array(nv * 3); for (let j = 0; j < nv; j++) { let x = 0, y = 0, z = 0; for (const t of di[j]) { x += f[t * 4]; y += f[t * 4 + 1]; z += f[t * 4 + 2]; } const l = sqrt(x * x + y * y + z * z) || 1; morb[j * 3] = x / l; morb[j * 3 + 1] = y / l; morb[j * 3 + 2] = z / l; }
       for (let t = 0; t < nt;) { const c = B[o++], n = B[o++]; for (let q = 0; q < n; q++, t++) for (let w = 0; w < 3; w++) {
         const j = ix[t * 3 + w]; let x = 0, y = 0, z = 0; for (const u of di[j]) if (f[u * 4] * f[t * 4] + f[u * 4 + 1] * f[t * 4 + 1] + f[u * 4 + 2] * f[t * 4 + 2] >= cs) { const l = f[u * 4 + 3]; x += f[u * 4] * l; y += f[u * 4 + 1] * l; z += f[u * 4 + 2] * l; } const l = sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l; let k = -1; for (const u of fatti[j]) if (u[1] === c && N[u[0] * 3] * x + N[u[0] * 3 + 1] * y + N[u[0] * 3 + 2] * z > .998) { k = u[0]; break; }
-        if (k < 0) { k = P.length / 3; fatti[j].push([k, c]); P.push(v[j * 3], v[j * 3 + 1], v[j * 3 + 2]); N.push(x, y, z); S.push(morb[j * 3], morb[j * 3 + 1], morb[j * 3 + 2]); C.push(pal[c * 4], pal[c * 4 + 1], pal[c * 4 + 2], [0, 128, 255][pal[c * 4 + 3]]); } I.push(k);
+        if (k < 0) { k = P.length / 3; fatti[j].push([k, c]); P.push(v[j * 3], v[j * 3 + 1], v[j * 3 + 2]); N.push(x, y, z); S.push(morb[j * 3], morb[j * 3 + 1], morb[j * 3 + 2]); C.push(pal[c * 4], pal[c * 4 + 1], pal[c * 4 + 2], [0, 128, 255, 64][pal[c * 4 + 3]]); } I.push(k);
       } }
     }
-    return pronti[nome] = { P, N, S, C, I, n: P.length / 3, t: I.length / 3 };
+    return pronti[id] = { P, N, S, C, I, n: P.length / 3, t: I.length / 3 };
   }
   // Mucchio: tanti modelli e superfici uniti in una sola geometria. I vettori raddoppiano quando serve: niente liste di numeri da buttare
   class Mucchio {
@@ -301,14 +301,14 @@ const K3 = (() => {
     for (const k of ['part', 'fiamma', 'bolla', 'targa', 'saetta', 'schermo', 'gomma', 'ombre']) sc.add(ef[k]); ef.schermo.visible = false;
     const at = document.createElement('canvas'); at.width = 512; at.height = 256; const ax = at.getContext('2d'); LETTERE.split('').forEach((t, j) => { ax.save(); ax.translate(j % 4 * 128 + 4, (1 - (j >> 2)) * 128 + 4); ax.scale(120 / 64, 120 / 64); disegna(ax, t); ax.restore(); }); const tx = new T.CanvasTexture(at); tx.premultiplyAlpha = true; targa.uniforms.uMa.value = tx;
   }
-  function particelle(dt) { // muove e scrive nei vettori solo quelle vive
-    const g = ef.part.geometry, A = g.getAttribute('iA'), B = g.getAttribute('iB'), C = g.getAttribute('iC'), a = A.array, b = B.array, c = C.array; let n = 0;
+  function particelle(dt, part = ef.part) { // muove e scrive nei vettori solo quelle vive; part = dove si disegnano
+    const g = part.geometry, A = g.getAttribute('iA'), B = g.getAttribute('iB'), C = g.getAttribute('iC'), a = A.array, b = B.array, c = C.array; let n = 0;
     for (let j = 0; j < MAX; j++) {
       if (F.v[j] <= 0) continue; F.v[j] -= dt; if (F.v[j] <= 0) continue; const q = F.v[j] / F.d[j], fr = exp(-F.f[j] * dt), t = F.t[j], pezzo = t === 2 || t === 7, l = pezzo ? min(1, q * 4) : t === 5 ? min(1, q * 1.6) : min(1, q * 2.2), s = F.b[j] + (F.a[j] - F.b[j]) * q, k = pezzo ? 1 : l, o = n * 4;
       F.vx[j] *= fr; F.vy[j] = F.vy[j] * fr - F.g[j] * dt; F.vz[j] *= fr; F.x[j] += F.vx[j] * dt; F.y[j] += F.vy[j] * dt; F.z[j] += F.vz[j] * dt; F.r[j] += F.w[j] * dt;
       a[o] = F.x[j]; a[o + 1] = F.y[j]; a[o + 2] = F.z[j]; a[o + 3] = pezzo ? s * l : s; b[o] = F.cr[j] * k; b[o + 1] = F.cg[j] * k; b[o + 2] = F.cb[j] * k; b[o + 3] = t + min(.79, F.al[j] * k * .8); c[o] = F.vx[j]; c[o + 1] = F.vy[j]; c[o + 2] = F.vz[j]; c[o + 3] = F.r[j]; n++;
     }
-    g.instanceCount = n; manda(A, n); manda(B, n); manda(C, n); ef.part.visible = n > 0;
+    g.instanceCount = n; manda(A, n); manda(B, n); manda(C, n); part.visible = n > 0;
   }
   const manda = (a, n) => { a.clearUpdateRanges(); if (n) a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
   // segno di gomma tra due punti, mezza larghezza (nx, nz), tinta c già moltiplicata per a
@@ -505,6 +505,8 @@ const K3 = (() => {
   }
   function mount(el) { if (!init()) return false; const c = R.domElement; if (el && c.parentNode !== el) el.prepend(c); ultimo = 0; return true; }
 
-  return { mount, size, load, karts, draw, event, screen, show, icon, pista, su, cover, foto, COL, get cv() { return R ? R.domElement : null; }, get info() { return R ? R.info : null; },
+  // ciò che Turbo Gol riusa (gol/draw.js): un solo contesto WebGL, gli stessi materiali, modelli, particelle e ritmo
+  const comune = T && { T, init, mod, Mucchio, U, mat, tema, matMondo, grana, BANDA, FV, FF, PEZZO_V, PEZZO_F, VIA, NEB, PART_V, PART_F, caso, rgb, rum, hash, copie, scat, ist, telo, F, MAX, sp, particelle, manda, TINTE, ritmo, CALMO, get R() { return R; }, get M() { return M; }, get W() { return W; }, get H() { return H; }, get perso() { return perso; }, get povero() { return povero; } };
+  return { mount, size, comune, load, karts, draw, event, screen, show, icon, pista, su, cover, foto, COL, get cv() { return R ? R.domElement : null; }, get info() { return R ? R.info : null; },
     _: { get R() { return R; }, get T() { return T; }, init, mod, Mucchio, fai, muovi, luci, GARAGE, U, mat, C, get M() { return M; }, get cam() { return cam; }, get sc() { return sc; }, get pi() { return pi; }, get GA() { return GA; }, get passo() { return passo; }, F, set fissa(v) { fissa = v; if (R) applica(); } } }; // _ = interni, solo per le prove
 })();
