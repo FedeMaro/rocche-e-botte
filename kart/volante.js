@@ -9,7 +9,7 @@ const KVOL = (() => {
   let modo = store.get('volK', ''), sens = store.get('sensK', 1), ultimo = TOCCO ? 'mani' : 'tasti', v = 0, b = 0, aperto = false, pad = null; if (!MODI.includes(modo)) modo = ''; if (!TUTTO[sens]) sens = 1; if (modo === 'pad') ultimo = 'pad';
 
   // ---- il telefono
-  const tel = { stato: '', ok: false, grezzo: 0, liscio: null, piano: 0, centro: 0, acceso: false }; // stato: '' mai provato, 'chiedi' serve un tocco, 'attesa' dei dati, 'ok', oppure perché non va: 'negato', 'muto', 'manca'
+  const tel = { stato: '', ok: false, grezzo: 0, liscio: null, piano: 0, centro: 0, acceso: false, causa: null }; // stato: '' mai provato, 'chiedi' serve un tocco, 'attesa' dei dati, 'ok', oppure perché non va: 'negato', 'muto', 'manca'
   let su = null, presa = null, volte = -1, daCapo = 0, daStorto = 0, daDiverso = 0, angolo = -1, certo = 0, visto = 0, bugia = false, somma = 0, peso = 0, prima = 0;
   function giro(u, p) { // u = "su" nel riferimento del telefono (x a destra, y verso la cima, z fuori dallo schermo), p = presa. Dà i gradi (destra positivo) e quanta parte di "su" sta nel piano dello schermo
     const s = [0, 1, 0, -1][p / 90], c = [1, 0, -1, 0][p / 90], x = u[0] * c - u[1] * s, y = u[0] * s + u[1] * c, m = hypot(x, y); return { m, g: (m >= .45 ? atan2(-x, y) : asin(lim(-x / (.675 - .5 * m), -1, 1))) / GR }; // quasi piatto: conta quanto pende di lato, senza esagerare il tremolio
@@ -29,8 +29,10 @@ const KVOL = (() => {
   function liscia(dt) { // filtro: fermo toglie il tremolio (40 ms), appena si gira davvero segue quasi subito
     if (volte !== VIEW.volte) impugna(ora()); const g = tel.grezzo; if (tel.liscio === null) return tel.liscio = g; const d = g - tel.liscio; return tel.liscio += d * (1 - Math.exp(-dt * (25 + 6 * abs(d))));
   }
-  const PERCHE = { negato: 'Permesso negato: guidi col dito. Per riprovare chiudi e riapri la pagina.', muto: 'Il telefono non dice come è girato: guidi col dito.', manca: 'Questo telefono non può fare da volante: guidi col dito.', riquadro: 'Dentro questo riquadro il telefono non può fare da volante: guidi col dito. Apri CovoHub nel browser.' }, chiuso = () => { try { return window.self !== window.top; } catch { return true; } };
-  const guasto = s => { tel.stato = s; tel.ok = false; if (api.avviso) api.avviso(PERCHE[chiuso() ? 'riquadro' : s]); return false; };
+  // perché il giroscopio non parte e cosa fare: una frase corta per l'avviso e il rimedio per intero
+  const UA = navigator.userAgent, DENTRO = /; wv\)|FBA[NV]|Instagram|WhatsApp|Telegram|Line\//.test(UA) || CHIEDE && !/Safari\//.test(UA), BR = CHIEDE ? 'Safari' : 'Chrome'; // DENTRO: pagina aperta dentro un'altra app, che spesso spegne i sensori
+  const PERCHE = { negato: ['Permesso negato', 'Per cambiare idea chiudi del tutto il browser, riapri la pagina e tocca “Consenti”.'], muto: ['Il browser blocca i sensori', CHIEDE ? 'Chiudi del tutto il browser, riapri la pagina e tocca “Consenti” quando te lo chiede.' : 'Tocca il simbolo a sinistra dell’indirizzo, poi Autorizzazioni, e consenti i sensori di movimento. Se non c’è: impostazioni del browser, Impostazioni sito, Sensori di movimento. Poi ricarica la pagina.'], manca: ['Qui il giroscopio non c’è', 'Questo browser non lo usa, o il telefono non ce l’ha. Prova ad aprire la pagina in ' + BR + '.'], riquadro: ['Dentro questo riquadro non si può', 'Apri CovoHub direttamente nel browser.'], app: ['Sei dentro un’altra app', 'Hai aperto la pagina dentro un’app che blocca i sensori. Copia l’indirizzo e aprilo in ' + BR + '.'] }, chiuso = () => { try { return window.self !== window.top; } catch { return true; } };
+  const guasto = s => { tel.stato = s; tel.ok = false; tel.causa = PERCHE[chiuso() ? 'riquadro' : DENTRO ? 'app' : s]; if (api.avviso && !api.zitto) api.avviso(tel.causa[0] + ': guidi col dito.'); return false; };
   const dati = () => new Promise(si => { const t0 = ora(), q = () => tel.ok ? si(true) : ora() - t0 > 1000 ? si(false) : setTimeout(q, 40); q(); });
   async function attiva(intero = true) { // dentro un tocco: chiede il permesso (iPhone), schermo intero e blocco di traverso (Android). Vero se il telefono risponde
     modo = 'tel'; store.set('volK', modo); ultimo = 'mani'; if (!ORI) return guasto('manca'); let r = 'granted'; let p = null; if (CHIEDE && !tel.ok) try { p = ORI.requestPermission(); tel.stato = 'attesa'; } catch { r = ''; } if (intero) schermo(); if (p) try { r = await p; } catch { r = ''; }
@@ -38,7 +40,7 @@ const KVOL = (() => {
   }
   async function prova() { // senza tocco: di solito Android dà i dati da solo, iPhone solo se ha già detto di sì in questa visita
     if (!TOCCO || !ORI || tel.acceso || modo === 'dito') return; ascolta(); if (CHIEDE) try { if (await ORI.requestPermission() === 'granted') ascolta(); } catch {}
-    if (!await dati() && tel.stato === 'attesa') { if (CHIEDE) tel.stato = 'chiedi'; else if (modo === 'tel') guasto('muto'); else tel.stato = 'muto'; }
+    if (!await dati() && tel.stato === 'attesa') { if (CHIEDE) tel.stato = 'chiedi'; else if (modo === 'tel') guasto('muto'); else { tel.stato = 'muto'; tel.causa = PERCHE[chiuso() ? 'riquadro' : DENTRO ? 'app' : 'muto']; } }
   }
 
   // ---- schermo: intero e bloccato di traverso dove si può, e sempre acceso durante la corsa
@@ -63,7 +65,7 @@ const KVOL = (() => {
   const verso = (w, dt, k) => v + lim(w - v, -k * dt, k * dt);
 
   const api = {
-    MODI, TOCCO, CHIEDE, tel, saggio: false, avviso: null, lasciato: null, attiva, prova, schermo, libera, sveglio, lascia,
+    MODI, TOCCO, CHIEDE, tel, saggio: false, zitto: false, avviso: null, lasciato: null, attiva, prova, schermo, libera, sveglio, lascia,
     leggi(dt) {
       if (TOCCO || pad || ultimo === 'pad' || api.conPad) leggiPad(); const u = usa(), T = [...tasti].map(c => TASTI[c]), ha = k => T.includes(k); let a = 0; for (const k of T) a |= BOT[k] || 0; for (const k of dita.values()) a |= BOT[k] || 0; if (pad) a |= pad.a;
       if (tel.ok) liscia(dt);
@@ -87,15 +89,21 @@ const KVOL = (() => {
 
 // La schermata "Usa il telefono come volante": compare in partita o nel garage la prima volta (o quando l'iPhone vuole un tocco), senza fermare chi è in rete
 const KASK = (() => {
-  const el = $('k-vol'); let stato = '', saltato = false, fineA = 0; // '' chiusa, 'chiedi', 'attendi', 'blocco' (il consiglio sul blocco rotazione, una volta sola)
+  const el = $('k-vol'); let stato = '', saltato = false, fineA = 0, gara = false; const BLOCCO = 'Un consiglio: accendi il blocco rotazione nel Centro di Controllo, così lo schermo non gira mentre sterzi. Il gioco resta di traverso lo stesso.'; // '' chiusa, 'chiedi', 'attendi', 'blocco' (il consiglio sul blocco rotazione, una volta sola)
   const TEL = '<svg viewBox="0 0 120 84" aria-hidden="true"><g class="k-gira"><rect x="14" y="17" width="92" height="50" rx="9" fill="#0b0e18" stroke="#fff" stroke-width="4"/><rect x="23" y="23" width="74" height="38" rx="3" fill="#3fb8ff"/><path d="M52 61l5-38h6l5 38z" fill="#59657f"/><circle cx="26" cy="49" r="7" fill="#ffcf3d"/><circle cx="94" cy="49" r="7" fill="#ff5a4d"/></g><path d="M10 12Q24 2 40 5M110 12Q96 2 80 5" fill="none" stroke="#ffcf3d" stroke-width="4" stroke-linecap="round"/></svg>';
   function scheda(titolo, testo, bot) { el.textContent = ''; const p = mk('div', undefined, 'k-pic'), t = mk('div', undefined, 'k-txt'), r = mk('div', undefined, 'k-bot'); p.innerHTML = TEL; t.append(mk('strong', titolo), mk('p', testo)); for (const [s, f, cls] of bot) { const b = mk('button', s, cls); b.onclick = f; r.append(b); } el.append(p, t, r); el.hidden = false; }
   const chiudi = () => { stato = ''; el.hidden = true; };
-  function domanda() { stato = 'chiedi'; scheda('Usa il telefono come volante', 'Tienilo di traverso con due mani e giralo: il kart gira con te.' + (KVOL.CHIEDE && !KVOL.tel.ok ? ' Il telefono chiederà un permesso: tocca “Consenti”.' : ''), [['Attiva il volante', via, 'y'], ['Guido col dito', () => { saltato = true; KVOL.scegli('dito'); chiudi(); }]]); }
-  async function via() { const p = KVOL.attiva(); stato = 'attendi'; for (const b of el.querySelectorAll('button')) b.disabled = true; const ok = await p; if (stato !== 'attendi') return; if (ok && KVOL.consiglio()) { stato = 'blocco'; fineA = performance.now() + 12000; scheda('Volante attivo', 'Un consiglio: accendi il blocco rotazione nel Centro di Controllo, così lo schermo non gira mentre sterzi. Il gioco resta di traverso lo stesso.', [['Ho capito', chiudi, 'y']]); } else if (KVOL.tel.stato === 'chiedi') domanda(); else chiudi(); }
+  function domanda() { stato = 'chiedi'; scheda('Usa il telefono come volante', 'Tienilo di traverso con due mani e giralo: il kart gira con te.' + (KVOL.CHIEDE && !KVOL.tel.ok ? ' Il telefono chiederà un permesso: tocca “Consenti”.' : ''), [['Usa il giroscopio', tasto, 'y'], ['Guido col dito', () => { saltato = true; KVOL.scegli('dito'); chiudi(); }]]); }
+    // il tasto «Usa il giroscopio» in corsa: dentro il tocco, così l'iPhone può chiedere il permesso. Se non parte dice perché e cosa fare
+  async function tasto() {
+    if (stato === 'attendi' || stato === 'prova') return; const era = !!stato; KVOL.zitto = true; stato = era ? 'attendi' : 'prova'; for (const b of el.querySelectorAll('button')) b.disabled = true; const ok = await KVOL.attiva(); KVOL.zitto = false; if (stato !== 'attendi' && stato !== 'prova') return; chiudi();
+    if (ok) { if (!gara && KVOL.consiglio()) { stato = 'blocco'; fineA = performance.now() + 12000; scheda('Giroscopio attivo', BLOCCO, [['Ho capito', chiudi, 'y']]); } else if (!era) KVOL.avviso('Giroscopio attivo: gira il telefono come un volante'); return; }
+    if (KVOL.tel.stato === 'chiedi') return domanda(); const c = KVOL.tel.causa || ['Il giroscopio non parte', '']; if (gara) return KVOL.avviso(c[0] + ': guidi col dito.'); // in rete non si copre la strada
+    stato = 'guasto'; scheda(c[0], c[1], [['Riprova', tasto, 'y'], ['Guido col dito', () => { KVOL.scegli('dito'); chiudi(); }]]);
+  }
   return {
-    guarda(root, corsa) { if (!root) { if (stato) chiudi(); return false; } // a ogni fotogramma; corsa = si sta già correndo, e allora resta solo una riga di pulsanti in alto. Vero se è aperta
-      if (!stato && KVOL.domanda && !saltato) domanda(); if (stato === 'chiedi' && !KVOL.domanda || stato === 'blocco' && performance.now() > fineA) chiudi(); if (!stato) return false; if (el.parentNode !== root) root.append(el); el.classList.toggle('mini', !!corsa && stato !== 'blocco'); return true;
+    tasto, guarda(root, corsa) { gara = !!corsa; if (!root) { if (stato) chiudi(); return false; } // a ogni fotogramma; corsa = si sta già correndo, e allora resta solo una riga di pulsanti in alto. Vero se è aperta
+      if (!stato && KVOL.domanda && !saltato) domanda(); if (stato === 'chiedi' && !KVOL.domanda || stato === 'blocco' && performance.now() > fineA) chiudi(); if (!stato || stato === 'prova') return false; if (el.parentNode !== root) root.append(el); el.classList.toggle('mini', !!corsa && stato !== 'blocco' && stato !== 'guasto'); return true;
     }, riapri() { saltato = false; }, get aperta() { return !!stato; }
   };
 })();

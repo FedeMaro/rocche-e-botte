@@ -72,6 +72,7 @@ Prima di tutto leggi `../CONTRATTO.md` (regole di ogni gioco, motore determinist
 - `show(stringa, giro, dt)` disegna il garage (kart su una pedana, girato di `giro` radianti); `icon(t)` → canvas o svg di un oggetto per i pulsanti; `pista(k, w, h)` → canvas con la sagoma della pista, e `K3.su(k, x, z)` → `{x, y}` 0..1 sulla stessa sagoma, per la mappa piccola; `cover(x, w, h)` copertina della casa su un canvas 2D (immagine pronta, senza accendere il 3D); `COL` gli 8 colori
 
 ## `KVOL` (dentro Partita)
+Il giroscopio si attiva da quattro posti, sempre con un tocco (l'iPhone lo pretende): la scheda in casa (`#giro-k`), la sala prima della corsa, il garage, e il tasto `#k-come` durante la corsa (`KASK.tasto`). Se non parte, `KVOL.tel.causa` dice perché e cosa fare: permesso negato, sensori bloccati dal browser, pagina aperta dentro un'altra app o in un riquadro.
 `leggi(dt)` → `{ a, b }`. Telefono come volante, dito, tastiera, gamepad.
 
 ## Misure da rispettare

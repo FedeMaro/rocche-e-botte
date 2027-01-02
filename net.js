@@ -8,6 +8,7 @@ const NET = (() => {
   const alive = {}, off = {}, ems = {}, known = {}; // ultimi segni di vita, assenze, reazioni viste, castelli già usati
   const N = { on: false, dead: false, me: '', t: null, host: false, local: false, match: null, join: '', ready: '', changed() {}, note() {}, onReact() {} };
   try { N.me = sessionStorage.getItem('rb-id') || ''; if (!N.me) sessionStorage.setItem('rb-id', N.me = Math.random().toString(36).slice(2, 10)); } catch { N.me = Math.random().toString(36).slice(2, 10); }
+  const BAG = 600; // caratteri che ogni giocatore può portare con G.porta
   const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   const text = (s, n) => typeof s === 'string' ? s.slice(0, n) : '';
   const keep = (id, k = 'rb-join') => { try { sessionStorage.setItem(k, id); } catch {} };
@@ -17,6 +18,7 @@ const NET = (() => {
   const now_ = t => { const m = t && t.sch[t.i]; return m ? GIOCHI.read(m) : null; }; N.now = () => now_(N.t); // l'incontro in corso: { g, m, p }
   const game = t => { const m = now_(t); return m && GIOCHI[m.g] || GIOCHI.list[0]; }; Object.defineProperty(N, 'G', { get: () => N.t ? game(N.t) : null });
   const kits = () => { const o = {}, G = N.G; for (const g of GIOCHI.list) o[g.id] = g === G && N.t.ph !== 'lobby' ? g.entry(N.t.rl) : g.mine(); return o; }; // quello che porto in campo, gioco per gioco
+  const bag = () => { const G = N.G; return G && G.porta && N.t.ph !== 'lobby' ? text(G.porta(), BAG) : ''; }; // ciò che un gioco porta solo per questo incontro (le domande private di Covo Quiz): viaggia cifrato e non resta a nessuno
   const send = p => { if (room) room.presence(p).catch(() => {}); };
   const others = () => room ? room.peers().filter(p => !p.sameTab && p.kind === 'viewer' && p.presence.v === GIOCHI.VER && breathes(p)) : [];
   // Nella stanza di Claude chi si addormenta resta in elenco: si guarda se il suo battito va avanti (P2P lo fa già per conto suo).
@@ -30,14 +32,19 @@ const NET = (() => {
   N.fmt = t => { const f = formats(t); return f.includes(t.fmt) ? t.fmt : f[0] === 'd' ? 'd' : 'm'; }; N.formats = formats;
   // Calendario: x duelli e gran finale, d solo duelli, m tutti contro tutti, t due contro due. In ogni formula ognuno gioca lo stesso numero di incontri.
   function schedule(t) {
-    const n = t.pl.length, ids = lineup(t), k = ids.length, free = ids[0] === '?', fmt = N.fmt(t), holds = g => g === '?' || GIOCHI[g].max >= n && GIOCHI[g].modes.includes('m'), out = [];
+    const n = t.pl.length, ids = lineup(t), k = ids.length, free = ids[0] === '?', fmt = N.fmt(t), wh = g => g === '?' ? 'm' : GIOCHI.whole(g, n), holds = g => !!wh(g), out = [];
     const pairs = { 2: [['01']], 3: [['01'], ['02'], ['12']], 4: [['01', '23'], ['02', '13'], ['03', '12']] }[n], whole = n === 3 ? ['012', '120', '201'] : ['0123', '1302', '2130', '3201'], trio = ['012', '123', '230', '301'], back = s => [...s].reverse().join(''); if (!pairs) return [];
-    const melee = g => holds(g) ? whole.map(p => g + 'm' + p) : GIOCHI[g].max === 3 && GIOCHI[g].modes.includes('m') ? trio.map(p => g + 'm' + p) : pairs.flat().map(p => g + 'd' + p); // gioco da tre in quattro: a turno uno riposa e guarda
+    const duos = ['0213', '0123', '0132', '2031'], melee = g => wh(g) === 't' && n === 4 ? duos.slice(0, 3).map(p => g + 't' + p) : holds(g) ? whole.map(p => g + wh(g) + p) : GIOCHI[g].max === 3 && GIOCHI[g].modes.includes('m') ? trio.map(p => g + 'm' + p) : pairs.flat().map(p => g + 'd' + p); // gioco da tre in quattro: a turno uno riposa e guarda
+    if (!t.legs) { // lampo: ogni gioco una volta sola, con le squadre e i posti che girano; con «a turno» ognuno sceglie una volta
+      const giro = i => [...Array(n).keys()].map(k => (k + i) % n), m = fmt === 't' ? 't' : 'm', uno = (g, i) => GIOCHI.split(g, m, giro(i)).map(s => s[1] === 't' && n === 4 ? g + 't' + duos[i % 3] : s);
+      if (fmt === 'd' && n > 2) return ids.flatMap((g, i) => (n === 4 ? pairs[i % 3] : pairs.flat()).map(p => g + 'd' + p));
+      return free ? giro(0).map(i => '?' + (n === 2 ? 'd' : m) + (m === 't' ? duos[i % 3] : giro(i).join(''))) : ids.flatMap(uno);
+    }
     for (let l = 0; l < t.legs; l++) {
-      const L = ids.map(() => []), put = (i, m, p) => L[i % k].push(ids[i % k] + m + p);
+      const L = ids.map(() => []), put = (i, m, p) => L[i % k].push(ids[i % k] + (m === 'm' ? wh(ids[i % k]) : m) + p);
       if (n === 2) for (let q = 0; q < (free ? 2 : k); q++) put(q, 'd', (l + q) % 2 ? '10' : '01');
       else if (fmt === 'd' || fmt === 'x') (fmt === 'x' && n === 4 && !ids.some(holds) ? [pairs[l % 3]] : pairs).forEach((r, j) => r.forEach(p => put(j + l, 'd', l % 2 ? back(p) : p)));
-      else if (fmt === 't') ids.forEach((g, i) => { if (g !== '?' && !GIOCHI[g].modes.includes('t')) L[i].push(...melee(g)); else for (const p of ['0213', '0123', '0132', '2031'].slice(0, free ? 4 : 3)) put(i, 't', l % 2 ? p[1] + p[0] + p[3] + p[2] : p); });
+      else if (fmt === 't') ids.forEach((g, i) => { if (g !== '?' && !GIOCHI[g].modes.includes('t')) L[i].push(...melee(g)); else for (const p of duos.slice(0, free ? 4 : 3)) put(i, 't', l % 2 ? p[1] + p[0] + p[3] + p[2] : p); });
       else if (n === 3 && ids.every(holds)) whole.forEach((p, j) => put(j + l, 'm', p)); else ids.forEach((g, i) => L[i].push(...melee(g)));
       out.push(...L.flatMap((a, i) => a.map((s, j) => [(j + .5) / a.length, i, s])).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2])); // giochi mescolati in modo regolare
     }
@@ -52,7 +59,7 @@ const NET = (() => {
   N.opt = (g, k, v) => { store.set(key(GIOCHI[g], k), v); if (N.t && N.host) { N.t.set[g][k] = v; pub(); } };
   function newTour(local) {
     N.leave(); N.host = true; N.local = !!local; N.match = null; if (!local && P2P) P2P.own();
-    N.t = { id: Math.random().toString(36).slice(2, 8), ph: 'lobby', ep: 0, h: 0, gf: GIOCHI.list[0].id, fmt: 'x', legs: 1, set: Object.fromEntries(GIOCHI.list.map(g => [g.id, { map: pref(g, 'map'), rule: pref(g, 'rule') }])), old: {}, mp: 0, rl: 0, no: [], pk: -1, ch: -1, gc: -1, pc: [], out: [], ord: [], st: [], pl: [{ id: N.me, n: nick() }], sch: [], i: 0, sc: [0], w: [0], by: [], mk: '', su: [], last: null };
+    N.t = { id: Math.random().toString(36).slice(2, 8), ph: 'lobby', ep: 0, h: 0, gf: GIOCHI.list[0].id, fmt: 'x', legs: 1, set: Object.fromEntries(GIOCHI.list.map(g => [g.id, { map: pref(g, 'map'), rule: pref(g, 'rule') }])), old: {}, mp: 0, rl: 0, no: [], pk: -1, ch: -1, gc: -1, pc: [], out: [], ord: [], st: [], pl: [{ id: N.me, n: nick() }], sch: [], i: 0, sc: [0], w: [0], by: [], mk: '', su: [], ex: [], last: null };
     if (!local) { keep(N.t.id, 'rb-host'); pub(); }
   }
   N.create = () => newTour(false);
@@ -64,13 +71,13 @@ const NET = (() => {
     // sono stato via a lungo (dal vivo bastano pochi istanti): può darsi che un altro abbia preso il comando, quindi prima lo cerco
     const L = playing(); if (P2P && RUN.includes(t.ph) && (L || Date.now() - s.at > 7000) && t.pl.some((p, i) => !p.b && i !== t.h)) { t.ep--; seek(L ? 6000 : 9000, s.code || P2P.code); } else { if (P2P) P2P.host(s.code); pub(); }
   };
-  N.train = (n, g = GIOCHI.list[0].id, m = n > 1 ? 'm' : 'd', plain) => { n = Math.min(n, GIOCHI[g].max - 1); newTour(true); for (let i = 0; i < n; i++) N.addBot(); N.start([g + (n < 2 ? 'd' : m === 't' && n < 3 ? 'm' : m) + [...Array(n + 1).keys()].join('')]); if (plain) N.t.rl = 0; N.setReady(); }; // contro n bot, subito (plain: senza regola speciale)
+  N.train = (n, g = GIOCHI.list[0].id, m = n > 1 ? 'm' : 'd', plain) => { n = Math.min(n, GIOCHI[g].max - 1); newTour(true); for (let i = 0; i < n; i++) N.addBot(); N.start([g + (n < 2 ? 'd' : m === 't' && n < 3 && !GIOCHI[g].tre ? 'm' : m) + [...Array(n + 1).keys()].join('')]); if (plain) N.t.rl = 0; N.setReady(); }; // contro n bot, subito (plain: senza regola speciale)
   const BOTS = ['Bot Barbera', 'Bot Malvasia', 'Bot Bonarda'];
   N.addBot = () => { const t = N.t; if (t.pl.length >= MAX) return; const n = BOTS.find(b => !t.pl.some(p => p.n === b)); t.pl.push({ id: 'bot-' + n, n, b: 1 }); t.sc.push(0); t.w.push(0); pub(); };
   N.kick = i => { const t = N.t; if (t.ph !== 'lobby' || i === t.h) return; t.pl.splice(i, 1); if (i < t.h) t.h--; t.sc.pop(); t.w.pop(); pub(); };
   N.set = (k, v) => { N.t[k] = v; pub(); };
   N.start = sch => { const t = N.t; t.sc = t.pl.map(() => 0); t.w = t.pl.map(() => 0); t.i = 0; t.last = null; t.by = t.pl.map(() => ({})); t.st = t.pl.map(() => Object.fromEntries(GIOCHI.list.map(g => [g.id, g.stat.clean(null)]))); t.old = {}; t.pc = t.pl.map(() => 0); t.out = []; t.sch = sch || schedule(t); prep(); };
-  function prep() { const t = N.t; t.ph = 'prep'; t.mk = t.id + '-' + t.i + '-' + Math.random().toString(36).slice(2, 5); t.su = []; N.ready = ''; N.vt = null; const any = n => Math.floor(Math.random() * n);
+  function prep() { const t = N.t; t.ph = 'prep'; t.mk = t.id + '-' + t.i + '-' + Math.random().toString(36).slice(2, 5); t.su = []; t.ex = []; N.ready = ''; N.vt = null; const any = n => Math.floor(Math.random() * n);
     const M = now_(t), G = game(t), o = t.set[G.id], maps = G.sim.MAPS, was = t.old[G.id]; if (!M) return pub();
     if (M.g === '?') { // il gioco lo sceglie uno di chi gioca: tocca a chi l'ha fatto meno volte
       const can = M.p.filter(i => !t.pl[i].b && N.online(t.pl[i].id)).sort((a, b) => (t.pc[a] || 0) - (t.pc[b] || 0)); t.no = []; t.ord = []; t.pk = t.ch = -1; t.rl = t.mp = 0; t.gc = can.length ? can[0] : -1; return can.length ? pub() : settle(); }
@@ -96,9 +103,9 @@ const NET = (() => {
 
   N.next = () => { const t = N.t; if (t.ph === 'lobby') return; t.i++; if (t.i >= t.sch.length) { t.ph = 'end'; N.match = null; pub(); } else prep(); };
   N.again = () => { N.t.ph = 'lobby'; N.match = null; pub(); };
-  N.setReady = () => { N.ready = N.t.mk; send({ rd: N.ready, su: kits() }); hostTick(); N.changed(); };
+  N.setReady = () => { N.ready = N.t.mk; send({ rd: N.ready, su: kits(), ex: bag() }); hostTick(); N.changed(); };
   N.join = id => { N.join_ = id; seen = performance.now(); keep(id); N.host = N.local = false; send({ jn: id, n: nick(), id: N.me, rd: '', su: kits() }); };
-  N.leave = () => { if (N.host && !N.local && N.t && RUN.includes(N.t.ph) && N.t.pl.filter(p => !p.b).length > 1) { if (P2P) P2P.cede(); store.set('covo', null); } back = null; hid = ''; keep('', 'rb-host'); N.join_ = ''; keep(''); N.raw = ''; N.t = null; N.host = N.local = false; N.match = null; N.ready = ''; send({ jn: null, h: null, g: null, bt: null, q: null, ak: null, rd: null, su: null, vt: null, fm: null }); };
+  N.leave = () => { if (N.host && !N.local && N.t && RUN.includes(N.t.ph) && N.t.pl.filter(p => !p.b).length > 1) { if (P2P) P2P.cede(); store.set('covo', null); } back = null; hid = ''; keep('', 'rb-host'); N.join_ = ''; keep(''); N.raw = ''; N.t = null; N.host = N.local = false; N.match = null; N.ready = ''; send({ jn: null, h: null, g: null, bt: null, q: null, ak: null, rd: null, su: null, ex: null, vt: null, fm: null }); };
   N.rooms = () => others().map(p => clean(p.presence.h)).filter(Boolean);
   N.online = id => id === N.me || id.startsWith('bot-') || others().some(p => p.presence.id === id);
   N.readyOf = i => { const p = N.t.pl[i]; return p.b || (p.id === N.me ? N.ready === N.t.mk : others().some(o => o.presence.id === p.id && o.presence.rd === N.t.mk)); };
@@ -113,7 +120,7 @@ const NET = (() => {
       const each = f => h.pl.map((_, i) => Object.fromEntries(GIOCHI.list.map(g => [g.id, f(g, i)]))), val = (v, m) => int(v, 0, m) || v === SURE ? v : 0;
       const st = each((g, i) => g.stat.clean(h.st && h.st[i] && h.st[i][g.id])), by = each((g, i) => { const q = h.by && h.by[i] && h.by[i][g.id]; return [Number(q && q[0]) || 0, Number(q && q[1]) || 0]; });
       const set = Object.fromEntries(GIOCHI.list.map(g => { const o = h.set && h.set[g.id] || {}; return [g.id, { map: val(o.map, g.sim.MAPS.length), rule: val(o.rule, g.sim.RULES.length - 1) }]; })), old = Object.fromEntries(GIOCHI.list.map(g => [g.id, int(h.old && h.old[g.id], 0, 99) ? h.old[g.id] : -1]));
-      return { ep: int(h.ep, 0, 9999) ? h.ep : 0, h: own, gf: ['*', '?'].includes(h.gf) || GIOCHI.list.some(g => g.id === h.gf) ? h.gf : GIOCHI.list[0].id, gc: int(h.gc, 0, n - 1) ? h.gc : -1, pc: num(h.pc), out: (Array.isArray(h.out) ? h.out : []).slice(0, 60).map(s => /^[0-3]{2,4}=?$/.test(s) ? s : ''), set, old, rl: int(h.rl, 0, G.sim.RULES.length - 1) ? h.rl : 0, no: list(h.no, MAX), pk: int(h.pk, 0, top) ? h.pk : -1, ch: int(h.ch, 0, n - 1) ? h.ch : -1, ord: list(h.ord, 20), st, by, id: text(h.id, 12), ph: h.ph, fmt: ['x', 'd', 'm', 't'].includes(h.fmt) ? h.fmt : 'x', legs: int(h.legs, 1, 3) ? h.legs : 1, pl: h.pl.map(p => ({ id: text(p.id, 24), n: text(p.n, 14) || 'Ospite', b: p.b ? 1 : 0 })), sch, i: at, sc: num(h.sc), w: num(h.w), mk: text(h.mk, 30), su: (Array.isArray(h.su) ? h.su : []).slice(0, MAX).map(s => text(s, 240)), sd: int(h.sd, 1, 2147483647) ? h.sd : 1, mp: int(h.mp, 0, top) ? h.mp : 0, last: Array.isArray(h.last) ? h.last.map(Number) : null };
+      return { ep: int(h.ep, 0, 9999) ? h.ep : 0, h: own, gf: ['*', '?'].includes(h.gf) || GIOCHI.list.some(g => g.id === h.gf) ? h.gf : GIOCHI.list[0].id, gc: int(h.gc, 0, n - 1) ? h.gc : -1, pc: num(h.pc), out: (Array.isArray(h.out) ? h.out : []).slice(0, 60).map(s => /^[0-3]{2,4}=?$/.test(s) ? s : ''), set, old, rl: int(h.rl, 0, G.sim.RULES.length - 1) ? h.rl : 0, no: list(h.no, MAX), pk: int(h.pk, 0, top) ? h.pk : -1, ch: int(h.ch, 0, n - 1) ? h.ch : -1, ord: list(h.ord, 20), st, by, id: text(h.id, 12), ph: h.ph, fmt: ['x', 'd', 'm', 't'].includes(h.fmt) ? h.fmt : 'x', legs: int(h.legs, 0, 3) ? h.legs : 1, pl: h.pl.map(p => ({ id: text(p.id, 24), n: text(p.n, 14) || 'Ospite', b: p.b ? 1 : 0 })), sch, i: at, sc: num(h.sc), w: num(h.w), mk: text(h.mk, 30), su: (Array.isArray(h.su) ? h.su : []).slice(0, MAX).map(s => text(s, 240)), ex: (Array.isArray(h.ex) ? h.ex : []).slice(0, MAX).map(s => text(s, BAG)), sd: int(h.sd, 1, 2147483647) ? h.sd : 1, mp: int(h.mp, 0, top) ? h.mp : 0, last: Array.isArray(h.last) ? h.last.map(Number) : null };
     } catch { return null; }
   }
 
@@ -121,7 +128,7 @@ const NET = (() => {
   function newMatch(t) {
     const m = now_(t), G = game(t); if (!m || t.su.length !== m.p.length) return null;
     m.p.forEach((i, k) => { (known[t.pl[i].n] = known[t.pl[i].n] || {})[G.id] = t.su[k]; });
-    return { key: t.mk, ep: t.ep, G, m: m.m, S: G.create(t.su, t.sd, t.mp, t.rl, m.m), pl: m.p, me: m.p.indexOf(N.myIdx()), log: [], T: 0, at: performance.now(), rest: 0, frac: 0, done: false, seq: {}, q: [], ptr: 0, bots: {}, lag: 0, ...G.live && { V: null, ev: [], by: new Map(), ix: 0, lt: {}, from: {}, need: [], seen: [], sq: 0, snaps: [] } };
+    return { key: t.mk, ep: t.ep, G, m: m.m, S: G.create(t.su, t.sd, t.mp, t.rl, m.m, t.ex), pl: m.p, me: m.p.indexOf(N.myIdx()), log: [], T: 0, at: performance.now(), rest: 0, frac: 0, done: false, seq: {}, q: [], ptr: 0, bots: {}, lag: 0, ...G.live && { V: null, ev: [], by: new Map(), ix: 0, lt: {}, from: {}, need: [], seen: [], sq: 0, snaps: [] } };
   }
   N.act = (u, vx, vy) => { // interi: il significato lo decide il motore del gioco
     const M = N.match; if (!M || M.me < 0) return; vx = Math.round(vx); vy = Math.round(vy);
@@ -194,6 +201,7 @@ const NET = (() => {
       const p = t.pl[i], o = ps.find(o => o.presence.id === p.id), q = p.b ? null : p.id === N.me ? kits() : o && o.presence.su || known[p.n], s = q && text(q[G.id], 240);
       return G.fix(s && G.valid(s) ? s : G.spare(), t.rl);
     });
+    t.ex = G.porta ? now_(t).p.map(i => { const p = t.pl[i], o = ps.find(o => o.presence.id === p.id); return p.b ? '' : text(p.id === N.me ? bag() : o && o.presence.ex, BAG); }) : [];
     t.sd = 1 + Math.floor(Math.random() * 2147483646); t.ph = 'play'; N.match = newMatch(t); pub();
   };
   const playing = () => { const M = N.match; return M && M.G.live && N.t && N.t.ph === 'play' && !M.S.over ? M : null; };

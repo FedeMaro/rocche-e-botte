@@ -55,7 +55,7 @@ const P2P = window.claude ? null : (() => {
     function got(h, b) {
       if (h >> 4 === 2) { if (b[1] === 0) put(0x82, [0, 1, ...str(inbox), 0]); else ws.close(); }
       if (h >> 4 === 9) { R.open = true; relBeat = 0; state(); }
-      if (h >> 4 === 3) { const n = b[0] << 8 | b[1], m = b.slice(2 + n); if (m.length > 12 && m.length < 9000) crypto.subtle.decrypt({ name: 'AES-GCM', iv: m.slice(0, 12) }, key, m.slice(12)).then(t => { if (g === gen) receive(JSON.parse(new TextDecoder().decode(t)), null, i); }).catch(() => {}); }
+      if (h >> 4 === 3) { const n = b[0] << 8 | b[1], m = b.slice(2 + n); if (m.length > 12 && m.length < 20000) crypto.subtle.decrypt({ name: 'AES-GCM', iv: m.slice(0, 12) }, key, m.slice(12)).then(t => { if (g === gen) receive(JSON.parse(new TextDecoder().decode(t)), null, i); }).catch(() => {}); }
     }
     function start() {
       if (g !== gen) return; try { ws = new WebSocket(url, 'mqtt'); } catch { return; } ws.binaryType = 'arraybuffer'; buf = new Uint8Array(0);

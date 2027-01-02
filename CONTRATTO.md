@@ -21,6 +21,7 @@ CovoHub è un sito statico in JavaScript semplice, senza librerie (a parte `peer
 
 - Testi della pagina, commenti e messaggi dei commit in italiano. Niente `alert`, `confirm`, `prompt`. Testi in cui non si vede mai la parola «pubblicato».
 - Si gioca col telefono in orizzontale (844×390, 667×375) o al PC; col telefono dritto la pagina si gira da sola (`VIEW.rot`): i punti toccati si leggono **sempre** con `VIEW.pt(evento)`.
+- Un gioco che si legge meglio in verticale usa `class="dritto"` al posto di `land` su partita e officina: non si gira mai, le misure sono quelle vere dello schermo (anche quando il telefono è di traverso) e i punti toccati sono `clientX` e `clientY`. Senza `STAGE` deve offrire da sé le reazioni: `STAGE.all.push({ root, say(posto, frase) { … } })`.
 - Pulsanti alti almeno 44 px, scritte che non si coprono: in partita si usa `st.claim` / `st.label`.
 - Le chiavi di `localStorage` che iniziano con `rb-` e già esistono (`nick`, `code`, `slots3`, `slot`, `map`, `rule`, `mute`) non cambiano nome né forma: lì ci sono i castelli già salvati dagli amici.
 - Codice compatto ma leggibile, nello stile dei file che ci sono: commenti brevi sul perché.
@@ -55,6 +56,8 @@ Campi di `S` letti da rete e palco: `tick`; `W` larghezza del campo; `turn = { p
 - `cut(S)` facoltativa: vero nel tick in cui salvare l'istantanea per il replay, quando il momento buono non coincide con un comando
 - `valid(s)`, `spare()`, `fix(s, regola)`, `entry(regola)`: costruzione valida?, una di riserva a caso, adattata alla regola, quella che porto io. Una costruzione è un testo di al massimo 240 caratteri.
 - `create(costruzioni, seme, mappa, regola, modo)` → `S`. Nel modo `'t'` la squadra è `posto % 2`: posti 0 e 2 contro 1 e 3.
+- `tre: 1` facoltativa: il gioco ha il due contro due ma non il tutti contro tutti, e in tre si gioca lo stesso a squadre. `create` riceve tre costruzioni col modo `'t'` e aggiunge da sé la quarta, guidata dal motore nella squadra del posto 1. `ranks` e `st` restano lunghi tre.
+- `porta()` facoltativa: un testo di al massimo 600 caratteri che ogni giocatore porta solo in quell'incontro (le domande private di Covo Quiz). Viaggia cifrato, non entra nelle costruzioni e arriva a `create` come sesto argomento: una lista di testi per posto, `''` per bot e assenti. Non è fidato: il motore lo controlla da sé, uguale su ogni telefono.
 - `bot(S, posto, B, eta, add)` chiamata a ogni tick nel turno di un bot; `B` è memoria per quel turno e quel posto (con `turn.all` è chiamata una volta per ogni bot che deve decidere), `add(azione, a, b)` manda un comando.
 - `stat.clean(q)` numeri puliti (anche da `null`), `stat.add(totale, partita)`. Il campo `s` = tiri fatti (0 = niente da mostrare).
 
@@ -74,7 +77,7 @@ I messaggi veloci passano da `P2P.fast`, un canale che può perderli. Se chi osp
 
 Un incontro è una stringa corta: gioco, modo, giocatori (`'cd01'`, `'rt0213'`). Con `'?'` al posto del gioco (`'?m0123'`) è ancora da decidere: al suo momento tocca a uno di chi gioca (`t.gc`, chi ha scelto meno volte in `t.pc`), la risposta viaggia in `vt` come il voto della mappa e chi ospita, dopo averla controllata, lo sostituisce in `t.sch` con `GIOCHI.split`. Se il gioco scelto non ha quel modo o quei posti l'incontro si spezza in duelli: due al posto di uno.
 
-`t.gf` è la scaletta: la lettera di un gioco, `'*'` misto, `'?'` a turno ognuno sceglie. `t.fmt`: `x` duelli e gran finale, `d` duelli, `m` tutti contro tutti, `t` due contro due. `NET.plan()` dà il calendario che verrebbe fuori; ogni formula fa giocare a tutti lo stesso numero di incontri, anche con giochi da tre posti in quattro persone. `t.out[i]` = come è finito l'incontro `i` (posizione di ogni posto, con `=` in fondo se è un pareggio). `GIOCHI.fit(incontro, n)` dice se un incontro arrivato da fuori è credibile.
+`t.gf` è la scaletta: la lettera di un gioco, `'*'` misto, `'?'` a turno ognuno sceglie. `t.fmt`: `x` duelli e gran finale, `d` duelli, `m` tutti contro tutti, `t` due contro due. `t.legs` è la durata: 0 lampo (ogni gioco una volta), 1, 2 o 3 giri completi. `NET.plan()` dà il calendario che verrebbe fuori; ogni formula fa giocare a tutti lo stesso numero di incontri, anche con giochi da tre posti in quattro persone. `t.out[i]` = come è finito l'incontro `i` (posizione di ogni posto, con `=` in fondo se è un pareggio). `GIOCHI.fit(incontro, n)` dice se un incontro arrivato da fuori è credibile.
 
 ## Le schermate del gioco (`app.js` del gioco, prima di `app.js` comune)
 
