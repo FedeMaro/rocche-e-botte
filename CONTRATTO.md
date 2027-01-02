@@ -1,7 +1,7 @@
 # CovoHub: come è fatto e cosa deve offrire un gioco
 
 CovoHub è un sito statico in JavaScript semplice, senza librerie (a parte `peerjs.min.js` per la rete). Ospita più giochi:
-**Castle smashers** (cartella `castle/`), a turni, **Rissa Robot** (cartella `rissa/`) e **Covo Kart** (cartella `kart/`), dal vivo. Una sola stanza col codice per tutti i giochi, fino a 4 persone.
+**Castle smashers** (cartella `castle/`), a turni, **Rissa Robot** (cartella `rissa/`) e **Covo Kart** (cartella `kart/`), dal vivo, **Covo Quiz** (cartella `quiz/`), domande a cui si risponde tutti insieme. Una sola stanza col codice per tutti i giochi, fino a 4 persone.
 
 ## File
 
@@ -13,7 +13,7 @@ CovoHub è un sito statico in JavaScript semplice, senza librerie (a parte `peer
 | `p2p.js`, `peerjs.min.js`, `store.js` | collegamento diretto e di riserva, memoria del browser | hub |
 | `giochi.js` | registro dei giochi (`GIOCHI`) e formato degli incontri | hub |
 | `stage.js` | palco comune a ogni partita: telecamera, zoom, suoni, particelle, scritte che non si coprono, reazioni, replay | comune: chi lo cambia avvisa e non rompe l'altro gioco |
-| `castle/*`, `rissa/*`, `kart/*` | un gioco ciascuno: `sim.js` motore, `draw.js` disegni, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` officina, un `.html` e un `.css` propri | il gioco |
+| `castle/*`, `rissa/*`, `kart/*`, `quiz/*` | un gioco ciascuno: `sim.js` motore, `draw.js` disegni, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` officina, un `.html` e un `.css` propri | il gioco |
 
 `node build.js` mette tutto dentro `index.html` (mai modificarlo a mano): va rifatto prima di ogni prova e di ogni commit.
 

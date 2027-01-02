@@ -101,7 +101,7 @@ const NET = (() => {
   }
   N.touch = () => { if (N.t || N.join_) send({ su: kits() }); }; // costruzione o squadra cambiata
 
-  N.next = () => { const t = N.t; if (t.ph === 'lobby') return; t.i++; if (t.i >= t.sch.length) { t.ph = 'end'; N.match = null; pub(); } else prep(); };
+  N.next = () => { const t = N.t; if (t.ph === 'lobby') return; t.i++; if (t.i >= t.sch.length) { t.ph = 'end'; t.ex = []; N.match = null; pub(); } else prep(); }; // a torneo finito i testi privati di tutti spariscono anche dalla copia salvata da chi ospita
   N.again = () => { N.t.ph = 'lobby'; N.match = null; pub(); };
   N.setReady = () => { N.ready = N.t.mk; send({ rd: N.ready, su: kits(), ex: bag() }); hostTick(); N.changed(); };
   N.join = id => { N.join_ = id; seen = performance.now(); keep(id); N.host = N.local = false; send({ jn: id, n: nick(), id: N.me, rd: '', su: kits() }); };
@@ -253,7 +253,7 @@ const NET = (() => {
   //  chi ospita fa correre l'orologio a ogni fotogramma e manda messaggi piccoli e frequenti (feed), che possono anche perdersi;
   //  gli altri tengono lo stato certo (S, fin dove arriva il registro) e ne disegnano uno previsto (V), più avanti di quanto serve
   //  perché i propri comandi arrivino in tempo: così il proprio robot risponde subito. A ogni notizia V si ricalcola da S.
-  const LONG = 20000, AHEAD = 45; let fm = null;
+  const LONG = 30000, AHEAD = 45; let fm = null;
   const fast = m => { if (P2P) P2P.fast(m); else fm = m; };
   if (P2P) P2P.onFast((id, d) => feed(id, d));
   function put(M, k, u, a, b, at = M.T) { if (M.log.length >= LONG) return; const T = M.lt[k] = Math.max(M.T, Math.min(M.T + 15, at), M.lt[k] || 0); M.log.push([T, k, u, a, b]); }
