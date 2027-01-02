@@ -1,6 +1,6 @@
 // Rissa Robot, il motore: robot visti di lato su un'isola sospesa, tutto dal vivo a 60 tick al secondo. Solo + - * / e radici, niente caso del browser: uguale su ogni telefono (vedi CONTRATTO.md).
 // Formule dei voli, lanci e tempi vengono da Super Bash Folds (https://github.com/Swarek/Super_Bash_Folds), riscritti per 4 robot, pezzi staccabili e gioco in rete. La sua licenza è in fondo al file.
-// Ogni colpo alza la percentuale: più è alta, più si vola. Si perde una vita solo uscendo dai confini (BOX). I pezzi sono quelli dell'officina di Robot Wars (RSIM.PART).
+// Ogni colpo alza la percentuale: più è alta, più si vola. Si perde una vita solo uscendo dai confini (BOX). I pezzi stanno in pezzi.js (RSIM.PART).
 // Regola di casa: si deve capire cosa succede. I colpi forti si vedono arrivare, dopo un colpo preso c'è un attimo di protezione (safe), i comandi sono Salto, Colpo, Arma, Scudo e la super mossa.
 const SSIM_SRC = () => {
   const { sqrt, min, max, abs, floor, ceil, round } = Math, TPS = 60, DT = 1 / 60, W = 28, F0 = 6, F1 = 22, DEEP = 3.2, BOX = { x0: -4.5, x1: 32.5, y0: -8, y1: 17 }, TIME = 14400, LIVES = 3, HANG = -2.05, KEYS = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, S: 64, X: 128, J: 256 };
@@ -249,7 +249,7 @@ const SSIM_SRC = () => {
   return { TPS, DT, W, F0, F1, DEEP, BOX, TIME, LIVES, KEYS, BASE, LIMB, ACT, MOVE, WPN, FULL, REGROW, fist, roles, RULES, MAPS, PRESETS: RSIM.PRESETS, create, step, copy, aim, ok, head, foe, len, ground };
 };
 const SSIM = SSIM_SRC();
-SSIM.VER = (() => { let h = 7; for (const c of String(SSIM_SRC)) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return 's' + h.toString(36); })(); // impronta delle regole: versioni diverse non giocano insieme
+SSIM.VER = (() => { let h = 7; for (const c of String(RSIM_SRC) + SSIM_SRC) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return 's' + h.toString(36); })(); // impronta delle regole: versioni diverse non giocano insieme
 
 /* Licenza di Super Bash Folds, da cui sono riprese mosse e formule:
 

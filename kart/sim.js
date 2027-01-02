@@ -36,7 +36,7 @@ const KSIM_SRC = () => {
     for (let i = 0; i < N; i++) { const a = (i + N - 2) % N, b = (i + 2) % N; T.cv.push((T.tx[a] * T.tz[b] - T.tz[a] * T.tx[b]) / (4 * T.passo)); } // curvatura (1 / raggio), positiva verso destra
     for (const [u, su, al, vu] of D.rampe || []) { const a = round(u * N), m = round(su / T.passo), v = round((vu || 0) / T.passo); for (let j = 0; j <= m; j++) { const i = (a + j) % N; T.y[i] += al * j / m; T.f[i] = 'r'; } for (let j = 1; j <= v; j++) T.f[(a + m + j) % N] = 'v'; } // rampa larga quanto la strada; dopo, se serve, il vuoto
     const at = (u, d, o) => { const i = round(u * N) % N; return { i, d, x: T.x[i] - T.tz[i] * d, z: T.z[i] + T.tx[i] * d, y: T.y[i], ...o }; };
-    for (const [u, c, d = 0] of D.casse) for (let j = 0; j < c; j++) T.casse.push(at(u, d + (j - (c - 1) / 2) * 2.9)); for (const [u, d] of D.turbo) T.turbo.push(at(u, d, { w: 3.6, l: 4.8 })); for (const [t, u, d, r] of D.ostacoli || []) T.ostacoli.push(at(u, d, { t, r })); for (const o of D.posti || []) T.posti.push({ ...at(o.u, o.d), ...o });
+    for (const [u, c, d = 0] of D.casse) for (let j = 0; j < c; j++) T.casse.push(at(u, d + (j - (c - 1) / 2) * 2.7)); for (const [u, d] of D.turbo) T.turbo.push(at(u, d, { w: 3.6, l: 4.8 })); for (const [t, u, d, r] of D.ostacoli || []) T.ostacoli.push(at(u, d, { t, r })); for (const o of D.posti || []) T.posti.push({ ...at(o.u, o.d), ...o });
     for (const [c, L] of [['c', T.casse], ['t', T.turbo], ['o', T.ostacoli]]) L.forEach((o, j) => { const r = 2 + ceil((o.r || 0) / T.passo); for (let q = -r; q <= r; q++) { const i = (o.i + q + N) % N; T.qui[i] = T.qui[i] || { c: [], t: [], o: [] }; T.qui[i][c].push(j); } }); // cosa c'è vicino a ogni campione: il motore guarda solo lì
     // scorciatoia: ogni campione tiene la sabbia fino a metà strada con quelli di fronte. vr = da qui si passa di là (niente muro a destra)
     if (D.taglio) { const [a, b] = D.taglio.map(u => round(u * N)); T.taglio = [a, b]; T.vr = F.map(() => 0); for (let i = a; i <= b; i++) { const fin = T.w[i] + T.dx[i]; let d = T.w[i]; for (; d < fin; d += .25) { const x = T.x[i] - T.tz[i] * d, z = T.z[i] + T.tx[i] * d; if (abs(vicino(T, x, z, i) - i) > 2) { T.vr[i] = 1; break; } } T.dx[i] = max(1, d - T.w[i]); } }
@@ -131,8 +131,9 @@ const KSIM_SRC = () => {
     f.v = f.vx * f.hx + f.vz * f.hz; if (f.v < 1.5 && !f.ko) { if (++f.fer > 130) f.fer = 0; } else if (f.v > 3) f.fer = 0; // fer: da quanto è fermo (lo leggono i piloti del computer)
     const C = T.qui[f.i]; if (C) incontra(S, T, f, C);
   }
+  const PRESA = 4.9, TORNANO = 45; // casse: distanza di presa al quadrato (le file coprono quasi tutta la strada) e tick prima che ricompaiano
   function incontra(S, T, f, C) { // casse, strisce turbo e ostacoli vicini a questo campione
-    for (const j of C.c) if (!S.casse[j]) { const o = T.casse[j], x = f.x - o.x, z = f.z - o.z; if (x * x + z * z < 3 && f.y < o.y + 2.2) { S.casse[j] = 180; ev(S, { e: 'cassa', p: f.p, j }); if (!f.ogg && !f.rul && !f.fine) f.rul = 60; } }
+    for (const j of C.c) if (!S.casse[j]) { const o = T.casse[j], x = f.x - o.x, z = f.z - o.z; if (x * x + z * z < PRESA && f.y < o.y + 2.6) { S.casse[j] = TORNANO; ev(S, { e: 'cassa', p: f.p, j }); if (!f.ogg && !f.rul && !f.fine) f.rul = 60; } }
     for (const j of C.t) { const o = T.turbo[j], x = f.x - o.x, z = f.z - o.z; if (!f.aria && f.turbo < 40 && abs(x * T.tx[o.i] + z * T.tz[o.i]) < o.l / 2 && abs(z * T.tx[o.i] - x * T.tz[o.i]) < o.w / 2) spinge(S, f, 54, 2, 'p'); }
     for (const j of C.o) { // un ostacolo spinge sempre indietro e verso la strada: tra lui e il muro nessuno resta incastrato
       const o = T.ostacoli[j], x = o.x - f.x, z = o.z - f.z, r = o.r + LARGO, q = x * x + z * z; if (q >= r * r || f.y > o.y + 2) continue;

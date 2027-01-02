@@ -4,7 +4,7 @@ const GIOCHI = {
   list: [],
   add(g) { this.list.push(g); this[g.id] = g; return g; },
   get VER() { return this.list.map(g => g.sim.VER).join('.') + '.h1'; }, // versioni diverse non giocano insieme
-  // Un incontro è una stringa corta: gioco, modo, giocatori. 'cd01' = Castle smashers, duello tra 0 e 1. 'rt0213' = Robot Wars, 2 contro 2.
+  // Un incontro è una stringa corta: gioco, modo, giocatori. 'cd01' = Castle smashers, duello tra 0 e 1. 'st0213' = Rissa Robot, 2 contro 2.
   // Modi: d duello, m tutti contro tutti, t due contro due (le squadre si alternano: posti 0 e 2 contro 1 e 3).
   OK: /^[a-z?][dmt][0-3]{2,4}$/,
   read(s) { return { g: s[0], m: s[1], p: [...s.slice(2)].map(Number) }; },

@@ -1,9 +1,12 @@
 # Rissa Robot
 
-Rissa dal vivo, senza turni, su un'isola sospesa vista di lato. Si usano i robot dell'officina di Robot Wars (`../robot/`). Duello, tutti contro tutti (fino a 4) e due contro due. È in prova accanto a Robot Wars. Le regole comuni a ogni gioco sono in `../CONTRATTO.md`.
+Rissa dal vivo, senza turni, su un'isola sospesa vista di lato. Ognuno monta il suo robot in officina. Duello, tutti contro tutti (fino a 4) e due contro due. Le regole comuni a ogni gioco sono in `../CONTRATTO.md`.
 
 | File | Nome globale | Contenuto |
 |---|---|---|
+| `pezzi.js` | `RSIM` | i 34 pezzi (peso, cosa regge la base), i modelli pronti e il controllo di un robot: 8 lettere, una per posto |
+| `robot.js` | `RART` | disegno dei robot: un piccolo motore 3D su tela 2D, con icone e ritratti |
+| `officina.js`, `officina.html`, `officina.css` | `RED` | l'officina. Nel foglio di stile c'è anche `.rb`, lo stile a lamiera usato pure da Covo Kart |
 | `sim.js` | `SSIM` | motore deterministico a 60 tick al secondo: tabelle `BASE`, `LIMB`, `MOVE`, `WPN`, `ACT`, `RULES`, `MAPS` |
 | `gioco.js` | `SBOT` | iscrizione in `GIOCHI` (id `s`) e bot |
 | `game.js` | `SGAME` | partita: comandi, telecamera, disegni di lato, effetti, percentuali |

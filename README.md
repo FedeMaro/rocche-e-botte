@@ -5,9 +5,8 @@ Il covo degli amici: minigiochi nel browser, da soli contro i bot o in stanza fi
 ## I giochi
 
 - **Castle smashers** (`castle/`): costruisci un castello di stanze su ruote, riempilo con una ciurma scelta tra 23 personaggi e sfonda la Gran Botte degli altri. Duelli o tutti contro tutti, al massimo in tre per incontro.
-- **Robot Wars** (`robot/`): monta un robot snodato, programma tre mosse di nascosto e guardale partire insieme a quelle degli altri. Arena vista dall'alto, pezzi che si staccano. Duelli, tutti contro tutti in quattro, due contro due.
-- **Rissa Robot** (`rissa/`, in prova): gli stessi robot in una rissa dal vivo, senza turni. Più colpi prendi, più voli lontano; vince chi butta gli altri fuori dall'isola. Quattro pulsanti e una super mossa, bot a tre livelli e un allenamento guidato di un minuto. Le formule dei voli vengono da [Super Bash Folds](https://github.com/Swarek/Super_Bash_Folds) (MIT).
-- **Covo Kart** (`kart/`, in prova): corse di kart in 3D dal vivo. Il telefono, tenuto di traverso, è il volante; in alternativa dito, tastiera o gamepad. Quattro piste, otto oggetti, derapate col turbo, sei kart sempre in pista. Guida ispirata a [@zaisma/kart](https://www.npmjs.com/package/@zaisma/kart) e [Starter Kit Racing](https://github.com/mrdoob/Starter-Kit-Racing) (MIT), modelli di [Kenney](https://kenney.nl) e [Quaternius](https://quaternius.com) (CC0): tutte le licenze in `kart/LICENZE.txt`.
+- **Rissa Robot** (`rissa/`): monta un robot pezzo per pezzo e buttati in una rissa dal vivo, senza turni. Più colpi prendi, più voli lontano; vince chi butta gli altri fuori dall'isola. Quattro pulsanti e una super mossa, bot a tre livelli e un allenamento guidato di un minuto. Le formule dei voli vengono da [Super Bash Folds](https://github.com/Swarek/Super_Bash_Folds) (MIT).
+- **Covo Kart** (`kart/`): corse di kart in 3D dal vivo. Il telefono, tenuto di traverso, è il volante; in alternativa dito, tastiera o gamepad. Quattro piste, otto oggetti, derapate col turbo, sei kart sempre in pista. Guida ispirata a [@zaisma/kart](https://www.npmjs.com/package/@zaisma/kart) e [Starter Kit Racing](https://github.com/mrdoob/Starter-Kit-Racing) (MIT), modelli di [Kenney](https://kenney.nl) e [Quaternius](https://quaternius.com) (CC0): tutte le licenze in `kart/LICENZE.txt`.
 
 Un gioco nuovo si aggiunge con una cartella e due iscrizioni: come è fatto e cosa deve offrire sta in `CONTRATTO.md`. La casa, la sala e la rete lo trovano da sole.
 
@@ -41,15 +40,6 @@ Mappe: Colline, Ponti sul canyon, Isole nel cielo, Miniera a due piani, Rocca de
 
 Materiali: paglia, legno, pietra, sughero, muschio (ricresce), rame (carica la Furia), cristallo (chi ci spara da dentro fa più danni), gelatina (rimanda un colpo, poi si sgonfia), ferro, piombo (pesa: meno spinte, meno benzina). Prezzi e resistenze stanno in `MAT`, le regole speciali in `RULES`, in `castle/sim.js`.
 
-## Robot Wars, in breve
-
-- **Robot**: base, busto, due braccia, spalle, testa e due moduli, 34 pezzi in tutto. Il limite è il peso che la base può reggere.
-- **Round**: tutti programmano tre mosse nello stesso momento (25 secondi, 35 al primo round). In ogni mossa ci si può spostare e usare un attrezzo. Poi le mosse partono insieme.
-- **Energia e calore**: ogni attrezzo costa energia e scalda. A 100% di calore il robot si spegne e salta un round.
-- **Danni**: ogni pezzo ha la sua vita. Un braccio distrutto cade a terra e lo può montare chiunque ci passi sopra. Da dietro i colpi fanno più male.
-- **Si perde** quando si rompe il busto o si cade nella fossa. Dal settimo round l'arena si stringe.
-- **Arene**: La Fossa, Officina delle presse, Pista ghiacciata.
-
 ## File
 
 Si lavora su `sviluppo.html`, sui file `.js` e nelle cartelle dei giochi; `node build.js` unisce tutto in `index.html`, la pagina che si gioca. Così un aggiornamento arriva tutto insieme e mai a pezzi.
@@ -63,4 +53,4 @@ Si lavora su `sviluppo.html`, sui file `.js` e nelle cartelle dei giochi; `node 
 | `giochi.js` | registro dei giochi e formato degli incontri |
 | `stage.js` | palco comune: telecamera, zoom, suoni, particelle, scritte, reazioni, replay |
 | `store.js` | memoria del browser |
-| `castle/`, `robot/`, `rissa/` | un gioco ciascuno: `sim.js` motore deterministico, `draw.js` disegni, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` officina, più un `.html` e un `.css` |
+| `castle/`, `rissa/`, `kart/` | un gioco ciascuno: `sim.js` motore deterministico, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` testi e officina, più disegni, un `.html` e un `.css` |

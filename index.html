@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <title>CovoHub</title>
-<meta name="claude:search" content="CovoHub: minigiochi a turni per due, tre o quattro amici. Una stanza col codice, tornei con classifica unica, bot per allenarsi. Castle smashers: castelli su ruote, ciurme di matti e colpi di artiglieria. Robot Wars: robot snodati visti dall’alto, tre mosse programmate di nascosto e giocate tutti insieme, pezzi che si staccano. Cartone animato colorato, fisica, PvP.">
+<meta name="claude:search" content="CovoHub: minigiochi per due, tre o quattro amici. Una stanza col codice, tornei con classifica unica, bot per allenarsi. Castle smashers: castelli su ruote, ciurme di matti e colpi di artiglieria. Rissa Robot: monti un robot e butti gli altri giù dall’isola, dal vivo. Covo Kart: corse di kart in 3D col telefono come volante. Cartone animato colorato, fisica, PvP.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2353358a'/%3E%3Cg fill='%23fff' stroke='%232a1430' stroke-width='5'%3E%3Ccircle cx='20' cy='33' r='13'/%3E%3Ccircle cx='44' cy='33' r='13'/%3E%3C/g%3E%3Cg fill='%232a1430'%3E%3Ccircle cx='23' cy='35' r='6'/%3E%3Ccircle cx='41' cy='35' r='6'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@ button.go{background:var(--red);color:#fff}button.y{background:var(--sun)}button
 .h-eye{display:inline-block;width:.62em;height:.62em;margin:0 -.015em;vertical-align:-.05em;animation:blink 6s infinite}.h-eye svg{display:block;width:100%;height:100%;overflow:visible}@keyframes blink{0%,95.5%,99%,100%{transform:none}97%{transform:scaleY(.08)}}
 .panel{background:var(--cream);border:4px solid var(--ink);border-radius:24px;padding:18px;display:grid;gap:14px;align-content:start;box-shadow:0 7px 0 var(--ink)}
 .two,.h-home{display:grid;gap:20px 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
-@media(min-width:690px) and (max-width:1050px){.h-room{grid-column:1/-1;grid-template-columns:1fr auto 1.25fr;align-items:end}.h-room>:not(label,#host,#byCode){grid-column:1/-1}#byCode{flex-wrap:nowrap}}@media(min-width:1051px){.h-home{grid-template-columns:repeat(4,minmax(0,1fr))}.h-room{grid-column:1/-1;grid-template-columns:1fr auto 1.25fr;align-items:end}.h-room>:not(label,#host,#byCode){grid-column:1/-1}#byCode{flex-wrap:nowrap}}@media(max-height:460px){#home{background-position:50% -22px}.hero{padding-top:44px}.hero #snd,.hero claude-share{top:56px}}
+@media(min-width:690px) and (max-width:1050px){.h-room{grid-column:1/-1;grid-template-columns:1fr auto 1.25fr;align-items:end}.h-room>:not(label,#host,#byCode){grid-column:1/-1}#byCode{flex-wrap:nowrap}}@media(min-width:1051px){.h-home{grid-template-columns:repeat(3,minmax(0,1fr))}.h-room{grid-column:1/-1;grid-template-columns:1fr auto 1.25fr;align-items:end}.h-room>:not(label,#host,#byCode){grid-column:1/-1}#byCode{flex-wrap:nowrap}}@media(max-height:460px){#home{background-position:50% -22px}.hero{padding-top:44px}.hero #snd,.hero claude-share{top:56px}}
 /* carta di un gioco: --t è il suo colore */
 .h-game{padding:0;gap:0;overflow:hidden}.h-game .h-cov{display:block;width:100%;height:clamp(150px,18vw,200px)}.h-game h2{background:var(--t);border:solid var(--ink);border-width:4px 0;padding:9px 18px 8px;font-size:27px}.h-bd{padding:14px 18px 18px;display:grid;gap:12px}.h-bd .row button{flex:1 1 130px}.h-play{background:var(--t)}
 details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:44px}summary::-webkit-details-marker{display:none}summary::after{content:'';flex:none;margin-left:auto;width:11px;height:11px;border:solid var(--ink);border-width:0 4px 4px 0;border-radius:2px;transform:rotate(45deg) translate(-3px,-3px);transition:transform .15s}details[open]>summary::after{transform:rotate(225deg) translate(-3px,-3px)}
@@ -87,37 +87,27 @@ ol,ul{margin:0;padding-left:22px}.sch{list-style:none;padding:0;display:grid;gap
 .aiming #gad{opacity:.3}.film #gad{display:none}
 @container (max-width:760px){#gad{bottom:86px;min-height:44px;font-size:17px}#kit{left:112px;bottom:84px}}
 </style><style>
-/* Solo Robot Wars: lamiera scura, angoli tagliati, scritte strette. Il resto è nel foglio comune di sviluppo.html */
+/* Lamiera scura, angoli tagliati, scritte strette: lo stile .rb vale anche per Rissa e Covo Kart. Poi l'officina. Il resto è nel foglio comune di sviluppo.html */
 .rb{--ink:#0b0e18;--sun:#ffcf3d;--pan:#0d111ee6;--line:#3d4a6b;--cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);background:#0b0e18;color:#fff;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600}
 .rb button,.rb select{font-family:inherit;font-weight:800;letter-spacing:.01em}
-.rb .edtop button,.rb .edtop select,.rb .hud button,.rb .zout{border:0;border-radius:0;clip-path:var(--cut);box-shadow:none;background:#2b3452;color:#fff;font-size:17px;min-height:44px;padding:4px 14px}.rb .edtop button.y,.rb .zout{background:var(--sun);color:var(--ink)}.rb .edtop button.go{background:#e5383b}.rb .edtop button:active,.rb .r-ctl button:active{transform:none;filter:brightness(1.25)}
+.rb .edtop button,.rb .edtop select,.rb .hud button,.rb .zout{border:0;border-radius:0;clip-path:var(--cut);box-shadow:none;background:#2b3452;color:#fff;font-size:17px;min-height:44px;padding:4px 14px}.rb .edtop button.y,.rb .zout{background:var(--sun);color:var(--ink)}.rb .edtop button.go{background:#e5383b}.rb .edtop button:active{transform:none;filter:brightness(1.25)}
 .rb .big{font:800 clamp(28px,5cqw,64px)/1 'Barlow Condensed','Arial Narrow',sans-serif;-webkit-text-stroke:8px var(--ink);text-transform:uppercase;letter-spacing:.01em}
-#r-game .tip{top:56px;bottom:auto;height:fit-content;max-width:60%;border-radius:0;clip-path:var(--cut);background:var(--pan);font-size:16px;line-height:1.2;padding:5px 16px 6px}#r-game.film .tip{top:auto;bottom:16px}.rb.idle .tip{visibility:visible}
-#r-game .how{background:var(--pan);border:0;border-radius:0;clip-path:var(--cut);color:#fff;box-shadow:none;font-size:17px;line-height:1.2}#r-game .how strong{font:800 23px/1.1 'Barlow Condensed','Arial Narrow',sans-serif}
+.rb.idle .tip{visibility:visible}
 .rb .emo,.rb .says{border-color:var(--ink)}
-/* in alto: una targa per robot */
-#r-hud{inset:6px 8px auto;gap:6px}#r-hud .sp{flex:0 1 0}#r-hud .chip{margin-left:auto}.r-tag{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 6px;align-items:center;flex:1 1 110px;max-width:172px;min-width:0;background:var(--pan);clip-path:var(--cut);padding:4px 10px 4px 9px;height:44px;border-left:5px solid var(--c)}.r-tag canvas{grid-row:1/3;width:32px;height:36px}.r-tag p{display:flex;gap:4px;font-size:16px;line-height:18px;white-space:nowrap;text-transform:uppercase;font-weight:800;margin:0}.r-tag span{flex:1;overflow:hidden;text-overflow:ellipsis}.r-tag b{font-weight:800}.r-tag i{display:block;height:7px;background:linear-gradient(90deg,var(--b,#4be08a) var(--v,100%),#2a3350 0)}.r-tag.ok p b{color:#4be08a}.r-tag.out{opacity:.45}.r-tag.me{background:#1d2742f2}
 .rb .chip{border-radius:0;clip-path:var(--cut);background:var(--pan);font:800 22px/44px 'Barlow Condensed','Arial Narrow',sans-serif;height:44px;min-width:58px;padding:0 14px}.rb .chip small{font-size:14px;font-weight:600;opacity:.75;margin-right:6px}.rb .chip.hot{background:#e5383b}
-/* in basso: energia, le tre mosse, gli attrezzi, pronto */
-.r-ctl{position:absolute;inset:auto 8px 8px;height:62px;display:flex;gap:7px;justify-content:center;align-items:stretch}.r-ctl>*,.r-ctl button{border-radius:0}.r-ctl button{border:0;box-shadow:none;min-height:0;padding:0;color:#fff;background:var(--pan);clip-path:var(--cut);position:relative}
-.r-pow{flex:0 1 124px;background:var(--pan);clip-path:var(--cut);padding:5px 12px 6px}.r-pow p{display:flex;justify-content:space-between;font-size:14px;line-height:15px;margin:0;color:#b9c4e0}.r-pow b{color:#fff;font-weight:800}#r-pips{display:flex;gap:2px;height:10px;margin:1px 0 3px}#r-pips i{flex:1;background:#2a3350}#r-pips i.on{background:#29e0ff}#r-pips i.use{background:#ffcf3d}#r-heat{position:relative;height:9px;background:#2a3350;overflow:hidden}#r-heat i,#r-heat u{position:absolute;inset:0 auto 0 0;background:#ff7a1f;width:0}#r-heat u{background:#ff7a1f77}.r-pow.over #r-hot{color:#ff6a5e}.r-pow.over #r-heat u{background:#ff3d3d}
-.r-turns,.r-arms{display:flex;gap:5px}.r-turns button{width:84px;display:grid;grid-template-columns:24px 1fr;grid-template-rows:1fr 16px;align-items:center;padding:3px 6px 4px 5px!important}.r-turns b{width:23px;height:23px;border-radius:50%;background:var(--c);font:800 17px/23px 'Barlow Condensed','Arial Narrow',sans-serif;align-self:start;margin-top:3px}.r-turns .pic{display:grid;place-items:center;height:36px}.r-turns canvas,.r-turns svg{max-height:38px;width:auto!important}.r-turns small{grid-column:1/3;font-size:14px;line-height:16px;font-weight:600;color:#b9c4e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r-turns button.sel{background:#2b3452;box-shadow:inset 0 0 0 2.500px var(--sun)}.r-turns button.sel small{color:#fff}
-.r-arms button{width:66px;display:grid;place-items:center}.r-arms canvas{width:44px!important;height:44px!important;margin-top:-10px}.r-arms span{position:absolute;inset:auto 2px 3px;font-size:14px;line-height:14px;font-weight:600;white-space:nowrap;overflow:hidden}.r-arms em{position:absolute;right:6px;top:3px;font:800 15px/16px 'Barlow Condensed','Arial Narrow',sans-serif;color:#29e0ff}.r-arms button.sel{background:#5a4a12;box-shadow:inset 0 0 0 2.500px var(--sun)}.r-arms button.poor{opacity:.45}.r-arms .x{width:46px;font-size:14px;color:#b9c4e0}.r-arms .x svg{display:block;margin:0 auto 2px}
-.r-ctl .r-go{flex:0 1 120px;background:var(--sun);color:var(--ink);font-size:27px;text-transform:uppercase}.r-ctl .r-go.back{background:#2b3452;color:#fff;font-size:20px}
-#r-game.wait .r-pow,#r-game.wait .r-turns,#r-game.wait .r-arms{display:none}#r-game.wait .r-ctl{left:auto}#r-game.wait .r-go{flex:0 0 120px}#r-game.away .r-ctl{display:none}
 /* officina */
 .r-shop{height:100%;padding:8px 12px 10px;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 12px;background:radial-gradient(circle at 26% 55%,#2c3757,#0b0e18 62%)}.r-shop .edtop{grid-column:1/3}.rb .edtop h2{font:800 25px/1 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;color:#fff}.r-three{display:flex;gap:5px}.rb .r-three button{min-width:44px;padding:4px 0}.rb .r-three button.on{background:#29e0ff;color:var(--ink)}.rb .edtop select{color-scheme:dark}
 .r-stand{position:relative;min-height:0}.r-stand canvas#r-view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#r-sock{position:absolute;inset:0;display:flex;justify-content:space-between;pointer-events:none}#r-sock>div{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;width:122px}#r-sock button{pointer-events:auto;border:0;border-radius:0;clip-path:var(--cut);box-shadow:none;background:var(--pan);color:#fff;min-height:44px;max-height:74px;padding:2px 8px 2px 4px;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:4px;text-align:left;font-size:16px;line-height:1.05}#r-sock button small{display:block;font-size:14px;font-weight:600;color:#b9c4e0;line-height:1.1}#r-sock canvas{width:44px!important;height:44px!important}#r-sock button.on{background:#2b3452;box-shadow:inset 0 0 0 2.500px var(--sun)}#r-sock .no{opacity:.75}
+#r-sock{position:absolute;inset:0;display:flex;justify-content:space-between;pointer-events:none}#r-sock>div{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;width:130px}#r-sock button{pointer-events:auto;border:0;border-radius:0;clip-path:var(--cut);box-shadow:none;background:var(--pan);color:#fff;min-height:44px;max-height:74px;padding:2px 8px 2px 4px;display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:4px;text-align:left;font-size:16px;line-height:1.05}#r-sock button small{display:block;font-size:14px;font-weight:600;color:#b9c4e0;line-height:1.1}#r-sock canvas{width:38px!important;height:38px!important}#r-sock b{display:inline-block;white-space:nowrap;font-weight:800}#r-sock button.on{background:#2b3452;box-shadow:inset 0 0 0 2.500px var(--sun)}#r-sock .no{opacity:.75}
 .r-side{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:7px}.r-card{background:var(--pan);clip-path:var(--cut);padding:7px 14px 8px;font-size:17px;line-height:1.2;min-height:84px}.r-card strong{font:800 23px/1.1 'Barlow Condensed','Arial Narrow',sans-serif;display:block}.r-card em{font-style:normal;color:#8fd8ff;display:block;font-size:16px}
 .r-pal{overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));grid-auto-rows:max-content;gap:6px;align-content:start}.r-pal button{position:relative;border:0;border-radius:0;clip-path:var(--cut);box-shadow:none;background:#1a2138;color:#fff;padding:2px 4px 5px;display:grid;justify-items:center;font-size:15px;line-height:1;min-height:76px}.r-pal canvas{width:54px!important;height:54px!important}.r-pal button em{position:absolute;right:6px;top:4px;font:800 15px/1 'Barlow Condensed','Arial Narrow',sans-serif;color:#ffcf3d}.r-pal button.on{background:#5a4a12;box-shadow:inset 0 0 0 2.500px var(--sun)}
 .r-stat{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;background:var(--pan);clip-path:var(--cut);padding:7px 14px 8px;font-size:15px;line-height:1.1}.r-stat p{display:flex;justify-content:space-between;margin:0 0 2px;color:#b9c4e0}.r-stat b{color:#fff;font-weight:800}.r-stat i{display:block;height:7px;background:linear-gradient(90deg,var(--b,#29e0ff) var(--v),#2a3350 0)}
 #r-msg{font-size:16px;line-height:1.1;color:#4be08a;font-weight:800;margin:0}#r-msg.bad{color:#ff8a7d}
-@container (max-width:760px){.r-pow{flex-basis:96px;padding:5px 9px}.r-turns canvas{width:34px!important;height:34px!important}.r-turns button{width:70px}.r-arms button{width:57px}.r-arms .x{width:40px}.r-ctl{gap:5px}.r-ctl .r-go{flex-basis:92px;font-size:23px}.many .r-tag b.pc{display:none}#r-hud{gap:4px}.r-card{font-size:15px;line-height:1.12}.r-card strong{font-size:20px}.r-card em{font-size:15px}.r-pal{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))!important}.r-pal button{font-size:14px;min-height:62px!important}.r-pal canvas{width:40px!important;height:40px!important}.rb .chip{padding:0 9px;min-width:46px;font-size:20px}#r-sock>div{width:104px}#r-sock button{grid-template-columns:36px minmax(0,1fr);font-size:15px}#r-sock canvas{width:36px!important;height:36px!important}.rb .edtop button,.rb .edtop select{padding:4px 9px;font-size:16px}.rb .edtop select{max-width:104px}}
+@container (max-width:760px){.r-card{font-size:15px;line-height:1.12}.r-card strong{font-size:20px}.r-card em{font-size:15px}.r-pal{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))!important}.r-pal button{font-size:14px;min-height:62px!important}.r-pal canvas{width:40px!important;height:40px!important}.rb .chip{padding:0 9px;min-width:46px;font-size:20px}#r-sock>div{width:104px}#r-sock button{grid-template-columns:36px minmax(0,1fr);font-size:15px}#r-sock canvas{width:36px!important;height:36px!important}.rb .edtop button,.rb .edtop select{padding:4px 9px;font-size:16px}.rb .edtop select{max-width:104px}}
 @container (max-height:460px){.r-card{min-height:78px;font-size:16px;line-height:1.15}.r-shop{padding:6px 10px 8px;gap:6px 10px}.r-side{gap:5px}.r-pal button{min-height:66px}.r-pal canvas{width:44px!important;height:44px!important}.r-stat{padding:5px 14px 6px}}
 @media(prefers-reduced-motion:reduce){.rb *{animation:none!important}}
 </style><style>
-/* Solo Rissa Robot: si usa lo stile di Robot Wars (.rb), qui ci sono i pulsanti tondi e le targhe */
+/* Solo Rissa Robot: si usa lo stile .rb di officina.css, qui ci sono i pulsanti tondi e le targhe */
 #s-game .emo{display:none;left:auto;right:8px;top:58px;bottom:auto;width:44px;height:44px;border-radius:0;clip-path:var(--cut);background:var(--pan);border:0;box-shadow:none}#s-game:not(.solo):not(.film) .emo{display:grid}#s-game .says{left:auto;right:8px;top:108px;bottom:auto;z-index:6}
 #s-game .tip{top:56px;bottom:auto;height:fit-content;max-width:60%;border-radius:0;clip-path:var(--cut);background:var(--pan);font-size:16px;line-height:1.2;padding:5px 16px 6px;visibility:visible}#s-game .how{background:var(--pan);border:0;border-radius:0;clip-path:var(--cut);color:#fff;box-shadow:none;font-size:18px;line-height:1.25;grid-template-columns:1fr 1fr;width:min(560px,66%);inset:46px 0 auto}#s-game .big{top:52px}#s-game .how strong{font:800 22px/1.1 'Barlow Condensed','Arial Narrow',sans-serif;display:block;color:var(--sun)}
 #s-hud{inset:6px 8px auto;gap:6px}
@@ -210,9 +200,6 @@ ol,ul{margin:0;padding-left:22px}.sch{list-style:none;padding:0;display:grid;gap
  <div class="r-stand"><canvas id="r-view" aria-label="Il tuo robot: trascina per girarlo"></canvas><div id="r-sock"></div></div>
  <div class="r-side"><div id="r-info" class="r-card"></div><div id="r-pal" class="r-pal"></div><div id="r-stat" class="r-stat"></div><p id="r-msg" role="status"></p></div>
 </div></main>
-<div id="r-game" class="land rb" hidden><canvas id="r-cv" class="cv"></canvas><div id="r-hud" class="hud"></div><div id="r-big" class="big" role="status"></div><div id="r-tip" class="tip"></div><button class="zout y" hidden>Vista intera</button><button class="emo" aria-label="Manda una reazione"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M4 6h24v16H15l-7 6v-6H4z" fill="#ffe14a" stroke="#0b0e18" stroke-width="3" stroke-linejoin="round"/><circle cx="12" cy="13" r="1.8" fill="#0b0e18"/><circle cx="20" cy="13" r="1.8" fill="#0b0e18"/><path d="M12 17q4 3 8 0" fill="none" stroke="#0b0e18" stroke-width="2"/></svg></button><div class="says" hidden></div><div id="r-how" class="how" role="status" hidden></div>
- <div id="r-ctl" class="r-ctl"><div class="r-pow"><p><span>Energia</span><b id="r-en"></b></p><div id="r-pips"></div><p><span>Calore</span><b id="r-hot"></b></p><div id="r-heat"><i></i><u></u></div></div><div id="r-turns" class="r-turns"></div><div id="r-arms" class="r-arms"></div><button id="r-go" class="r-go">Pronto</button></div>
-</div>
 <div id="s-game" class="land rb" hidden><canvas id="s-cv" class="cv"></canvas><div id="s-hud" class="hud"></div><div id="s-pc"></div><div id="s-big" class="big" role="status"></div><div id="s-tip" class="tip"></div><button class="zout y" hidden>Vista intera</button><button class="emo" aria-label="Manda una reazione"><svg width="26" height="26" viewBox="0 0 32 32"><path d="M4 6h24v16H15l-7 6v-6H4z" fill="#ffe14a" stroke="#0b0e18" stroke-width="3" stroke-linejoin="round"/><circle cx="12" cy="13" r="1.8" fill="#0b0e18"/><circle cx="20" cy="13" r="1.8" fill="#0b0e18"/><path d="M12 17q4 3 8 0" fill="none" stroke="#0b0e18" stroke-width="2"/></svg></button><div class="says" hidden></div><div id="s-how" class="how" role="status" hidden></div>
  <div id="s-ctl"><button data-b="256" class="s-b s-j" aria-label="Salto"></button><button data-b="16" class="s-b s-a" aria-label="Colpo"></button><button data-b="32" class="s-b s-w" aria-label="Arma"></button><button data-b="128" class="s-b s-x" aria-label="Scudo"></button><button data-b="64" class="s-b s-s" aria-label="Super mossa" hidden></button></div>
 </div>
@@ -242,7 +229,7 @@ const GIOCHI = {
   list: [],
   add(g) { this.list.push(g); this[g.id] = g; return g; },
   get VER() { return this.list.map(g => g.sim.VER).join('.') + '.h1'; }, // versioni diverse non giocano insieme
-  // Un incontro è una stringa corta: gioco, modo, giocatori. 'cd01' = Castle smashers, duello tra 0 e 1. 'rt0213' = Robot Wars, 2 contro 2.
+  // Un incontro è una stringa corta: gioco, modo, giocatori. 'cd01' = Castle smashers, duello tra 0 e 1. 'st0213' = Rissa Robot, 2 contro 2.
   // Modi: d duello, m tutti contro tutti, t due contro due (le squadre si alternano: posti 0 e 2 contro 1 e 3).
   OK: /^[a-z?][dmt][0-3]{2,4}$/,
   read(s) { return { g: s[0], m: s[1], p: [...s.slice(2)].map(Number) }; },
@@ -1190,260 +1177,61 @@ GIOCHI.add({
 
 </script>
 <script>
-// Motore di Robot Wars: arena vista dall'alto, tutti programmano 3 mosse e poi si muovono insieme. Deterministico: solo + - * / sqrt e interi, il caso viene dal seme.
-// Misure: x verso destra, y verso chi guarda. Un robot è largo circa 2. Direzioni = coppie (x, y) di lunghezza 1.
+// I pezzi con cui si monta un robot: peso, cosa regge la base, quali sono armi. Cosa fa ogni pezzo in partita sta in sim.js, come si descrive in app.js, come si disegna in robot.js.
+// Un robot è una parola di 8 lettere, una per posto: base, busto, braccio sinistro, braccio destro, spalle, testa, due moduli. '.' = vuoto
 const RSIM_SRC = () => {
-  const { sqrt, abs, floor, round, min, max } = Math, TPS = 30, DT = 1 / 30, W = 22, D = 10.6, CUT = 1.9;
-  const START = 54, SL = 48, NS = 3, REST = 26; // tick d'attesa iniziale, tick di una mossa, mosse per round, pausa finale
-  const PLAN = 750, FIRST = 1050, CAP = 12, HOT = 100, COOL = 30, SHRINK = 7, RAD = 1;
-  const SLOTS = ['base', 'busto', 'braccio sinistro', 'braccio destro', 'spalle', 'testa', 'modulo', 'modulo'], KIND = 'btaashmm', LEN = 8;
-  // w peso, hp resistenza, e energia, heat calore, at tick della mossa in cui parte (to = fino a quando dura), rng portata, cone coseno di metà ampiezza, need: point punto dell'arena, self niente mira
-  const PART = {
-    w: { cat: 'b', name: 'Ruote', hp: 44, w: 10, load: 86, go: 4.6, grip: .8, info: 'Le più veloci in campo aperto. Le spinte però le portano lontano.' },
-    c: { cat: 'b', name: 'Cingoli', hp: 70, w: 20, load: 110, go: 3.5, grip: .68, info: 'Lenti, ma reggono molto peso e le spinte li spostano poco.' },
-    r: { cat: 'b', name: 'Gambe di ragno', hp: 48, w: 14, load: 92, go: 3.9, grip: .76, info: 'Scavalcano mine, nastri e griglie di fuoco senza accorgersene.' },
-    h: { cat: 'b', name: 'Cuscino d’aria', hp: 34, w: 8, load: 80, go: 4.4, grip: .9, info: 'Passa sopra la fossa finché la base è intera. Quando lo spingono scivola molto.' },
-    g: { cat: 'b', name: 'Gambe', hp: 56, w: 14, load: 96, go: 3.9, grip: .74, info: 'Non si ribaltano e danno il 20% di forza in più ai colpi da vicino.' },
-    n: { cat: 't', name: 'Telaio', hp: 122, w: 16, gain: 6, info: 'Il busto equilibrato. Dà 6 di energia a round.' },
-    k: { cat: 't', name: 'Corazzato', hp: 136, w: 28, gain: 5, arm: 0.86, info: 'Tanta vita e colpi attutiti, ma pesa e dà solo 5 di energia.' },
-    e: { cat: 't', name: 'Reattore', hp: 110, w: 18, gain: 8, info: '8 di energia a round. Se salta in aria fa un gran botto.' },
-    l: { cat: 't', name: 'Leggero', hp: 110, w: 8, gain: 6, quick: 1.14, info: 'Pesa pochissimo e fa andare più lontano a ogni mossa.' },
-    M: { cat: 'a', name: 'Martello', hp: 32, w: 13, e: 2, heat: 12, at: 30, rng: 1, cone: 0.72, dmg: 38, rip: 1.6, near: 1, verb: 'Colpisci', info: 'Lento e devastante: stacca i pezzi più di ogni altra arma.' },
-    S: { cat: 'a', name: 'Sega', hp: 30, w: 12, e: 2, heat: 14, at: 8, to: 44, rng: .7, cone: .68, dmg: 37, near: 1, verb: 'Taglia', info: 'Gira per tutta la mossa: fa male a chi resta a contatto.' },
-    R: { cat: 'a', name: 'Ribaltatore', hp: 32, w: 13, e: 2, heat: 10, at: 24, rng: .8, cone: 0.7, dmg: 21, push: 4.2, near: 1, verb: 'Ribalta', info: 'Lancia via il nemico a pancia all’aria: perde la mossa dopo. Ignora gli scudi.' },
-    P: { cat: 'a', name: 'Pinza', hp: 30, w: 12, e: 2, heat: 12, at: 18, rng: 1, cone: .7, dmg: 12, near: 1, verb: 'Afferra', info: 'Tiene stretto il nemico per una mossa e te lo porti dietro. Anche nella fossa.' },
-    D: { cat: 'a', name: 'Scudo', hp: 54, w: 14, e: 1, heat: 0, at: 2, to: 47, rng: .5, cone: .34, near: 1, verb: 'Para verso', info: 'Per tutta la mossa ferma quasi tutto ciò che arriva di fronte, e respinge chi tocchi.' },
-    L: { cat: 'a', name: 'Laser', hp: 26, w: 12, e: 3, heat: 25, at: 26, rng: 14, cone: .978, dmg: 32, ray: 1, verb: 'Spara', info: 'Preciso e lungo quanto l’arena. Scalda parecchio.' },
-    G: { cat: 'a', name: 'Mitraglia', hp: 30, w: 12, e: 2, heat: 20, at: 10, to: 42, rng: 7.5, cone: .925, dmg: 36, n: 9, ray: 1, verb: 'Spara', info: 'Raffica di 9 colpi mentre ti muovi. Da lontano perde forza.' },
-    T: { cat: 'a', name: 'Bobina tesla', hp: 28, w: 12, e: 2, heat: 18, at: 22, rng: 5, cone: .82, dmg: 26, verb: 'Scarica', info: 'La scarica salta su un secondo nemico vicino e ruba 2 di energia.' },
-    F: { cat: 'a', name: 'Lanciafiamme', hp: 28, w: 11, e: 2, heat: 22, at: 12, to: 40, rng: 3.8, cone: .87, dmg: 19, warm: 32, verb: 'Brucia', info: 'Fiammata larga e corta. Surriscalda chi la prende.' },
-    B: { cat: 'a', name: 'Lanciagranate', hp: 28, w: 12, e: 2, heat: 16, at: 18, fly: 18, rng: 9, need: 'point', dmg: 39, r: 1.95, push: 1.1, verb: 'Lancia', info: 'Cade nel punto scelto e scoppia: passa sopra a pilastri e scudi.' },
-    A: { cat: 'a', name: 'Arpione', hp: 26, w: 12, e: 2, heat: 14, at: 14, rng: 6, cone: .95, dmg: 10, ray: 1, verb: 'Aggancia', info: 'Colpisce da lontano e trascina il nemico addosso a te.' },
-    z: { cat: 's', name: 'Razzi guidati', hp: 28, w: 14, e: 3, heat: 28, at: 14, rng: 15, cone: .5, dmg: 10, n: 4, r: .8, verb: 'Lancia', info: 'Quattro razzi che inseguono il nemico in quella direzione. I pilastri li fermano.' },
-    o: { cat: 's', name: 'Mortaio', hp: 28, w: 12, e: 2, heat: 24, at: 16, fly: 50, rng: 16, need: 'point', dmg: 56, r: 2.45, push: 1.8, verb: 'Bombarda', info: 'Il colpo cade una mossa dopo, e tutti vedono dove. Chi non si sposta la paga.' },
-    m: { cat: 's', name: 'Mine', hp: 24, w: 8, e: 1, heat: 4, at: 6, need: 'self', dmg: 28, r: 1.5, push: 1.4, verb: 'Posa', info: 'Lascia una mina dove ti trovi. Ne restano al massimo 4.' },
-    j: { cat: 's', name: 'Razzetti', hp: 24, w: 8, e: 2, heat: 16, at: 2, need: 'point', rng: 6.6, dmg: 14, r: 1.9, push: 1.6, verb: 'Salta', info: 'Salti nel punto scelto, sopra a tutto, e atterri con un’onda d’urto. Prende il posto del movimento.' },
-    q: { cat: 's', name: 'Riparatore', hp: 26, w: 11, e: 2, heat: 14, at: 20, need: 'self', dmg: 0, fix: 13, verb: 'Ripara', info: 'Rimette a posto il pezzo messo peggio e un po’ il busto.' },
-    E: { cat: 'h', name: 'Casco', hp: 50, w: 8, info: 'Finché c’è, ogni colpo fa il 10% di danni in meno.' },
-    V: { cat: 'h', name: 'Radar', hp: 24, w: 4, info: 'Mentre programmi vedi la prima mossa già decisa dagli altri.' },
-    H: { cat: 'h', name: 'Corna', hp: 54, w: 6, info: 'Gli urti contro gli altri robot fanno più del doppio dei danni.' },
-    I: { cat: 'h', name: 'Mirino', hp: 24, w: 5, info: 'Tutte le armi agganciano più largo e arrivano il 15% più lontano.' },
-    N: { cat: 'm', name: 'Nitro', w: 5, info: 'Ogni movimento arriva il 18% più lontano.' },
-    Y: { cat: 'm', name: 'Batteria', w: 6, info: '1 di energia in più a round, e ne puoi mettere da parte 3 in più.' },
-    X: { cat: 'm', name: 'Dissipatore', w: 5, info: 'A ogni round smaltisci 16 di calore in più.' },
-    Z: { cat: 'm', name: 'Piastre', w: 9, info: '20 di vita in più al busto e 10 a ogni altro pezzo.' },
-    J: { cat: 'm', name: 'Ancora', w: 4, info: 'Dimezza spinte, lanci e trascinamenti.' }
+  const KIND = 'btaashmm', LEN = 8, PART = {
+    w: { cat: 'b', name: 'Ruote', w: 10, load: 86 },
+    c: { cat: 'b', name: 'Cingoli', w: 20, load: 110 },
+    r: { cat: 'b', name: 'Gambe di ragno', w: 14, load: 92 },
+    h: { cat: 'b', name: 'Cuscino d’aria', w: 8, load: 80 },
+    g: { cat: 'b', name: 'Gambe', w: 14, load: 96 },
+    n: { cat: 't', name: 'Telaio', w: 16 },
+    k: { cat: 't', name: 'Corazzato', w: 28 },
+    e: { cat: 't', name: 'Reattore', w: 18 },
+    l: { cat: 't', name: 'Leggero', w: 8 },
+    M: { cat: 'a', name: 'Martello', w: 13, arma: 1 },
+    S: { cat: 'a', name: 'Sega', w: 12, arma: 1 },
+    R: { cat: 'a', name: 'Ribaltatore', w: 13, arma: 1 },
+    P: { cat: 'a', name: 'Pinza', w: 12, arma: 1 },
+    D: { cat: 'a', name: 'Scudo', w: 14 },
+    L: { cat: 'a', name: 'Laser', w: 12, arma: 1 },
+    G: { cat: 'a', name: 'Mitraglia', w: 12, arma: 1 },
+    T: { cat: 'a', name: 'Bobina tesla', w: 12, arma: 1 },
+    F: { cat: 'a', name: 'Lanciafiamme', w: 11, arma: 1 },
+    B: { cat: 'a', name: 'Lanciagranate', w: 12, arma: 1 },
+    A: { cat: 'a', name: 'Arpione', w: 12, arma: 1 },
+    z: { cat: 's', name: 'Razzi guidati', w: 14, arma: 1 },
+    o: { cat: 's', name: 'Mortaio', w: 12, arma: 1 },
+    m: { cat: 's', name: 'Mine', w: 8, arma: 1 },
+    j: { cat: 's', name: 'Razzetti', w: 8, arma: 1 },
+    q: { cat: 's', name: 'Riparatore', w: 11 },
+    E: { cat: 'h', name: 'Casco', w: 8 },
+    V: { cat: 'h', name: 'Radar', w: 4 },
+    H: { cat: 'h', name: 'Corna', w: 6 },
+    I: { cat: 'h', name: 'Mirino', w: 5 },
+    N: { cat: 'm', name: 'Nitro', w: 5 },
+    Y: { cat: 'm', name: 'Batteria', w: 6 },
+    X: { cat: 'm', name: 'Dissipatore', w: 5 },
+    Z: { cat: 'm', name: 'Piastre', w: 9 },
+    J: { cat: 'm', name: 'Ancora', w: 4 }
   };
-  const CATS = { b: 'Base', t: 'Busto', a: 'Braccia', s: 'Spalle', h: 'Testa', m: 'Moduli' };
-  const RULES = [
-    { name: 'Nessuna', info: '' },
-    { name: 'Riserva piena', info: 'A ogni round l’energia torna al massimo.' },
-    { name: 'Arena che si stringe', info: 'Le barriere elettriche avanzano dal secondo round.' },
-    { name: 'Solo corpo a corpo', info: 'Le armi da lontano diventano martelli.' },
-    { name: 'Bulloni lenti', info: 'I pezzi si staccano con la metà dei danni.' },
-    { name: 'Lampo', info: 'Solo 10 secondi per programmare.' }
-  ];
-  // k = in quale mossa (0, 1, 2) scatta la trappola, at = posti di partenza (d duello, 3 e 4 tutti contro tutti, t due contro due)
-  const MAPS = [
-    { name: 'La Fossa', info: 'Una fossa di punte al centro, nastri che trascinano e griglie che si accendono a turno.', pit: [{ x: 11, y: 5.3, r: 1.75 }], belt: [{ x: 4.4, y: 5.3, w: .85, h: 3.9, v: 1.5 }, { x: 17.6, y: 5.3, w: .85, h: 3.9, v: -1.5 }], fire: [{ x: 8, y: 1.9, k: 1 }, { x: 14, y: 8.7, k: 1 }, { x: 14, y: 1.9, k: 2 }, { x: 8, y: 8.7, k: 2 }], saw: [{ x: .1, y: 5.3, s: 1 }, { x: 21.9, y: 5.3, s: -1 }], press: [], pil: [], bar: [], at: { d: [[6.2, 5.3], [15.8, 5.3]], 3: [[2.8, 2.6], [19.2, 2.6], [11, 9.2]], 4: [[2.4, 2.5], [19.6, 8.1], [19.6, 2.5], [2.4, 8.1]], t: [[4, 2.6], [18, 8], [4, 8], [18, 2.6]] } },
-    { name: 'Officina delle presse', info: 'Le presse calano alla mossa scritta sopra. Bidoni che esplodono, pilastri per ripararsi.', pit: [{ x: 4.7, y: 8.7, r: 1.2 }, { x: 17.3, y: 1.9, r: 1.2 }], belt: [], fire: [], saw: [], press: [{ x: 11, y: 2.1, k: 0 }, { x: 11, y: 8.5, k: 0 }, { x: 7.7, y: 5.3, k: 2 }, { x: 14.3, y: 5.3, k: 2 }], pil: [{ x: 7.4, y: 2.2, r: .75 }, { x: 14.6, y: 8.4, r: .75 }], bar: [[11, 5.3], [4.4, 1.9], [17.6, 8.7]], at: { d: [[3.6, 5.3], [18.4, 5.3]], 3: [[2.6, 3], [19.4, 4.2], [8.2, 8.8]], 4: [[2.4, 3.2], [19.6, 7.4], [19.6, 4], [2.4, 6.6]], t: [[2.6, 2.4], [19.4, 8.2], [2.6, 5.9], [19.4, 4.7]] } },
-    { name: 'Pista ghiacciata', info: 'Si scivola: ogni spinta porta lontano, e le buche sono due. I respingenti rimbalzano.', ice: 1, pit: [{ x: 7.3, y: 5.3, r: 1.35 }, { x: 14.7, y: 5.3, r: 1.35 }], belt: [], fire: [], saw: [], press: [], pil: [{ x: 11, y: 2.3, r: .8, b: 1 }, { x: 11, y: 8.3, r: .8, b: 1 }], bar: [], at: { d: [[3, 5.3], [19, 5.3]], 3: [[2.8, 2.6], [19.2, 2.6], [8.2, 9.2]], 4: [[2.4, 2.5], [19.6, 8.1], [19.6, 2.5], [2.4, 8.1]], t: [[3.4, 2.6], [18.6, 8], [3.4, 8], [18.6, 2.6]] } }
-  ];
   const PRESETS = [
     { name: 'Spaccatutto', s: 'gnMDjHJ.' }, { name: 'Ragno laser', s: 'rnLGzIX.' }, { name: 'Carro armato', s: 'ckMRzEZ.' }, { name: 'Tempesta', s: 'heTPjVN.' },
     { name: 'Tritacarne', s: 'wlSSqENX' }, { name: 'Pescatore', s: 'cnARmEJY' }, { name: 'Artigliere', s: 'rnBToEX.' }, { name: 'Drago', s: 'wnFDjEX.' }
   ];
-
-  const rnd = S => { S.rs = (Math.imul(S.rs, 1664525) + 1013904223) >>> 0; return (S.rs >>> 8) / 16777216; };
-  const ev = (S, e) => { if (!S.mute) S.ev.push(e); }, len = (x, y) => sqrt(x * x + y * y), pack = (x, y) => round(max(0, min(W, x)) * 100) * 10000 + round(max(0, min(D, y)) * 100), unpack = b => [floor(b / 10000) / 100, b % 10000 / 100];
-
-  // ---- costruzione: 8 lettere, una per posto (base, busto, braccia, spalle, testa, due moduli). '.' = vuoto
   function check(s) {
     const no = { ok: false, err: 'Robot non valido', w: 0, load: 1 }; if (typeof s !== 'string' || s.length !== LEN) return no;
-    let w = 0, gain = 0, hp = 0; for (let i = 0; i < LEN; i++) { const t = s[i]; if (t === '.') { if (i < 2) return no; continue; } if (!Object.hasOwn(PART, t) || PART[t].cat !== KIND[i]) return no; const P = PART[t]; w += P.w; hp += P.hp || 0; if (P.gain) gain = P.gain; }
-    if (s[6] !== '.' && s[6] === s[7]) return { ...no, w, err: 'I due moduli devono essere diversi' }; const mods = s.slice(6), load = PART[s[0]].load, arms = [2, 3, 4].some(i => s[i] !== '.' && PART[s[i]].dmg);
-    if (mods.includes('Y')) gain++; if (mods.includes('Z')) hp += 20 + 10 * [0, 2, 3, 4, 5].filter(i => s[i] !== '.').length;
-    return { ok: w <= load && arms, err: w > load ? 'Troppo pesante per questa base' : arms ? '' : 'Serve almeno un’arma', w, load, gain, hp, go: reachOf(s, w), cool: COOL + (mods.includes('X') ? 16 : 0) };
+    let w = 0; for (let i = 0; i < LEN; i++) { const t = s[i]; if (t === '.') { if (i < 2) return no; continue; } if (!Object.hasOwn(PART, t) || PART[t].cat !== KIND[i]) return no; w += PART[t].w; }
+    if (s[6] !== '.' && s[6] === s[7]) return { ...no, w, err: 'I due moduli devono essere diversi' }; const load = PART[s[0]].load, arms = [2, 3, 4].some(i => s[i] !== '.' && PART[s[i]].arma);
+    return { ok: w <= load && arms, err: w > load ? 'Troppo pesante per questa base' : arms ? '' : 'Serve almeno un’arma', w, load };
   }
-  const reachOf = (s, w) => { const B = PART[s[0]]; return B.go * (1.14 - .28 * min(1, w / B.load)) * (PART[s[1]].quick || 1) * (s[6] === 'N' || s[7] === 'N' ? 1.18 : 1); };
-  const FAR = 'LGTFBA'; // con la regola "solo corpo a corpo"
-  const fit = (s, rule) => { if (rule !== 3) return s; let q = [...s].map((t, i) => i > 1 && i < 4 && FAR.includes(t) ? 'M' : i === 4 && (t === 'z' || t === 'o') ? 'j' : t).join(''); while (!check(q).ok) { const i = [7, 6, 5, 4].find(i => q[i] !== '.'); if (!i) return 'wnM.....'; q = q.slice(0, i) + '.' + q.slice(i + 1); } return q; };
-
-  function create(setups, seed, map = 0, rule = 0, mode = 'd') {
-    const n = setups.length, M = MAPS[map], S = { tick: 0, W, D, n, map, rule, mode, ice: M.ice || 0, rs: (seed >>> 0) || 1, rs0: (seed >>> 0) || 1, edge: 0, rob: [], loot: [], mines: [], shells: [], rk: [], bar: M.bar.map(([x, y]) => ({ x, y, vx: 0, vy: 0, by: -1 })), id: 1, ev: [], over: 0, ranks: null, tie: false, st: setups.map(() => ({ d: 0, b: 0, k: '', s: 0, h: 0, r: 0, o: 0 })), turn: { p: -1, all: [], ph: 'intro', n: 0, t: START, k: 0, q: 0 } };
-    const spot = M.at[mode === 't' ? 't' : n > 2 ? n : 'd'];
-    const off = mode === 't' ? 0 : floor(rnd(S) * n);
-    setups.forEach((s, p) => {
-      const c = check(s), [x, y] = spot[mode === 't' ? p : (p + off) % n], dx = 11 - x, dy = 5.3 - y, l = len(dx, dy) || 1, Z = s.slice(6).includes('Z'), loose = rule === 4 ? .5 : 1, t = [...s.slice(0, 6)];
-      const hp = t.map((q, i) => q === '.' ? 0 : i === 1 ? PART[q].hp + (Z ? 20 : 0) : (PART[q].hp + (Z ? 10 : 0)) * loose);
-      S.rob.push({ p, team: mode === 't' ? p % 2 : p, s, mods: s.slice(6), t, hp, max: hp.slice(), x, y, kx: 0, ky: 0, vx: 0, vy: 0, ax: dx / l, ay: dy / l, fx: dx / l, fy: dy / l, w: c.w, go: c.go, gain: c.gain, cool: c.cool, cap: CAP + (s.slice(6).includes('Y') ? 3 : 0), e: 8, heat: 0, stun: 0, off: 0, shield: 0, hold: null, held: -1, jump: null, cold: 0, deadTick: 0, how: '', by: -1, plan: [null, null, null], ok: 0, to: null, use: null, acc: 0, hit: 0 });
-      if (rule === 1) S.rob[p].e = S.rob[p].cap;
-    }); return S;
-  }
-
-  // ---- domande utili a chi disegna, ai comandi e ai bot
-  const foes = (S, f) => S.rob.filter(o => !o.deadTick && o.team !== f.team), live = S => S.rob.filter(f => !f.deadTick), can = (f, i) => i >= 2 && i <= 4 && f.t[i] !== '.' && f.hp[i] > 0;
-  const total = f => f.max.reduce((a, b) => a + b, 0), aim = f => f.t[5] === 'I' && f.hp[5] > 0;
-  const span = (f, P) => (P.near ? P.rng + RAD * 2 : P.rng) * (aim(f) ? 1.15 : 1), wide = (f, P) => aim(f) ? P.cone - (1 - P.cone) * .45 : P.cone;
-  const reach = f => f.go * (f.hp[0] > 0 ? 1 : .4), hover = f => f.t[0] === 'h' && f.hp[0] > 0, step_ = f => f.t[0] === 'r' && f.hp[0] > 0;
-  const costOf = (f, a) => a ? (a.m && !(a.u && f.t[a.u.i] === 'j') ? 1 : 0) + (a.u && can(f, a.u.i) ? PART[f.t[a.u.i]].e : 0) : 0;
-  const heatOf = (f, a) => a && a.u && can(f, a.u.i) ? PART[f.t[a.u.i]].heat : 0;
-  const blocked = (S, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy || 1; let b = 1; for (const q of MAPS[S.map].pil) { const t = ((q.x - x0) * dx + (q.y - y0) * dy) / L; if (t <= 0 || t >= 1) continue; const ex = x0 + dx * t - q.x, ey = y0 + dy * t - q.y; if (ex * ex + ey * ey < q.r * q.r * .8) b = min(b, t); } return b; }; // quanta parte della linea è libera
-  function lock(S, f, P, all) { // chi aggancia l'arma: il nemico più vicino dentro il cono (o tutti)
-    const R = span(f, P), C = wide(f, P), l = []; for (const o of foes(S, f)) { if (o.jump && P.near) continue; const dx = o.x - f.x, dy = o.y - f.y, d = len(dx, dy) || .01; if (d - (P.near ? 0 : RAD * .8) > R) continue; const c = (dx * f.ax + dy * f.ay) / d, slack = P.near ? 0 : min(.3, .09 / d); if (c + slack < C) continue; if (P.ray && blocked(S, f.x, f.y, o.x, o.y) < 1) continue; l.push({ o, d }); }
-    l.sort((a, b) => a.d - b.d || a.o.p - b.o.p); return all ? l : l[0];
-  }
-
-  // ---- danni
-  const push = (S, o, dx, dy, m) => { if (o.deadTick || o.jump) return; const l = len(dx, dy) || 1, k = m * 6 * (o.mods.includes('J') ? .5 : 1) * (1.35 - .4 * min(1.2, o.w / 90)); o.kx += dx / l * k; o.ky += dy / l * k; };
-  // Colpo da (sx, sy). area = scoppio, over = scavalca lo scudo, rip = quanto stacca i pezzi
-  function hurt(S, o, d, sx, sy, p, k, { area, over, rip = 1 } = {}) {
-    if (o.deadTick || !(d > 0)) return 0; d *= 1.15; let dx = sx - o.x, dy = sy - o.y; const l = len(dx, dy); if (l < .05) { dx = o.ax; dy = o.ay; } else { dx /= l; dy /= l; } const f = dx * o.ax + dy * o.ay, side = dx * -o.ay + dy * o.ax, z = [0, 0, 0, 0, 0, 0];
-    if (o.shield && f > .3 && !over) { const i = o.shield; ev(S, { e: 'block', x: o.x + dx, y: o.y + dy, p: o.p }); d *= area ? .5 : .22; z[i] = .7; z[1] = .3; }
-    else if (area) { z[0] = .2; z[1] = .34; z[2] = z[3] = .16; z[4] = .09; z[5] = .05; }
-    else if (f < -.45) { d *= 1.3; z[4] = .42; z[1] = .43; z[0] = .15; ev(S, { e: 'back', x: o.x + dx, y: o.y + dy, p: o.p }); }
-    else if (abs(side) > .62) { z[side > 0 ? 3 : 2] = .6; z[1] = .26; z[0] = .14; }
-    else { z[1] = .4; z[side > 0 ? 3 : 2] = .4; z[5] = .1; z[0] = .1; }
-    d *= (PART[o.t[1]].arm || 1) * (o.t[5] === 'E' && o.hp[5] > 0 ? .9 : 1); let sum = 0, extra = 0;
-    for (const i of [0, 2, 3, 4, 5, 1]) {
-      if (!z[i] && i !== 1) continue; let v = d * z[i] * (i !== 1 ? rip : 1); if (i === 1) v += extra * .75; else if (!(o.hp[i] > 0)) { extra += d * z[i]; continue; }
-      const got = min(v, o.hp[i]); o.hp[i] -= got; sum += got; if (i !== 1 && o.hp[i] <= .01) { extra += v - got; o.hp[i] = 0; lose(S, o, i, p, dx, dy); }
-    }
-    const pc = sum / total(o) * 100; if (p >= 0 && p !== o.p) { S.st[p].d += pc; const a = S.rob[p]; a.acc += pc; a.hit = 1; if (a.acc > S.st[p].b) { S.st[p].b = a.acc; if (PART[k]) S.st[p].k = k; } o.by = p; o.bt = S.tick; } ev(S, { e: 'dmg', p: o.p, d: pc, x: o.x, y: o.y, k, by: p }); return sum;
-  }
-  function lose(S, o, i, p, dx, dy) { // un pezzo si stacca: braccia e spalle restano a terra e le può prendere chiunque
-    if (p >= 0 && p !== o.p) S.st[p].r++; ev(S, { e: i ? 'off' : 'wreck', p: o.p, i, t: o.t[i], x: o.x, y: o.y, dx: -dx, dy: -dy }); if (o.shield === i) o.shield = 0; if (i === 0 || i === 5) return;
-    if (o.hold && o.hold.i === i) free(S, o); const r = [rnd(S) - .5, rnd(S) - .5]; let x = o.x - dx * 2.2 + r[0] * 1.6, y = o.y - dy * 2.2 + r[1] * 1.6; x = max(1.4, min(W - 1.4, x)); y = max(1.4, min(D - 1.4, y)); [x, y] = clear(S, x, y, .5); S.loot.push({ id: S.id++, x, y, x0: o.x, y0: o.y, t: o.t[i], i, at: S.tick, own: o.p }); if (S.loot.length > 8) S.loot.shift();
-  }
-  const free = (S, f) => { if (f.hold) { const o = S.rob[f.hold.p]; if (o) o.held = -1; f.hold = null; } };
-  function boom(S, x, y, r, d, p, k, m = 0) {
-    ev(S, { e: 'boom', x, y, r, k }); const me = p >= 0 ? S.rob[p] : null; for (const o of S.rob) { if (o.deadTick || o.jump || me && o !== me && o.team === me.team) continue; const dx = o.x - x, dy = o.y - y, q = max(0, len(dx, dy) - RAD * .7); if (q > r) continue; hurt(S, o, d * (1 - .55 * q / r) * (o === me ? .4 : 1), x, y, p, k, { area: 1, over: 0 }); if (m) push(S, o, dx, dy, m * (1 - .5 * q / r)); }
-    for (const b of S.bar) if (!b.go && len(b.x - x, b.y - y) < r + .5) { b.go = 3; b.by = p; } for (const q of S.mines) if (!q.go && len(q.x - x, q.y - y) < r) q.go = 3;
-  }
-  function clear(S, x, y, r) { // un punto fuori da fosse e pilastri, dentro l'arena
-    for (let n = 0; n < 3; n++) for (const [L, g] of [[MAPS[S.map].pit, .55], [MAPS[S.map].pil, r + .1]]) for (const q of L) { let dx = x - q.x, dy = y - q.y, l = len(dx, dy); const m = q.r + g; if (l < m) { if (l < .05) { dx = 0; dy = 1; l = 1; } x = q.x + dx / l * m; y = q.y + dy / l * m; } } return inside(x, y, r);
-  }
-  function inside(x, y, r) { x = max(r, min(W - r, x)); y = max(r, min(D - r, y)); for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const a = sx ? W - x : x, b = sy ? D - y : y, m = CUT + r * .42 - a - b; if (m > 0) { x += (sx ? -1 : 1) * m / 2; y += (sy ? -1 : 1) * m / 2; } } return [x, y]; }
-
-  // ---- programmare: 0-2 = dove andare nella mossa, 3-5 = quale pezzo usare e verso dove, 8 cancella tutto, 9 pronto o no
-  function act(S, p, u, a, b) {
-    const f = S.rob[p], T = S.turn; if (!f || f.deadTick || S.over || T.ph !== 'play' || f.off) return; if (u === 9) { f.ok = a ? 1 : 0; return; } if (f.ok) return; if (u === 8) { f.plan = [null, null, null]; return; }
-    if (u < 0 || u > 5) return; const i = u % 3, q = f.plan[i] || { m: null, u: null }, [x, y] = unpack(b); if (x > W || y > D) return; if (u < 3) q.m = a ? [x, y] : null; else q.u = a >= 2 && a <= 4 && f.t[a] !== '.' ? { i: a, x, y } : null; f.plan[i] = q.m || q.u ? q : null;
-  }
-  function plan(S) { // comincia un round: energia, raffreddamento, chi è fermo
-    const T = S.turn; T.n++; T.ph = 'play'; T.k = 0; T.q = 0; T.t = S.rule === 5 ? 300 : T.n === 1 ? FIRST : PLAN; if (T.n >= (S.rule === 2 ? 2 : SHRINK)) { S.edge = min(3.4, S.edge + .7); ev(S, { e: 'edge' }); }
-    for (const f of live(S)) { if (T.n > 1) { f.e = S.rule === 1 ? f.cap : min(f.cap, f.e + f.gain); const hot = f.heat >= HOT; f.heat = max(0, f.heat - f.cool); f.off = hot ? 1 : 0; if (hot) { f.heat = min(f.heat, 40); ev(S, { e: 'hot', p: f.p, x: f.x, y: f.y }); } } f.plan = [null, null, null]; f.ok = f.off; f.stun = f.off ? 999 : 0; f.shield = 0; f.kx = f.ky = 0; }
-    ev(S, { e: 'plan', n: T.n }); T.all = live(S).filter(f => !f.ok).map(f => f.p);
-  }
-
-  // ---- la mossa
-  function begin(S) { // si leggono i programmi e si paga
-    const T = S.turn; ev(S, { e: 'slot', k: T.k }); for (const f of live(S)) {
-      f.to = f.use = null; f.acc = 0; f.hit = 0; f.shield = 0; const a = f.plan[T.k]; if (!a || f.off || f.stun > 16) { if (a && !f.off && f.stun > 16) ev(S, { e: 'skip', p: f.p, x: f.x, y: f.y }); continue; }
-      let u = a.u && can(f, a.u.i) ? { ...a.u, t: f.t[a.u.i], n: 0, done: 0 } : null; const P = u && PART[u.t]; if (u && f.e < P.e) { ev(S, { e: 'dry', p: f.p, x: f.x, y: f.y }); u = null; } const leap = u && u.t === 'j';
-      if (u) { f.e -= P.e; f.heat = min(140, f.heat + P.heat); f.use = u; if (P.dmg) S.st[f.p].s++; if (leap) { let [x, y] = [u.x - f.x, u.y - f.y]; const l = len(x, y), R = P.rng; if (l > R) { x *= R / l; y *= R / l; } [x, y] = clear(S, f.x + x, f.y + y, RAD); f.jump = { x0: f.x, y0: f.y, x1: x, y1: y, t: 0 }; free(S, f); if (f.held >= 0) free(S, S.rob[f.held]); ev(S, { e: 'leap', p: f.p, x: f.x, y: f.y }); } }
-      if (a.m && !leap) { if (f.e < 1) ev(S, { e: 'dry', p: f.p, x: f.x, y: f.y }); else if (len(a.m[0] - f.x, a.m[1] - f.y) > .25) { f.e--; f.to = a.m; } }
-    }
-  }
-  const turnTo = (f, x, y, k) => { let ax = f.ax + (x - f.ax) * k, ay = f.ay + (y - f.ay) * k; const l = len(ax, ay); if (l < .05) { ax = -f.ay; ay = f.ax; f.ax = ax; f.ay = ay; return; } f.ax = ax / l; f.ay = ay / l; };
-  function drive(S, f) {
-    const q = S.turn.q, M = MAPS[S.map]; if (f.stun > 0) f.stun--; let wx = 0, wy = 0; if (f.jump) { const J = f.jump; J.t++; const t = min(1, J.t / 30); f.x = J.x0 + (J.x1 - J.x0) * t; f.y = J.y0 + (J.y1 - J.y0) * t; f.kx = f.ky = f.vx = f.vy = 0; if (t >= 1) { f.jump = null; const P = PART.j; boom(S, f.x, f.y, P.r, P.dmg, f.p, 'j', P.push); } return; }
-    if (f.to && !f.stun && f.held < 0) { const dx = f.to[0] - f.x, dy = f.to[1] - f.y, l = len(dx, dy), v = reach(f) * (f.hold ? .7 : 1) * (f.cold ? .5 : 1) / 1.1, k = min(v, l * 7); if (l > .04) { wx = dx / l * k; wy = dy / l * k; f.fx = f.fx + (dx / l - f.fx) * .25; f.fy = f.fy + (dy / l - f.fy) * .25; const m = len(f.fx, f.fy) || 1; f.fx /= m; f.fy /= m; } }
-    const g = S.ice ? .12 : .3; f.vx += (wx - f.vx) * g; f.vy += (wy - f.vy) * g; if (f.stun || f.held >= 0) f.vx = f.vy = 0;
-    if (!hover(f)) for (const h of M.pit) { const dx = f.x - h.x, dy = f.y - h.y, d = len(dx, dy) || .01, m = h.r + .4; if (d < m + .25) { const nx = dx / d, ny = dy / d; if (d < m && f.held < 0) { f.x += nx * .045; f.y += ny * .045; } const s = f.vx * nx + f.vy * ny; if (s < 0) { const t = f.vx * -ny + f.vy * nx, way = abs(t) < abs(s) * .9 ? (t >= 0 ? 1 : -1) * abs(s) * .9 : t; f.vx = -ny * way; f.vy = nx * way; } } } // freno automatico: da solo nella fossa non ci entri, le giri attorno
-    f.x += (f.vx + f.kx) * DT; f.y += (f.vy + f.ky) * DT; const grip = PART[f.t[0]].grip, z = S.ice ? grip + (1 - grip) * .55 : grip; f.kx *= z; f.ky *= z; if (abs(f.kx) + abs(f.ky) < .05) f.kx = f.ky = 0;
-    if (!hover(f) && !step_(f)) for (const b of M.belt) if (abs(f.x - b.x) < b.w + .3 && abs(f.y - b.y) < b.h) f.y += b.v * DT;
-    const u = f.use; if (f.stun) return; if (u && PART[u.t].need !== 'self' && q < (PART[u.t].to || PART[u.t].at) + 4) { const dx = u.x - f.x, dy = u.y - f.y, l = len(dx, dy); if (l > .3) turnTo(f, dx / l, dy / l, .34); } else if (f.to && !f.hold) turnTo(f, f.fx, f.fy, .16); // il busto guarda dove si mira, altrimenti dove si va
-  }
-  const base = f => f.t[0] === 'g' && f.hp[0] > 0;
-  function weapon(S, f) {
-    const u = f.use, q = S.turn.q; if (!u || u.done) return; const P = PART[u.t]; if (f.stun || !can(f, u.i)) { if (q > P.at) return; if (f.stun) { u.done = 1; ev(S, { e: 'skip', p: f.p, x: f.x, y: f.y }); } return; } if (q < P.at || P.to && q > P.to) { if (u.t === 'D') f.shield = 0; return; }
-    const last = !P.to || q === P.to, pow = P.near && base(f) ? 1.2 : 1; if (last) u.done = 1; if (q === P.at) ev(S, { e: 'use', p: f.p, i: u.i, t: u.t, x: f.x, y: f.y, ax: f.ax, ay: f.ay }); const tip = [f.x + f.ax * 1.2, f.y + f.ay * 1.2];
-    const hitbar = R => { for (const b of S.bar) { const dx = b.x - f.x, dy = b.y - f.y, d = len(dx, dy) || .01; if (!b.go && d < R && (dx * f.ax + dy * f.ay) / d > (P.cone || .8) - .02 && blocked(S, f.x, f.y, b.x, b.y) === 1) { b.go = 2; b.by = f.p; return b; } } };
-    if (u.t === 'D') { f.shield = last ? 0 : u.i; if (q % 6 === 0) for (const h of lock(S, f, P, 1)) if (u.n < 3) { u.n++; push(S, h.o, f.ax, f.ay, .55); f.hit = 1; } return; }
-    if (u.t === 'S' || u.t === 'F') { const T = lock(S, f, P, 1), n = P.to - P.at; for (const h of u.t === 'S' ? T.slice(0, 1) : T) { hurt(S, h.o, P.dmg * pow / n, f.x, f.y, f.p, u.t); if (P.warm) h.o.heat = min(140, h.o.heat + P.warm / n); if (q % 5 === 0) ev(S, { e: u.t === 'S' ? 'grind' : 'burn', x: (f.x + h.o.x) / 2, y: (f.y + h.o.y) / 2, p: h.o.p }); } if (q % 8 === 0) hitbar(span(f, P)); return; }
-    if (u.t === 'G') { if ((q - P.at) % 4) return; const h = lock(S, f, P), R = span(f, P); if (h) { ev(S, { e: 'shot', x: tip[0], y: tip[1], x2: h.o.x, y2: h.o.y, p: f.p, hit: h.o.p }); hurt(S, h.o, P.dmg / P.n * (1.15 - .45 * h.d / R), f.x, f.y, f.p, 'G'); } else { const b = hitbar(R), t = blocked(S, f.x, f.y, f.x + f.ax * R, f.y + f.ay * R); ev(S, { e: 'shot', x: tip[0], y: tip[1], x2: b ? b.x : f.x + f.ax * R * t, y2: b ? b.y : f.y + f.ay * R * t, p: f.p, hit: -1 }); } return; }
-    if (u.t === 'm') { S.mines.push({ id: S.id++, x: f.x - f.fx * .9, y: f.y - f.fy * .9, p: f.p, at: S.tick }); const own = S.mines.filter(m => m.p === f.p); if (own.length > 4) S.mines.splice(S.mines.indexOf(own[0]), 1); return; }
-    if (u.t === 'q') { let w = 1; for (const i of [0, 2, 3, 4, 5]) if (f.hp[i] > 0 && f.hp[i] / f.max[i] < f.hp[w] / f.max[w]) w = i; const add = (i, v) => { f.hp[i] = min(f.max[i], f.hp[i] + v); }; add(w, P.fix); add(1, 9); ev(S, { e: 'fix', p: f.p, x: f.x, y: f.y }); return; }
-    if (P.fly) { let dx = u.x - f.x, dy = u.y - f.y; const l = len(dx, dy) || 1, R = span(f, P); if (l > R) { dx *= R / l; dy *= R / l; } S.shells.push({ id: S.id++, x0: tip[0], y0: tip[1], x1: f.x + dx, y1: f.y + dy, t: 0, T: P.fly, p: f.p, k: u.t }); return; }
-    if (u.t === 'j') return;
-    if (u.t === 'z') { const h = lock(S, f, P), R = S.rk; for (let i = 0; i < P.n; i++) { const s = (i - 1.5) * .5; R.push({ id: S.id++, x: f.x - f.ay * s, y: f.y + f.ax * s, vx: f.ax * 3 - f.ay * s * 5, vy: f.ay * 3 + f.ax * s * 5, p: f.p, to: h ? h.o.p : -1, t: -i * 3 }); } return; }
-    const h = lock(S, f, P), o = h && h.o;
-    if (u.t === 'L') { const R = span(f, P), b = o ? null : hitbar(R), t = o ? 1 : blocked(S, f.x, f.y, f.x + f.ax * R, f.y + f.ay * R); ev(S, { e: 'beam', x: tip[0], y: tip[1], x2: o ? o.x : b ? b.x : f.x + f.ax * R * t, y2: o ? o.y : b ? b.y : f.y + f.ay * R * t, p: f.p, hit: o ? o.p : -1 }); if (o) hurt(S, o, P.dmg, f.x, f.y, f.p, 'L'); return; }
-    if (u.t === 'A') { const R = span(f, P), t = o ? 1 : blocked(S, f.x, f.y, f.x + f.ax * R, f.y + f.ay * R); ev(S, { e: 'hook', x: tip[0], y: tip[1], x2: o ? o.x : f.x + f.ax * R * t, y2: o ? o.y : f.y + f.ay * R * t, p: f.p, hit: o ? o.p : -1 }); if (o) { const s = o.shield && (f.x - o.x) * o.ax + (f.y - o.y) * o.ay > .3 * h.d; hurt(S, o, P.dmg, f.x, f.y, f.p, 'A'); if (!s) { free(S, o); push(S, o, f.x - o.x, f.y - o.y, max(0, h.d - 2) * 1.02); o.stun = max(o.stun, 14); } } return; }
-    if (u.t === 'T') { if (!o) { hitbar(span(f, P)); return ev(S, { e: 'zap', x: tip[0], y: tip[1], x2: f.x + f.ax * 3.4, y2: f.y + f.ay * 3.4, p: f.p, hit: -1 }); } const zap = (o, x, y, d) => { ev(S, { e: 'zap', x, y, x2: o.x, y2: o.y, p: f.p, hit: o.p }); hurt(S, o, d, x, y, f.p, 'T'); const v = min(2, o.e); o.e -= v; f.e = min(f.cap, f.e + v); }; zap(o, tip[0], tip[1], P.dmg); const n = foes(S, f).filter(q => q !== o && len(q.x - o.x, q.y - o.y) < 4).sort((a, b) => len(a.x - o.x, a.y - o.y) - len(b.x - o.x, b.y - o.y))[0]; if (n) zap(n, o.x, o.y, P.dmg * .6); return; }
-    if (!o) { hitbar(span(f, P)); return ev(S, { e: 'miss', p: f.p, x: f.x + f.ax * 2, y: f.y + f.ay * 2, t: u.t }); }
-    if (u.t === 'M') { hurt(S, o, P.dmg * pow, f.x, f.y, f.p, 'M', { rip: P.rip }); push(S, o, f.ax, f.ay, .7); ev(S, { e: 'smash', x: (f.x + o.x) / 2 + f.ax * .3, y: (f.y + o.y) / 2 + f.ay * .3, p: o.p }); return; }
-    if (u.t === 'R') { hurt(S, o, P.dmg * pow, f.x, f.y, f.p, 'R', { over: 1 }); const firm = base(o); free(S, o); if (o.held >= 0) free(S, S.rob[o.held]); push(S, o, f.ax, f.ay, P.push * (firm ? .7 : 1)); if (!firm) { o.stun = max(o.stun, 50); o.flip = S.tick; } ev(S, { e: 'flip', p: o.p, x: o.x, y: o.y, firm }); return; }
-    if (u.t === 'P') { hurt(S, o, P.dmg * pow, f.x, f.y, f.p, 'P'); if (o.held < 0 && f.held !== o.p) { free(S, f); free(S, o); f.hold = { p: o.p, t: 64, i: u.i }; o.held = f.p; ev(S, { e: 'grab', p: o.p, x: o.x, y: o.y }); } }
-  }
-  function grips(S) { // chi è preso segue chi lo tiene
-    for (const f of S.rob) { const h = f.hold; if (!h) continue; const o = S.rob[h.p]; if (--h.t <= 0 || f.deadTick || o.deadTick || f.stun || !can(f, h.i)) { free(S, f); continue; } const tx = f.x + f.ax * 2.05, ty = f.y + f.ay * 2.05, k = o.mods.includes('J') ? .16 : .34; o.x += (tx - o.x) * k; o.y += (ty - o.y) * k; o.kx = o.ky = 0; if (f.to) turnTo(f, f.fx, f.fy, .12); if (len(o.x - f.x, o.y - f.y) > 3.4) free(S, f); }
-  }
-  function bodies(S) { // urti tra robot, contro muri, pilastri, bidoni
-    const L = live(S), M = MAPS[S.map];
-    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-      const a = L[i], b = L[j]; if (a.jump || b.jump || a.held === b.p || b.held === a.p) continue; const dx = b.x - a.x, dy = b.y - a.y, d = len(dx, dy) || .01, m = RAD * 2 - d; if (m <= 0) continue; const nx = dx / d, ny = dy / d, A = a.w + (a.mods.includes('J') ? 40 : 0), B = b.w + (b.mods.includes('J') ? 40 : 0), t = B / (A + B); a.x -= nx * m * t; a.y -= ny * m * t; b.x += nx * m * (1 - t); b.y += ny * m * (1 - t);
-      const va = (a.vx + a.kx) * nx + (a.vy + a.ky) * ny, vb = (b.vx + b.kx) * nx + (b.vy + b.ky) * ny, v = va - vb; if (v < 1.2) continue; const key = a.p * 4 + b.p; if (S['r' + key] > S.tick) continue; S['r' + key] = S.tick + 16; const horn = (f, s) => f.t[5] === 'H' && f.hp[5] > 0 && s * (f.ax * nx + f.ay * ny) > .3 ? 2.4 : [2, 3, 4].some(i => can(f, i) && PART[f.t[i]].dmg) ? 1 : 2, mate = a.team === b.team;
-      ev(S, { e: 'bump', x: a.x + nx, y: a.y + ny, v }); const da = max(0, va) / (abs(va) + abs(vb) + .01), db = max(0, -vb) / (abs(va) + abs(vb) + .01), hit = max(0, v - 2) * 1.5; if (!mate) { if (da > .1) hurt(S, b, hit * da * horn(a, 1) * (A / 80), a.x, a.y, a.p, 'H'); if (db > .1) hurt(S, a, hit * db * horn(b, -1) * (B / 80), b.x, b.y, b.p, 'H'); } push(S, b, nx, ny, v * .17 * da * A / B); push(S, a, -nx, -ny, v * .17 * db * B / A);
-    }
-    for (const f of L) {
-      if (f.jump) continue; for (const q of M.pil) { const dx = f.x - q.x, dy = f.y - q.y, d = len(dx, dy) || .01, m = q.r + RAD * .92 - d; if (m > 0) { const nx = dx / d, ny = dy / d, v = -(f.kx * nx + f.ky * ny); f.x += nx * m; f.y += ny * m; const s = f.vx * nx + f.vy * ny; if (s < 0) { const t = f.vx * -ny + f.vy * nx, way = (t >= 0 ? 1 : -1) * max(abs(t), abs(s) * .85); f.vx = -ny * way; f.vy = nx * way; } if (v > 0) { f.kx += nx * v * (q.b ? 2.1 : 1.2); f.ky += ny * v * (q.b ? 2.1 : 1.2); slam(S, f, v, q.x, q.y); if (q.b && v > 2) ev(S, { e: 'spring', x: q.x, y: q.y }); } } }
-      const [x, y] = inside(f.x, f.y, RAD), dx = x - f.x, dy = y - f.y, l = len(dx, dy); if (l > .001) { const nx = dx / l, ny = dy / l, v = -(f.kx * nx + f.ky * ny); f.x = x; f.y = y; if (v > 0) { f.kx += nx * v * 1.25; f.ky += ny * v * 1.25; slam(S, f, v, f.x - nx * 2, f.y - ny * 2); } }
-    }
-    for (const b of S.bar) { for (const f of L) { if (f.jump) continue; const dx = b.x - f.x, dy = b.y - f.y, d = len(dx, dy) || .01, m = RAD + .45 - d; if (m > 0) { b.x += dx / d * m; b.y += dy / d * m; b.vx = (f.vx + f.kx) * .9; b.vy = (f.vy + f.ky) * .9; if (len(f.kx, f.ky) > 7 && !b.go) { b.go = 3; b.by = f.by; } } } b.x += b.vx * DT; b.y += b.vy * DT; b.vx *= .9; b.vy *= .9; [b.x, b.y] = clear(S, b.x, b.y, .45); }
-  }
-  const slam = (S, f, v, x, y) => { if (v < 5 || f.slam > S.tick) return; f.slam = S.tick + 14; ev(S, { e: 'slam', p: f.p, x: f.x, y: f.y, v }); const by = f.by >= 0 && S.tick - f.bt < 60 ? f.by : -1; hurt(S, f, min(13, (v - 3) * .95), x, y, by, 'H', { over: 1 }); };
-  function flying(S) { // razzi, granate, mine, bidoni
-    S.shells = S.shells.filter(s => { if (++s.t < s.T) return true; const P = PART[s.k]; boom(S, s.x1, s.y1, P.r, P.dmg, s.p, s.k, P.push); return false; });
-    S.rk = S.rk.filter(s => {
-      if (++s.t <= 0) return true; const o = s.to >= 0 && !S.rob[s.to].deadTick ? S.rob[s.to] : null, v = min(11, 4 + s.t * .3), l0 = len(s.vx, s.vy) || 1; let dx = s.vx / l0, dy = s.vy / l0; if (o) { const l = len(o.x - s.x, o.y - s.y) || 1; dx = (o.x - s.x) / l; dy = (o.y - s.y) / l; } s.vx += (dx * v - s.vx) * .13; s.vy += (dy * v - s.vy) * .13; s.x += s.vx * DT; s.y += s.vy * DT; const P = PART.z, me = S.rob[s.p];
-      let bang = s.t > 66 || s.x < .2 || s.y < .2 || s.x > W - .2 || s.y > D - .2 || MAPS[S.map].pil.some(q => len(q.x - s.x, q.y - s.y) < q.r + .1); for (const f of S.rob) if (!f.deadTick && !f.jump && f.team !== me.team && len(f.x - s.x, f.y - s.y) < RAD + .15) bang = true; for (const b of S.bar) if (len(b.x - s.x, b.y - s.y) < .6) bang = true; if (bang) { const x = s.x - s.vx * .05, y = s.y - s.vy * .05; boom(S, x, y, P.r, P.dmg, s.p, 'z', .15); } return !bang;
-    });
-    const M = [], K = S.mines; S.mines = []; for (const m of K) { const me = S.rob[m.p]; if (!m.go && S.tick - m.at > 20 && S.rob.some(f => !f.deadTick && !f.jump && f.team !== me.team && !step_(f) && len(f.x - m.x, f.y - m.y) < 1.15)) m.go = 1; if (m.go && --m.go <= 0) M.push(m); else S.mines.push(m); } for (const m of M) boom(S, m.x, m.y, PART.m.r, PART.m.dmg, m.p, 'm', PART.m.push);
-    const E = [], Q = S.bar; S.bar = []; for (const b of Q) if (b.go && --b.go <= 0) E.push(b); else S.bar.push(b); for (const b of E) boom(S, b.x, b.y, 2.2, 28, b.by, 'O', 1.8);
-  }
-  function traps(S) {
-    const M = MAPS[S.map], { k, q, ph } = S.turn, on = ph === 'go'; for (const f of live(S)) {
-      if (f.jump) continue; const by = f.by >= 0 && S.tick - f.bt < 70 ? f.by : -1;
-      if (!hover(f)) for (const h of M.pit) if (len(f.x - h.x, f.y - h.y) < h.r - .45) { f.how = 'pit'; f.hp[1] = 0; f.fall = [h.x, h.y]; if (by >= 0) S.rob[by].hit = 1; ev(S, { e: 'fall', p: f.p, x: f.x, y: f.y, px: h.x, py: h.y }); break; }
-      if (on && !step_(f)) for (const h of M.fire) if (h.k === k && q >= 8 && q < 42 && abs(f.x - h.x) < 1.35 && abs(f.y - h.y) < 1.35) { hurt(S, f, .42, f.x - f.ax, f.y - f.ay, by, 'f', { area: 1 }); f.heat = min(140, f.heat + .7); }
-      if (on) for (const h of M.press) if (h.k === k && q === 34 && abs(f.x - h.x) < 1.6 && abs(f.y - h.y) < 1.6) { hurt(S, f, 33, f.x + f.ax, f.y + f.ay, by, 'p', { area: 1 }); f.stun = max(f.stun, 34); ev(S, { e: 'crush', p: f.p, x: f.x, y: f.y }); }
-      for (const h of M.saw) if (len(f.x - h.x, f.y - h.y) < 1.95) { hurt(S, f, 4, h.x, h.y, by, 's', { over: 1 }); push(S, f, h.s, (f.y - h.y) * .5, .55); ev(S, { e: 'grind', x: h.x + h.s * .8, y: h.y, p: f.p }); }
-      if (S.edge && on && q % 12 === 6 && (f.x < S.edge + .5 || f.x > W - S.edge - .5 || f.y < S.edge * .55 + .5 || f.y > D - S.edge * .55 - .5)) { hurt(S, f, 4.5, f.x < 11 ? 0 : W, f.y, by, 'x', { over: 1 }); ev(S, { e: 'fence', p: f.p, x: f.x, y: f.y }); }
-    } if (on && q === 34) for (const h of M.press) if (h.k === k) { ev(S, { e: 'press', x: h.x, y: h.y }); for (const b of S.bar) if (abs(b.x - h.x) < 1.4 && abs(b.y - h.y) < 1.4) b.go = 1; }
-    for (const l of S.loot) if (!l.got && S.tick - l.at > 40) for (const f of live(S)) if (!f.jump && len(f.x - l.x, f.y - l.y) < 1.25) { take(S, f, l); break; } S.loot = S.loot.filter(l => !l.got);
-  }
-  function take(S, f, l) { // raccogliere un pezzo: se il posto è libero si monta, altrimenti serve da ricambio
-    l.got = 1; const j = l.i === 4 ? [4] : [2, 3], k = j.find(i => f.t[i] === '.' || !(f.hp[i] > 0)); if (k !== undefined) { f.t[k] = l.t; f.max[k] = PART[l.t].hp; f.hp[k] = f.max[k] * .6; ev(S, { e: 'loot', p: f.p, x: f.x, y: f.y, t: l.t, i: k }); return; }
-    let w = 1; for (let i = 0; i < 6; i++) if (f.hp[i] > 0 && f.hp[i] / f.max[i] < f.hp[w] / f.max[w]) w = i; f.hp[w] = min(f.max[w], f.hp[w] + 16); ev(S, { e: 'loot', p: f.p, x: f.x, y: f.y, t: l.t, i: -1 });
-  }
-  function kill(S) {
-    for (const f of S.rob) if (!f.deadTick && f.hp[1] <= .01) { f.deadTick = S.tick; f.hp[1] = 0; f.shield = 0; free(S, f); if (f.held >= 0) free(S, S.rob[f.held]); const by = f.by >= 0 && S.tick - f.bt < 90 ? f.by : -1; if (by >= 0) S.st[by].o++; ev(S, { e: 'dead', p: f.p, x: f.x, y: f.y, how: f.how, by }); if (f.how !== 'pit') boom(S, f.x, f.y, f.t[1] === 'e' ? 3.2 : 2.4, f.t[1] === 'e' ? 26 : 12, f.p, 'K', 1.2); }
-    if (S.over) return; const teams = [...new Set(live(S).map(f => f.team))]; if (teams.length > 1) return; if (S.end === undefined) { S.end = S.tick + 14; return; } if (S.tick < S.end) return; // un attimo in più: se muoiono insieme è pareggio
-    S.over = S.tick; S.tie = !teams.length; const key = f => f.deadTick ? S.tie && f.deadTick > S.end - 16 ? 1e8 : f.deadTick : 1e9; S.ranks = S.mode === 't' ? S.rob.map(f => S.tie || f.team === teams[0] ? 0 : 1) : S.rob.map(f => S.rob.filter(o => key(o) > key(f)).length); S.turn.ph = 'end'; S.turn.all = [];
-  }
-
-  function step(S, cmds) {
-    const T = S.turn; if (cmds) for (const c of cmds) act(S, c[1], c[2], c[3], c[4]); S.tick++; if (S.over) { if (T.ph === 'end') flying(S); return; }
-    if (T.ph === 'intro') { if (--T.t <= 0) plan(S); return; }
-    if (T.ph === 'play') { T.all = live(S).filter(f => !f.ok).map(f => f.p); T.t--; if (!T.all.length || T.t <= 0) { if (T.all.length) ev(S, { e: 'late' }); T.all = []; T.ph = 'go'; T.k = T.q = T.t = 0; ev(S, { e: 'fire' }); } return; }
-    if (T.ph === 'go') { if (T.q === 0) begin(S); const L = live(S); for (const f of L) drive(S, f); grips(S); bodies(S); for (const f of L) weapon(S, f); flying(S); traps(S); kill(S); if (S.over) return; if (++T.q >= SL) { for (const f of S.rob) if (f.hit) { S.st[f.p].h++; f.hit = 0; } T.q = 0; if (++T.k >= NS) { T.ph = 'rest'; T.t = 0; } } return; }
-    T.t++; for (const f of live(S)) { f.to = f.use = null; f.shield = 0; drive(S, f); } grips(S); bodies(S); flying(S); traps(S); kill(S); if (S.over) return; // le ultime cose in volo finiscono la corsa
-    if (T.t > REST && !S.shells.length && !S.rk.length && !S.rob.some(f => !f.deadTick && (f.jump || abs(f.kx) + abs(f.ky) > .6)) || T.t > 110) { for (const f of S.rob) free(S, f); if (T.n >= 12) { const L = live(S), top = max(...L.map(f => f.hp[1])), d = min(9 * (T.n - 11), top - 1); for (const f of L) { f.hp[1] = max(0, f.hp[1] - d); ev(S, { e: 'fence', p: f.p, x: f.x, y: f.y }); } } kill(S); if (!S.over && S.end === undefined) plan(S); }
-  }
-  // Come andrebbe il round con questi programmi? Copia lo stato e lo fa correre: serve all'anteprima di chi gioca e ai bot
-  function peek(S, plans, each) {
-    const C = structuredClone({ ...S, ev: [] }); C.mute = 1; C.rob.forEach((o, p) => { o.plan = plans[p] ? structuredClone(plans[p]) : [null, null, null]; }); /* chi non ha un programma dichiarato resta fermo: quello vero è segreto */ C.turn.ph = 'go'; C.turn.k = C.turn.q = 0; C.turn.t = 0; C.turn.all = []; for (let i = 0; i < NS * SL + 40 && !C.over && C.turn.ph !== 'play'; i++) { step(C); if (each) each(C); } return C;
-  }
-  return { TPS, DT, W, D, CUT, SL, NS, RAD, CAP, HOT, COOL, SHRINK, PLAN, FIRST, LEN, KIND, SLOTS, PART, CATS, RULES, MAPS, PRESETS, FAR, check, fit, create, step, peek, pack, unpack, foes, live, can, total, span, wide, reach, hover, costOf, heatOf, blocked, clear, inside, lock, len };
+  return { LEN, KIND, PART, PRESETS, check };
 };
 const RSIM = RSIM_SRC();
-// Impronta delle regole: chi ha una versione diversa della pagina viene avvisato invece di giocare una partita diversa
-RSIM.VER = (() => { let h = 7; for (const c of String(RSIM_SRC)) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return 'b' + h.toString(36); })();
 
 </script><script>
-// Disegni di Robot Wars: un piccolo motore 3D su tela 2D. Ogni pezzo è un solido vero, montato su giunti: i robot girano, camminano, colpiscono e si smontano. Nessuna regola qui dentro.
+// I robot: un piccolo motore 3D su tela 2D. Ogni pezzo è un solido vero, montato su giunti: i robot girano, camminano, colpiscono e si smontano. Nessuna regola qui dentro.
 const RART = (() => {
   const INK = '#0b0e18', H = Math.PI / 2, ST = '#8d97a8', DK = '#3a4152', LT = '#cfd6e2', BK = '#232836', YE = '#ffcf3d', { cos, sin, hypot, PI, min, max, abs } = Math, PITCH = .86, CP = cos(PITCH), SP = sin(PITCH);
   const COL = ['#e5383b', '#2d7ff9', '#ffb703', '#2fbf71'], TEAM = ['#e5383b', '#2d7ff9', '#ff8a4c', '#35c3e8'], PINK = '#ff4df0', CY = '#7ff7ff';
@@ -1471,7 +1259,7 @@ const RART = (() => {
     for (const f of L) { c.beginPath(); c.moveTo(f.x[0], f.y[0]); for (let i = 1; i < f.n; i++) c.lineTo(f.x[i], f.y[i]); c.closePath(); c.fillStyle = f.col; c.fill(); if (!f.em && f.a > .035) c.stroke(); } for (const f of L) if (f.em && shadeK > .7 && f.a > .012) glow(c, f); shadeK = 1;
   }
   // Tele di servizio: un disegno fermo si fa una volta per ogni grandezza, poi si ricopia. BOX = quanta arena ci sta attorno ai piedi
-  const BOX = [-2.7, -3.7, 5.4, 5.4], STAMP = {}, stamp = (c, key, fn) => { const q = [40, 64, 96, 140, 200].find(z => z >= view.px * .95) || 200, k = key + q; let v = STAMP[k]; if (!v) { v = STAMP[k] = document.createElement('canvas'); sheet(v, q); fn(v.getContext('2d')); } c.drawImage(v, ...BOX); };
+  const BOX = [-2.7, -3.7, 5.4, 5.4];
   const sheet = (v, q) => { const n = Math.ceil(q * BOX[2]); if (v.width !== n || v.height !== n) v.width = v.height = n; const x = v.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, n, n); x.setTransform(n / BOX[2], 0, 0, n / BOX[2], -BOX[0] * n / BOX[2], -BOX[1] * n / BOX[2]); return x; };
   const HALO = {}, halo = col => { if (HALO[col]) return HALO[col]; const v = document.createElement('canvas'), x = v.getContext('2d'), [r, g, b] = hex(col); v.width = v.height = 64; const q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, `rgba(${r},${g},${b},.75)`); q.addColorStop(.4, `rgba(${r},${g},${b},.28)`); q.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return HALO[col] = v; };
   const glow = (c, f) => { let x = 0, y = 0; for (let i = 0; i < f.n; i++) { x += f.x[i]; y += f.y[i]; } const r = .14 + Math.sqrt(f.a) * .85; c.globalCompositeOperation = 'lighter'; c.globalAlpha = min(.8, f.a * 9); c.drawImage(halo(f.col), x / f.n - r, y / f.n - r, r * 2, r * 2); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; };
@@ -1546,7 +1334,6 @@ const RART = (() => {
   const HALF = 1.3; function bot(c, o, line) { if (o.roll) { const m = mt; mt = I(); tr(0, HALF + (o.y || 0), 0); ry(o.f); rz(o.roll); ry(-o.f); tr(0, -HALF, 0); robot(c, { ...o, y: 0 }); mt = m; } else robot(c, o); flush(c, line); }
   // Robot animato: si ridipinge solo quando glielo si chiede (redo), altrimenti si ricopia l'ultima posa. keep.pic resta di chi chiama
   function sprite(c, keep, o, redo) { if (!keep.pic) { keep.pic = document.createElement('canvas'); redo = true; } if (redo) bot(sheet(keep.pic, view.px), o); c.drawImage(keep.pic, ...BOX); }
-  const loose = (c, t, col, a, y = 0, k = 1) => { T(() => { scale(k); if (TOOL[t]) TOOL[t](col, 0); else if (BACK[t]) T(() => BACK[t](col), 0, -.4, 0); else if (HEAD[t]) HEAD[t](col, 0); }, 0, y, 0, .15, a); flush(c, .05); }; // un pezzo per terra
 
   // ---- icone per officina e vassoio
   const IC = {}, POSE = { M: [.62, -.5, -.1], S: [.78, -.45, 0], L: [.66, -.55, 0], G: [.7, -.5, 0], D: [.62, 0, 0], T: [.72, -.55, 0], P: [.8, -.5, 0], R: [.66, -.5, 0], F: [.72, -.5, -.05], B: [.7, -.55, 0], A: [.7, -.55, 0], z: [.8, 0, -.85], j: [.86, .56, -.02], o: [.9, 0, -.85], m: [.86, .56, -.15], q: [.72, .5, -.36], E: [1.45, 0, -.3], V: [1.3, 0, -.4], H: [1.15, 0, -.3], I: [1.15, 0, -.4], w: [.5, 0, -.38], c: [.46, 0, -.38], r: [.38, 0, -.55], h: [.48, 0, -.42], g: [.52, 0, -.72], n: [.76, 0, -.1], k: [.66, 0, -.1], e: [.76, 0, -.1], l: [.8, 0, -.1], N: [.86, 0, -.08], Y: [.95, 0, 0], X: [.86, 0, 0], Z: [.86, 0, -.06], J: [.8, 0, 0] };
@@ -1558,110 +1345,14 @@ const RART = (() => {
   // Ritratto di un robot in piedi: s = altezza in pixel. La tela viene riempita al centro in basso
   function portrait(c, s, col, x, y, size, o = {}) { c.save(); c.translate(x, y); c.scale(size / 3.5, size / 3.5); view.cp = cos(o.pitch ?? .42); view.sp = sin(o.pitch ?? .42); const f = o.f ?? -.5; c.fillStyle = 'rgba(4,6,14,.5)'; c.beginPath(); c.ellipse(.1, .05, 1.35, 1.35 * view.sp, 0, 0, 7); c.fill(); bot(c, { s, c: col, f, a: o.a ?? f + .18, p: o.p ?? .5, spin: o.t || .6, la: { a: -.1, b: -.15, ...o.la }, ra: { a: -.1, b: -.25, ...o.ra }, lean: o.lean || 0, hp: o.hp, hy: o.hy || 0 }, .05); view.cp = CP; view.sp = SP; c.restore(); }
 
-  // ---- arena. Misure dell'arena, tela già spostata e scalata: (x, y) sul pavimento → (x, y * SP), l'altezza h toglie h * CP
-  const P = (x, y, h = 0) => [x, y * SP - h * CP], poly = (c, ps, f, st, w = .04) => { c.beginPath(); ps.forEach(p => c.lineTo(p[0], p[1])); c.closePath(); if (f) { c.fillStyle = f; c.fill(); } if (st) { c.strokeStyle = st; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); } }, quad = (x0, y0, x1, y1, h = 0) => [P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h)];
-  const ring = (x, y, r, h = 0, n = 28) => { const o = []; for (let i = 0; i < n; i++) { const a = i / n * PI * 2; o.push(P(x + cos(a) * r, y + sin(a) * r, h)); } return o; };
-  const oct = (k = 0) => { const { W, D, CUT: q } = RSIM; return [[q - k * .4, -k], [W - q + k * .4, -k], [W + k, q - k * .4], [W + k, D - q + k * .4], [W - q + k * .4, D + k], [q - k * .4, D + k], [-k, D - q + k * .4], [-k, q - k * .4]]; };
-  const SKIN = [{ a: '#404a61', b: '#465169', dot: '#2b3347', wall: '#59647d', neon: '#29e0ff', low: '#141a2b' }, { a: '#4c4138', b: '#53483d', dot: '#2f2822', wall: '#7a6650', neon: '#ff9a3d', low: '#1d1712' }, { a: '#a9d3ea', b: '#b9dff2', dot: '#86b8d6', wall: '#6d8fb5', neon: '#b07bff', low: '#16243d' }];
-  const PAD = 1.6, CASE = {}; function ground(map) { // il pavimento si dipinge una volta sola su una tela grande
-    if (CASE[map]) return CASE[map]; const M = RSIM.MAPS[map], { W, D } = RSIM, K = SKIN[map], z = 76, v = document.createElement('canvas'), c = v.getContext('2d'); v.width = (W + PAD * 2) * z; v.height = (D * SP + PAD * 2) * z; c.scale(z, z); c.translate(PAD, PAD); const pts = (k, h = 0) => oct(k).map(([x, y]) => P(x, y, h));
-    const base = pts(.45), low = pts(.45, -.9); for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; poly(c, [base[i], base[j], low[j], low[i]], K.low); } poly(c, base, K.wall, INK, .06); poly(c, pts(.06), '#1b2133'); c.save(); c.beginPath(); pts(0).forEach(p => c.lineTo(...p)); c.closePath(); c.clip(); const S2 = 1.55;
-    for (let i = 0; i * S2 < W; i++) for (let j = 0; j * S2 < D; j++) { const x = i * S2, y = j * S2; poly(c, quad(x + .03, y + .03, x + S2 - .03, y + S2 - .03), (i + j) % 2 ? K.a : K.b); c.fillStyle = K.dot; for (const a of [.16, S2 - .16]) for (const b of [.16, S2 - .16]) { const p = P(x + a, y + b); c.beginPath(); c.ellipse(p[0], p[1], .045, .035, 0, 0, 7); c.fill(); } }
-    let r = 9; const any = () => (r = (r * 16807) % 2147483647) / 2147483647; if (M.ice) { c.globalAlpha = .55; for (let i = 0; i < 22; i++) { const p = P(any() * W, any() * D), l = .8 + any() * 2; c.strokeStyle = '#ffffff'; c.lineWidth = .05 + any() * .09; c.beginPath(); c.moveTo(...p); c.lineTo(p[0] + l, p[1] - l * .42); c.stroke(); } c.globalAlpha = 1; } else for (let i = 0; i < 16; i++) { const p = P(1 + any() * (W - 2), 1 + any() * (D - 2)), a = any() * 6, l = .5 + any() * 1.2; c.strokeStyle = 'rgba(12,14,24,.32)'; c.lineWidth = .1 + any() * .1; c.lineCap = 'round'; c.beginPath(); c.moveTo(...p); c.quadraticCurveTo(p[0] + cos(a) * l * .6, p[1] + .2, p[0] + cos(a) * l, p[1] + sin(a) * l * .6); c.stroke(); }
-    for (const b of M.belt) { poly(c, quad(b.x - b.w - .1, b.y - b.h - .1, b.x + b.w + .1, b.y + b.h + .1), '#161b2b'); poly(c, quad(b.x - b.w, b.y - b.h, b.x + b.w, b.y + b.h), '#262d40'); }
-    for (const f of M.fire) { poly(c, quad(f.x - 1.2, f.y - 1.2, f.x + 1.2, f.y + 1.2), '#1a1420', '#ff7a1f', .07); for (let i = -3; i < 4; i++) { const a = P(f.x + i * .32, f.y - 1), b = P(f.x + i * .32, f.y + 1); c.strokeStyle = '#5d3a2a'; c.lineWidth = .11; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); } }
-    for (const f of M.press) { const q = 1.5; poly(c, quad(f.x - q, f.y - q, f.x + q, f.y + q), YE); c.save(); c.beginPath(); quad(f.x - q, f.y - q, f.x + q, f.y + q).forEach(p => c.lineTo(...p)); c.closePath(); c.clip(); c.fillStyle = '#20232e'; for (let i = -6; i < 8; i++) { const a = P(f.x - q + i * .7, f.y - q), b = P(f.x - q + i * .7 - 2, f.y + q); c.beginPath(); c.moveTo(...a); c.lineTo(a[0] + .35, a[1]); c.lineTo(b[0] + .35, b[1]); c.lineTo(...b); c.fill(); } c.restore(); poly(c, quad(f.x - q + .26, f.y - q + .26, f.x + q - .26, f.y + q - .26), '#3b332c', INK, .05); }
-    for (const h of M.pit) { const o = ring(h.x, h.y, h.r + .32, 0, 24), n = ring(h.x, h.y, h.r, 0, 24); poly(c, o, YE, INK, .05); for (let i = 0; i < 24; i += 2) poly(c, [o[i], o[(i + 1) % 24], n[(i + 1) % 24], n[i]], '#20232e'); poly(c, n, '#07080f'); c.save(); c.beginPath(); n.forEach(p => c.lineTo(...p)); c.closePath(); c.clip(); poly(c, ring(h.x, h.y, h.r, -1.3), map === 2 ? '#0e2a4a' : '#2a0f16'); const N = h.r > 1.5 ? 9 : 6; for (let i = 0; i < N; i++) { const a = i * 2.4, d = i ? h.r * .62 * Math.sqrt(i / N) * 1.3 : 0, p = P(h.x + cos(a) * d, h.y + sin(a) * d, -1.25), t = P(h.x + cos(a) * d, h.y + sin(a) * d, -.35); poly(c, [[p[0] - .2, p[1]], t, [p[0] + .2, p[1]]], '#aeb8ca', INK, .04); } const g = c.createLinearGradient(0, (h.y - h.r) * SP, 0, (h.y + h.r) * SP); g.addColorStop(0, 'rgba(4,5,12,.85)'); g.addColorStop(.6, 'rgba(4,5,12,.1)'); c.fillStyle = g; c.fillRect(h.x - h.r, (h.y - h.r) * SP, h.r * 2, h.r * 2); c.restore(); }
-    const lg = c.createRadialGradient(W / 2, D * SP / 2, 1, W / 2, D * SP / 2, W * .6); lg.addColorStop(0, 'rgba(255,255,255,.09)'); lg.addColorStop(1, 'rgba(5,7,18,.42)'); c.fillStyle = lg; c.fillRect(0, 0, W, D); c.restore();
-    c.save(); c.shadowColor = K.neon; c.shadowBlur = 22; poly(c, pts(.2), null, K.neon, .09); poly(c, pts(.2), null, '#ffffff', .025); c.restore(); return CASE[map] = v;
-  }
-  const fence = c => { c.beginPath(); oct(.35).forEach(([x, y]) => c.lineTo(...P(x, y))); c.closePath(); c.clip(); }; // ritaglio: niente zone di tiro fuori dall'arena
-  const floor = (c, map) => { const v = ground(map); c.drawImage(v, -PAD, -PAD, v.width / 76, v.height / 76); };
-  // Ciò che si muove ed è steso per terra. k = mossa in corso (-1 mentre si programma), q = 0-1 dentro la mossa
-  function lively(c, S, time, k, q) {
-    const M = RSIM.MAPS[S.map], K = SKIN[S.map]; for (const b of M.belt) { c.save(); c.beginPath(); quad(b.x - b.w, b.y - b.h, b.x + b.w, b.y + b.h).forEach(p => c.lineTo(...p)); c.closePath(); c.clip(); const s = Math.sign(b.v), o = (time * abs(b.v) * (k < 0 ? .35 : 1)) % 1.3; for (let i = -1; i < 7; i++) { const y = b.y - b.h * 1 + (s > 0 ? i * 1.3 + o : i * 1.3 - o + 1.3), d = .34 * s; poly(c, [P(b.x - .55, y - d), P(b.x, y + d), P(b.x + .55, y - d), P(b.x + .55, y - d + .28 * s), P(b.x, y + d + .28 * s), P(b.x - .55, y - d + .28 * s)], '#ffcf3d'); } c.restore(); }
-    for (const f of M.fire) if (f.k === k && q > .02) { c.save(); c.globalAlpha = min(1, q * 6); poly(c, quad(f.x - 1.1, f.y - 1.1, f.x + 1.1, f.y + 1.1), 'rgba(255,122,31,.55)'); c.restore(); }
-    if (S.edge) { const e = S.edge, { W, D } = RSIM, y = e * .55; c.save(); c.beginPath(); oct().forEach(([x, z]) => c.lineTo(...P(x, z))); c.closePath(); const inn = quad(e, y, W - e, D - y); c.moveTo(...inn[0]); for (const i of [3, 2, 1]) c.lineTo(...inn[i]); c.closePath(); c.fillStyle = `rgba(255,60,70,${.2 + .06 * sin(time * 5)})`; c.fill(); poly(c, inn, null, '#ff4d5e', .09); poly(c, inn, null, '#ffffff', .025); c.restore(); }
-  }
-  const tag = (c, s, x, y, z, col = '#fff', bg) => { if (bg) { c.beginPath(); c.arc(x, y, z * .72, 0, 7); c.fillStyle = bg; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = z * .13; c.stroke(); } c.font = `800 ${z}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y + z * .04); c.textBaseline = 'alphabetic'; };
   const FONT = "'Barlow Condensed','Arial Narrow',sans-serif";
-  // Oggetti in piedi: ognuno dice a che profondità sta, così passano davanti e dietro ai robot nell'ordine giusto
-  function props(S, time, k, q) {
-    const M = RSIM.MAPS[S.map], L = [];
-    for (const p of M.pil) L.push({ y: p.y, f(c) { c.save(); c.translate(...P(p.x, p.y)); shadow(c, 0, 0, p.r * 1.25); stamp(c, 'pil' + p.r + (p.b || 0), c => { mesh('pil' + p.r + (p.b || 0), () => { if (p.b) { T(() => cyl(p.r, .9, '#b07bff', { n: 16 }), 0, .45, 0, H); T(() => cyl(p.r * .82, .16, '#ffffff', { n: 16, em: 1 }), 0, .98, 0, H); T(() => cyl(p.r * 1.12, .16, LT, { n: 16 }), 0, .1, 0, H); } else { T(() => cyl(p.r, 1.9, '#6d5f50', { n: 8 }), 0, .95, 0, H); T(() => cyl(p.r * 1.1, .24, YE, { n: 8 }), 0, 1.9, 0, H); T(() => cyl(p.r * 1.1, .24, DK, { n: 8 }), 0, .14, 0, H); } }); flush(c, .05); }); c.restore(); } });
-    for (const h of M.saw) L.push({ y: h.y - 1.2, f(c) { c.save(); c.translate(...P(h.x + h.s * .1, h.y)); const r = 1.45, z = [0, 0]; c.beginPath(); c.rect(h.s > 0 ? 0 : -3, -3, 3, 6); c.clip(); c.beginPath(); for (let i = 0; i < 44; i++) { const a = i * PI / 22 + time * 9, R = r * (i % 2 ? 1 : .86); c.lineTo(z[0] + cos(a) * R, z[1] + sin(a) * R * SP); } c.closePath(); c.fillStyle = LT; c.fill(); c.strokeStyle = INK; c.lineWidth = .08; c.stroke(); c.beginPath(); c.ellipse(0, 0, r * .5, r * .5 * SP, 0, 0, 7); c.fillStyle = '#ff4d3d'; c.fill(); c.stroke(); c.restore(); } });
-    for (const f of M.press) { const on = f.k === k, h = on ? (q < .55 ? 3.4 - q * .6 : q < .72 ? max(0, 3.07 - (q - .55) * 18.1) : q < .82 ? 0 : (q - .82) * 17) : 3.4, w = 1.3; L.push({ y: f.y + (h < 2 ? .2 : 1.3), up: h > 2, f(c) { c.save(); c.translate(...P(f.x, f.y)); if (on || k < 0) { c.globalAlpha = h > 2 ? .3 : 1; } T(() => mesh('press', () => { T(() => box(w * 2, .7, w * 2, '#5b6478', { c: .1 }), 0, .4, 0); T(() => box(w * 2.05, .2, w * 2.05, YE, { c: .05 }), 0, .2, 0); T(() => cyl(.4, 2, LT, { n: 10 }), 0, 1.7, 0, H); }), 0, h, 0); if (h > 2) { cnt = sn = 0; } else flush(c, .06); c.restore(); if (h > 2 && on && q > .1) { c.save(); c.globalAlpha = .25 + .2 * sin(time * 22); poly(c, quad(f.x - w, f.y - w, f.x + w, f.y + w), '#ff3d3d'); c.restore(); } } }); }
-    for (const b of S.bar) L.push({ y: b.y, f(c) { c.save(); c.translate(...P(b.x, b.y)); shadow(c, 0, 0, .55); stamp(c, 'bar', c => { mesh('bar', () => { T(() => cyl(.45, .95, '#d8342f', { n: 12 }), 0, .5, 0, H); for (const y of [.2, .8]) T(() => cyl(.48, .09, LT, { n: 12 }), 0, y, 0, H); T(() => cyl(.1, .05, BK, { n: 6 }), .18, 1, .1, H); T(() => ext([[-.15, -.12], [.15, -.12], [0, .16]], .04, YE, {}), 0, .5, .46); }); flush(c, .05); }); c.restore(); } });
-    return L;
-  }
-  const shadow = (c, x, y, r) => { c.fillStyle = 'rgba(4,6,14,.42)'; c.beginPath(); c.ellipse(x + .12, y + .05, r, r * SP, 0, 0, 7); c.fill(); };
-  function mine(c, m, col, time) { c.save(); c.translate(...P(m.x, m.y)); stamp(c, 'mine' + col, c => { mesh('mine' + col, () => { T(() => cyl(.42, .16, BK, { n: 12 }), 0, .1, 0, H); T(() => cyl(.3, .14, col, { n: 12 }), 0, .2, 0, H); T(() => cyl(.1, .06, '#ff4d3d', { em: 1, n: 8 }), 0, .3, 0, H); }); flush(c, .04); }); if (sin(time * 6 + m.x) > .4) { c.globalCompositeOperation = 'lighter'; c.drawImage(halo('#ff4d3d'), -.6, -.8, 1.2, 1.2); } c.restore(); }
-  const flame = (c, x, y, h, seed, w = .5) => { c.save(); c.globalCompositeOperation = 'lighter'; const p = P(x, y); for (let i = 0; i < 9; i++) { const t = i / 9, a = sin(i * 2.3 + seed) * w * (1 - t * .4), r = (1 - t) * w + .12; c.globalAlpha = .75 * (1 - t * .7); c.drawImage(halo(t < .3 ? '#fff3b0' : t < .65 ? '#ffb52b' : '#ff5a1f'), p[0] + a - r, p[1] - t * h - r, r * 2, r * 2); } c.restore(); };
-  // Sfondo dietro l'arena: tribune buie con un po' di pubblico
-  let cw = null, cs = ''; function crowd(c, w, h, time) { const d = Math.min(2, devicePixelRatio || 1), k = [w, h, floor_(time * 4)].join(); if (cs !== k) { cs = k; cw = cw || document.createElement('canvas'); cw.width = w * d; cw.height = h * d; const x = cw.getContext('2d'); x.scale(d, d); people(x, w, h, floor_(time * 4) / 4); } c.drawImage(cw, 0, 0, w, h); }
-  const floor_ = Math.floor; function people(c, w, h, time) { const g = c.createRadialGradient(w / 2, h * .5, 40, w / 2, h * .5, w * .62); g.addColorStop(0, '#27304a'); g.addColorStop(1, '#0b0e18'); c.fillStyle = g; c.fillRect(0, 0, w, h); const n = Math.round(w * .34); for (let i = 0; i < n; i++) { const x = (i * 73.7) % w, y = (i * i * .37) % (h * .24), s = sin(time * 3 + i) * 1.2; c.fillStyle = ['#3a4565', '#4b587d', '#2c3551'][i % 3]; c.beginPath(); c.arc(x, y + s, 3.2, 0, 7); c.fill(); } }
-  // Sagoma con lo stato dei pezzi: v = [base, busto, sinistro, destro, spalle, testa] da 0 a 1, null = non c'è mai stato
-  function chart(c, x, y, k, v) { const col = q => q <= 0 ? '#3a4152' : q < .35 ? '#ff4d3d' : q < .7 ? '#ffb703' : '#4be08a'; c.save(); c.translate(x, y); c.scale(k, k); const B = (a, b, w, h, q) => { if (q === null) return; c.fillStyle = col(q); c.beginPath(); c.roundRect(a, b, w, h, 3); c.fill(); if (q <= 0) { c.strokeStyle = '#ff4d3d'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(a + 2, b + 2); c.lineTo(a + w - 2, b + h - 2); c.moveTo(a + w - 2, b + 2); c.lineTo(a + 2, b + h - 2); c.stroke(); } }; B(-7, -30, 14, 11, v[5]); B(-28, -30, 17, 11, v[4]); B(-14, -17, 28, 22, v[1]); B(-29, -16, 12, 26, v[3]); B(17, -16, 12, 26, v[2]); B(-16, 8, 32, 12, v[0]); c.restore(); }
-  return { INK, FONT, CP, SP, fence, sprite, stamp, COL, TEAM, SKIN, P, bot, loose, icon, portrait, floor, lively, props, shadow, mine, flame, crowd, chart, halo, tag, poly, quad, ring, view };
+  return { INK, FONT, CP, SP, COL, TEAM, sprite, bot, icon, portrait, view };
 })();
 
 </script><script>
-// Bot di Robot Wars: scrive tanti programmi possibili, li prova in testa contro quello che pensa faranno gli altri e tiene il migliore. Gira solo da chi ospita, quindi può usare il caso.
-const RBOT = (() => {
-  const R = RSIM, { PART } = R, any = Math.random, pick = l => l[Math.floor(any() * l.length)], len = R.len, TRIES = 44;
-  const WANT = { L: 7, G: 4.6, T: 3.6, F: 3, B: 5.5, A: 5, z: 6.5, o: 7, j: 4, m: 3, q: 6 }; // a che distanza conviene stare per ogni arma
-  function draft(S, f, k0 = 0) { // un programma sensato ma a caso
-    const foes = R.foes(S, f); if (!foes.length) return [null, null, null]; const near = foes.slice().sort((a, b) => len(a.x - f.x, a.y - f.y) - len(b.x - f.x, b.y - f.y)), o = any() < .65 ? near[0] : pick(foes), out = [null, null, null];
-    let x = f.x, y = f.y, e = f.e, heat = f.heat, ox = o.x, oy = o.y; const go = R.reach(f), drift = any() * 6.28, far = any() * R.reach(o) * .6;
-    for (let k = k0; k < 3; k++) {
-      ox += Math.cos(drift) * far * .5; oy += Math.sin(drift) * far * .5; const guns = [2, 3, 4].filter(i => R.can(f, i) && PART[f.t[i]].e <= e && (heat + PART[f.t[i]].heat < R.HOT || any() < .12)), d = len(ox - x, oy - y) || .01;
-      let i = guns.length && any() < .88 ? pick(guns) : 0; if (i) { const P = PART[f.t[i]], room = R.span(f, P) + go * .8; if (d > room + 1 && any() < .85) i = guns.find(q => R.span(f, PART[f.t[q]]) + go * .8 > d) || 0; if (f.t[i] === 'q' && !f.hp.some((h, j) => h > 0 && h < f.max[j] - 8)) i = 0; }
-      const t = i && f.t[i], P = t && PART[t], a = { m: null, u: null }; if (P) { e -= P.e; heat += P.heat; }
-      if (t === 'j') { const g = Math.min(1, P.rng / d); x += (ox - x) * g; y += (oy - y) * g; }
-      else if (e >= 1 && any() < .9) {
-        let gx, gy; const loot = S.loot.length && any() < .25 ? pick(S.loot) : null; if (loot) { gx = loot.x; gy = loot.y; } else if (any() < .14) { gx = x + (any() - .5) * go * 2; gy = y + (any() - .5) * go * 2; }
-        else { const w = (P && P.near ? 1.9 : WANT[t] || (R.can(f, 2) && PART[f.t[2]].near ? 2 : 5)) + (any() - .5) * 1.4, turn = (any() - .5) * (d < 4 ? 3.4 : 1.6), ux = (x - ox) / d, uy = (y - oy) / d, c = Math.cos(turn), s = Math.sin(turn); gx = ox + (ux * c - uy * s) * w; gy = oy + (uy * c + ux * s) * w; }
-        const l = len(gx - x, gy - y), m = Math.min(1, go / (l || 1)); if (l > .5) { [gx, gy] = R.clear(S, x + (gx - x) * m, y + (gy - y) * m, 1); a.m = [gx, gy]; e--; x = gx; y = gy; }
-      }
-      if (i) a.u = { i, x: Math.max(0, Math.min(S.W, ox + (any() - .5) * .5)), y: Math.max(0, Math.min(S.D, oy + (any() - .5) * .5)) }; if (a.m || a.u) out[k] = a;
-    }
-    return out;
-  }
-  const worth = f => { if (f.deadTick) return -55; let v = f.hp[1] / f.max[1] * 78; for (const i of [0, 2, 3, 4, 5]) if (f.t[i] !== '.') v += f.hp[i] > 0 ? (i === 0 ? 7 : i === 5 ? 3 : 8) + 5 * f.hp[i] / f.max[i] : 0; return v; };
-  function rate(S, p, mine, others) {
-    const f0 = S.rob[p], C = R.peek(S, S.rob.map((o, i) => i === p ? mine : others[i])), f = C.rob[p]; let v = (worth(f) - worth(f0)) * .95; for (const o of S.rob) { if (o === f0 || o.deadTick) continue; const d = worth(C.rob[o.p]) - worth(o); v += o.team === f.team ? d * .7 : -d * (S.n > 2 && S.mode === 'm' ? .8 : 1.05); }
-    if (C.over && C.ranks[p] === 0 && !C.tie) v += 60; if (f.deadTick) return v; if (f.heat >= R.HOT) v -= 16; v += Math.min(f.e, f.cap - f.gain) * .45; const M = R.MAPS[S.map]; for (const h of M.pit) { const d = len(f.x - h.x, f.y - h.y) - h.r; if (d < 2.2 && !R.hover(f)) v -= (2.2 - d) * 2.4; }
-    const edge = C.edge + (S.turn.n > 6 ? 1.2 : 0); if (edge && (f.x < edge || f.x > S.W - edge || f.y < edge * .55 || f.y > S.D - edge * .55)) v -= 7; const foe = R.foes(C, f).map(o => ({ o, d: len(o.x - f.x, o.y - f.y) })).sort((a, b) => a.d - b.d)[0]; if (foe) { const close = [2, 3].every(i => !R.can(f, i) || PART[f.t[i]].near); v -= close ? foe.d * 1.2 : Math.abs(foe.d - 5) * .8; v += ((foe.o.x - f.x) * f.ax + (foe.o.y - f.y) * f.ay) / (foe.d || 1) * 2; } return v;
-  }
-  const mix = (a, b) => a.map((q, i) => any() < .5 ? q : b[i]);
-  return function (S, p, B, age, add) {
-    const f = S.rob[p]; if (B.done || !f || f.ok) return; if (!B.sets) { B.at = 24 + any() * 60; B.i = 0; B.best = null; B.sets = [0, 1].map(() => S.rob.map(o => o.p === p || o.deadTick ? null : o.team === f.team && o.ok ? o.plan : draft(S, o))); }
-    const t0 = performance.now(); while (B.i < TRIES && performance.now() - t0 < 9) { const q = B.best && any() < .45 ? mix(B.best.q, draft(S, f)) : B.i ? draft(S, f) : [null, null, null]; let v = 0; for (const o of B.sets) v += rate(S, p, q, o) / B.sets.length; if (!B.best || v > B.best.v) B.best = { q, v }; B.i++; }
-    if (B.i < TRIES && S.turn.t > 60 || age < B.at) return; B.done = 1; B.best.q.forEach((a, k) => { if (!a) return; if (a.m) add(k, 1, R.pack(...a.m)); if (a.u) add(k + 3, a.u.i, R.pack(a.u.x, a.u.y)); }); add(9, 1, 0);
-  };
-})();
-
-GIOCHI.add({
-  id: 'r', name: 'Robot Wars', sim: RSIM, modes: 'dmt', max: 4,
-  ok: (u, a, b) => (u >= 0 && u <= 5 || u === 8 || u === 9) && a >= 0 && a <= 4 && b >= 0 && b <= 22001060,
-  shot: u => u === 9, cut: S => S.turn.ph === 'play' && S.turn.t <= 1, // quando può partire lo scontro: prima si tiene un'istantanea per il replay
-  valid: s => RSIM.check(s).ok,
-  spare: () => RSIM.PRESETS[Math.floor(Math.random() * RSIM.PRESETS.length)].s,
-  fix: (s, rule) => RSIM.fit(s, rule), // regola "solo corpo a corpo": le armi da lontano diventano martelli
-  entry(rule) { return this.fix(this.mine(), rule); },
-  create: (su, seed, map, rule, mode) => RSIM.create(su, seed, map, rule, mode),
-  bot: RBOT,
-  stat: { // d danni in percentuale di robot, b mossa migliore, k con che arma, s mosse d'attacco, h mosse a segno, r pezzi staccati, o robot messi fuori gioco
-    clean: q => ({ d: Number(q && q.d) || 0, b: Number(q && q.b) || 0, k: q && Object.hasOwn(RSIM.PART, q.k) ? q.k : '', s: Number(q && q.s) || 0, h: Number(q && q.h) || 0, r: Number(q && q.r) || 0, o: Number(q && q.o) || 0 }),
-    add(a, b) { for (const x of ['d', 's', 'h', 'r', 'o']) a[x] += b[x]; a.d = Math.round(a.d * 10) / 10; if (b.b > a.b) { a.b = Math.round(b.b * 10) / 10; a.k = b.k; } }
-  }
-});
-
-</script>
-<script>
 // Rissa Robot, il motore: robot visti di lato su un'isola sospesa, tutto dal vivo a 60 tick al secondo. Solo + - * / e radici, niente caso del browser: uguale su ogni telefono (vedi CONTRATTO.md).
 // Formule dei voli, lanci e tempi vengono da Super Bash Folds (https://github.com/Swarek/Super_Bash_Folds), riscritti per 4 robot, pezzi staccabili e gioco in rete. La sua licenza è in fondo al file.
-// Ogni colpo alza la percentuale: più è alta, più si vola. Si perde una vita solo uscendo dai confini (BOX). I pezzi sono quelli dell'officina di Robot Wars (RSIM.PART).
+// Ogni colpo alza la percentuale: più è alta, più si vola. Si perde una vita solo uscendo dai confini (BOX). I pezzi stanno in pezzi.js (RSIM.PART).
 // Regola di casa: si deve capire cosa succede. I colpi forti si vedono arrivare, dopo un colpo preso c'è un attimo di protezione (safe), i comandi sono Salto, Colpo, Arma, Scudo e la super mossa.
 const SSIM_SRC = () => {
   const { sqrt, min, max, abs, floor, ceil, round } = Math, TPS = 60, DT = 1 / 60, W = 28, F0 = 6, F1 = 22, DEEP = 3.2, BOX = { x0: -4.5, x1: 32.5, y0: -8, y1: 17 }, TIME = 14400, LIVES = 3, HANG = -2.05, KEYS = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, S: 64, X: 128, J: 256 };
@@ -1910,7 +1601,7 @@ const SSIM_SRC = () => {
   return { TPS, DT, W, F0, F1, DEEP, BOX, TIME, LIVES, KEYS, BASE, LIMB, ACT, MOVE, WPN, FULL, REGROW, fist, roles, RULES, MAPS, PRESETS: RSIM.PRESETS, create, step, copy, aim, ok, head, foe, len, ground };
 };
 const SSIM = SSIM_SRC();
-SSIM.VER = (() => { let h = 7; for (const c of String(SSIM_SRC)) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return 's' + h.toString(36); })(); // impronta delle regole: versioni diverse non giocano insieme
+SSIM.VER = (() => { let h = 7; for (const c of String(RSIM_SRC) + SSIM_SRC) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return 's' + h.toString(36); })(); // impronta delle regole: versioni diverse non giocano insieme
 
 /* Licenza di Super Bash Folds, da cui sono riprese mosse e formule:
 
@@ -1937,8 +1628,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-</script>
-<script>
+</script><script>
 // Rissa Robot: iscrizione per la rete e bot. Il bot gira solo da chi ospita e manda gli stessi pulsanti di una persona, quindi qui il caso del browser va bene.
 const SBOT = (S, p, B, eta, add) => {
   const K = SSIM.KEYS, f = S.rob[p], { abs, sign, min, max, random, hypot } = Math, { F0, F1 } = SSIM, Q = SBOT.LV[SBOT.lv] || SBOT.LV[2], send = b => { if (b !== B.b) { B.b = b; add(0, b, 0); } }; if (B.b === undefined) { B.b = f ? f.inp : 0; B.tap = {}; B.at = B.next = B.rest = 0; }
@@ -1999,22 +1689,22 @@ GIOCHI.add({
 const KPISTE = [
   { name: 'Colline del Covo', info: 'Curve larghe e prati: la pista per cominciare.', tema: 'colline', giri: 3, prato: 7,
     punti: [[0, 10, 0, 8], [0, -66, 0, 8], [10, -126, 2, 8], [60, -156, 5, 8], [117, -134, 7, 8], [134, -78, 5, 7.5], [108, -28, 2, 7.5], [128, 28, 0, 8], [117, 92, 0, 8], [62, 120, 0, 8], [13, 86, 0, 8]],
-    casse: [[.16, 4], [.5, 4], [.8, 4]], turbo: [[.3, 0], [.66, -3]],
+    casse: [[.16, 5], [.5, 5], [.8, 5]], turbo: [[.3, 0], [.66, -3]],
     ostacoli: [['balla', .25, 11.5, 1.1], ['balla', .36, 11.5, 1.1], ['balla', .525, -11, 1.1], ['balla', .565, -11, 1.1], ['balla', .87, 11.5, 1.1]],
     posti: [{ tipo: 'tribuna', u: .03, d: -26 }, { tipo: 'casa', u: .14, d: 27 }, { tipo: 'mulino', u: .24, d: -30 }, { tipo: 'casa', u: .36, d: -28 }, { tipo: 'mongolfiera', u: .46, d: -34 }, { tipo: 'mulino', u: .545, d: -34 }, { tipo: 'casa', u: .64, d: -27 }, { tipo: 'casa', u: .7, d: 27 }, { tipo: 'mulino', u: .82, d: -30 }, { tipo: 'mongolfiera', u: .93, d: 40 }] },
   { name: 'Baia delle palme', info: 'Mare e sabbia. La scorciatoia conviene solo col turbo.', tema: 'baia', giri: 3, prato: 6, liscia: 14,
     punti: [[0, 10, 0, 7.5], [0, -40, 0, 7.5], [6, -88, 0, 7.5], [38, -120, 1, 7.5], [88, -128, 1, 7.5], [130, -116, 1, 7.5], [149, -86, 0, 7.5], [150, -66, 0, 7.5, 5, 8], [150, -46, 0, 7.5, 5, 24], [155, -31, 0, 7.5, 5, 30], [167, -22, 0, 7.5, 5, 30], [181, -11, 0, 7.5, 5, 20], [187, 5, 0, 7.5, 5, 20], [181, 22, 0, 7.5, 5, 20], [167, 32, 0, 7.5, 5, 30], [155, 42, 0, 7.5, 5, 30], [150, 57, 0, 7.5, 5, 24], [150, 78, 0, 7.5, 5, 8], [138, 116, 0, 7.5], [98, 134, 0, 7.5], [54, 118, 0, 7.5], [14, 78, 0, 7.5]], taglio: [.38, .64],
-    casse: [[.14, 4], [.33, 4], [.68, 4]], turbo: [[.24, 2], [.9, 0]],
+    casse: [[.14, 5], [.33, 5], [.68, 5]], turbo: [[.24, 2], [.9, 0]],
     ostacoli: [['ceppo', .485, 15, 1], ['ceppo', .46, 24, 1], ['granchio', .535, 14, .8], ['granchio', .4645, 30, .8], ['granchio', .2, 11, .8], ['ceppo', .33, 11, 1], ['granchio', .8, 11, .8]],
     posti: [{ tipo: 'tribuna', u: .03, d: 26 }, { tipo: 'barca', u: .1, d: -34 }, { tipo: 'capanno', u: .17, d: 24 }, { tipo: 'barca', u: .27, d: -36 }, { tipo: 'mongolfiera', u: .34, d: 40 }, { tipo: 'capanno', u: .4, d: -22 }, { tipo: 'faro', u: .512, d: -28 }, { tipo: 'capanno', u: .66, d: -22 }, { tipo: 'barca', u: .78, d: -34 }, { tipo: 'capanno', u: .86, d: 24 }, { tipo: 'tenda', u: .93, d: -24 }] },
   { name: 'Canyon', info: 'Tornanti, rampe e un salto sopra il vuoto.', tema: 'canyon', giri: 3, prato: 4, liscia: 10,
     punti: [[0, 0, 0, 7], [0, -48, 2, 7], [8, -87, 4, 7], [40, -104, 6, 7], [86, -104, 7, 7], [133, -104, 7, 7], [167, -93, 7, 7], [177, -65, 6, 7], [160, -42, 5, 7], [118, -40, 4, 7], [70, -41, 4, 7], [49, -31, 3, 7], [49, -10, 3, 7], [70, -1, 3, 7], [118, -2, 2, 7], [150, 2, 1, 7], [167, 21, 1, 7], [152, 41, 0, 7], [104, 44, 0, 7], [57, 49, 0, 7], [19, 49, 0, 7], [3, 30, 0, 7]],
-    casse: [[.12, 4], [.46, 3], [.72, 4]], turbo: [[.226, -3.7], [.226, 0], [.226, 3.7], [.6, 0]], rampe: [[.25, 10, 1.6, 12], [.8, 8, 1.2, 0]],
+    casse: [[.12, 5], [.46, 4], [.72, 5]], turbo: [[.226, -3.7], [.226, 0], [.226, 3.7], [.6, 0]], rampe: [[.25, 10, 1.6, 12], [.8, 8, 1.2, 0]],
     ostacoli: [['roccia', .36, 9.2, 1.2], ['cactus', .41, 9.5, .7], ['roccia', .54, -9.2, 1.2], ['roccia', .57, -9.2, 1.2], ['cactus', .64, 9.5, .7], ['roccia', .735, 9.2, 1.2], ['cactus', .87, 9.5, .7], ['cactus', .08, -9.5, .7]],
     posti: [{ tipo: 'tribuna', u: .03, d: -26 }, { tipo: 'mesa', u: .13, d: -36 }, { tipo: 'cisterna', u: .14, d: 24 }, { tipo: 'mesa', u: .27, d: -38 }, { tipo: 'mesa', u: .385, d: -36 }, { tipo: 'arcata', u: .47, d: 0 }, { tipo: 'tenda', u: .72, d: -24 }, { tipo: 'mesa', u: .77, d: -36 }, { tipo: 'cisterna', u: .88, d: -24 }, { tipo: 'mesa', u: .245, d: 34 }, { tipo: 'mongolfiera', u: .9, d: 40 }] },
   { name: 'Città di notte', info: 'Neon, curve strette e un cavalcavia sopra la strada.', tema: 'citta', giri: 3, prato: 2.5, liscia: 5,
     punti: [[0, 0, 0, 7], [0, -66, 0, 7], [3, -90, 0, 7], [22, -100, 0, 7], [70, -100, 0, 7], [90, -92, 0, 7], [95, -72, 0, 7], [97, -44, 0, 7], [116, -24, 0, 7], [122, 2, 0, 7], [118, 38, 1, 7], [100, 55, 2, 7], [60, 57, 4.5, 7], [0, 57, 6.5, 7, 1, 1], [-44, 57, 4, 7], [-66, 64, 1.5, 7], [-73, 84, 0, 7], [-73, 110, 0, 7], [-62, 127, 0, 7], [-38, 131, 0, 7], [-10, 126, 0, 7], [0, 106, 0, 7], [0, 50, 0, 7]],
-    casse: [[.12, 4], [.4, 4], [.76, 4]], turbo: [[.3, 0], [.58, 0]],
+    casse: [[.12, 5], [.4, 5], [.76, 5]], turbo: [[.3, 0], [.58, 0]],
     ostacoli: [['gomme', .13, -8.3, .9], ['gomme', .15, -8.3, .9], ['gomme', .24, -8.3, .9], ['cono', .315, -8.2, .5], ['cono', .33, -8.2, .5], ['cono', .375, 8.2, .5], ['cono', .39, 8.2, .5], ['gomme', .47, -8.3, .9], ['bidone', .71, 8.3, .7], ['bidone', .76, 8.3, .7], ['gomme', .84, 8.3, .9], ['bidone', .04, 8.3, .7]],
     posti: [{ tipo: 'tribuna', u: .03, d: -24 }, { tipo: 'insegna', u: .1, d: 18 }, { tipo: 'insegna', u: .18, d: -18 }, { tipo: 'cisterna', u: .22, d: 22 }, { tipo: 'insegna', u: .29, d: -18 }, { tipo: 'insegna', u: .345, d: -17 }, { tipo: 'insegna', u: .42, d: -18 }, { tipo: 'insegna', u: .5, d: 18 }, { tipo: 'insegna', u: .68, d: 18 }, { tipo: 'cisterna', u: .77, d: -24 }, { tipo: 'insegna', u: .83, d: 18 }, { tipo: 'mongolfiera', u: .45, d: 40 }] }
 ];
@@ -2058,7 +1748,7 @@ const KSIM_SRC = () => {
     for (let i = 0; i < N; i++) { const a = (i + N - 2) % N, b = (i + 2) % N; T.cv.push((T.tx[a] * T.tz[b] - T.tz[a] * T.tx[b]) / (4 * T.passo)); } // curvatura (1 / raggio), positiva verso destra
     for (const [u, su, al, vu] of D.rampe || []) { const a = round(u * N), m = round(su / T.passo), v = round((vu || 0) / T.passo); for (let j = 0; j <= m; j++) { const i = (a + j) % N; T.y[i] += al * j / m; T.f[i] = 'r'; } for (let j = 1; j <= v; j++) T.f[(a + m + j) % N] = 'v'; } // rampa larga quanto la strada; dopo, se serve, il vuoto
     const at = (u, d, o) => { const i = round(u * N) % N; return { i, d, x: T.x[i] - T.tz[i] * d, z: T.z[i] + T.tx[i] * d, y: T.y[i], ...o }; };
-    for (const [u, c, d = 0] of D.casse) for (let j = 0; j < c; j++) T.casse.push(at(u, d + (j - (c - 1) / 2) * 2.9)); for (const [u, d] of D.turbo) T.turbo.push(at(u, d, { w: 3.6, l: 4.8 })); for (const [t, u, d, r] of D.ostacoli || []) T.ostacoli.push(at(u, d, { t, r })); for (const o of D.posti || []) T.posti.push({ ...at(o.u, o.d), ...o });
+    for (const [u, c, d = 0] of D.casse) for (let j = 0; j < c; j++) T.casse.push(at(u, d + (j - (c - 1) / 2) * 2.7)); for (const [u, d] of D.turbo) T.turbo.push(at(u, d, { w: 3.6, l: 4.8 })); for (const [t, u, d, r] of D.ostacoli || []) T.ostacoli.push(at(u, d, { t, r })); for (const o of D.posti || []) T.posti.push({ ...at(o.u, o.d), ...o });
     for (const [c, L] of [['c', T.casse], ['t', T.turbo], ['o', T.ostacoli]]) L.forEach((o, j) => { const r = 2 + ceil((o.r || 0) / T.passo); for (let q = -r; q <= r; q++) { const i = (o.i + q + N) % N; T.qui[i] = T.qui[i] || { c: [], t: [], o: [] }; T.qui[i][c].push(j); } }); // cosa c'è vicino a ogni campione: il motore guarda solo lì
     // scorciatoia: ogni campione tiene la sabbia fino a metà strada con quelli di fronte. vr = da qui si passa di là (niente muro a destra)
     if (D.taglio) { const [a, b] = D.taglio.map(u => round(u * N)); T.taglio = [a, b]; T.vr = F.map(() => 0); for (let i = a; i <= b; i++) { const fin = T.w[i] + T.dx[i]; let d = T.w[i]; for (; d < fin; d += .25) { const x = T.x[i] - T.tz[i] * d, z = T.z[i] + T.tx[i] * d; if (abs(vicino(T, x, z, i) - i) > 2) { T.vr[i] = 1; break; } } T.dx[i] = max(1, d - T.w[i]); } }
@@ -2153,8 +1843,9 @@ const KSIM_SRC = () => {
     f.v = f.vx * f.hx + f.vz * f.hz; if (f.v < 1.5 && !f.ko) { if (++f.fer > 130) f.fer = 0; } else if (f.v > 3) f.fer = 0; // fer: da quanto è fermo (lo leggono i piloti del computer)
     const C = T.qui[f.i]; if (C) incontra(S, T, f, C);
   }
+  const PRESA = 4.9, TORNANO = 45; // casse: distanza di presa al quadrato (le file coprono quasi tutta la strada) e tick prima che ricompaiano
   function incontra(S, T, f, C) { // casse, strisce turbo e ostacoli vicini a questo campione
-    for (const j of C.c) if (!S.casse[j]) { const o = T.casse[j], x = f.x - o.x, z = f.z - o.z; if (x * x + z * z < 3 && f.y < o.y + 2.2) { S.casse[j] = 180; ev(S, { e: 'cassa', p: f.p, j }); if (!f.ogg && !f.rul && !f.fine) f.rul = 60; } }
+    for (const j of C.c) if (!S.casse[j]) { const o = T.casse[j], x = f.x - o.x, z = f.z - o.z; if (x * x + z * z < PRESA && f.y < o.y + 2.6) { S.casse[j] = TORNANO; ev(S, { e: 'cassa', p: f.p, j }); if (!f.ogg && !f.rul && !f.fine) f.rul = 60; } }
     for (const j of C.t) { const o = T.turbo[j], x = f.x - o.x, z = f.z - o.z; if (!f.aria && f.turbo < 40 && abs(x * T.tx[o.i] + z * T.tz[o.i]) < o.l / 2 && abs(z * T.tx[o.i] - x * T.tz[o.i]) < o.w / 2) spinge(S, f, 54, 2, 'p'); }
     for (const j of C.o) { // un ostacolo spinge sempre indietro e verso la strada: tra lui e il muro nessuno resta incastrato
       const o = T.ostacoli[j], x = o.x - f.x, z = o.z - f.z, r = o.r + LARGO, q = x * x + z * z; if (q >= r * r || f.y > o.y + 2) continue;
@@ -2474,7 +2165,7 @@ const NET = (() => {
     if (!local) { keep(N.t.id, 'rb-host'); pub(); }
   }
   N.create = () => newTour(false);
-  N.saved = () => { const s = store.get('covo', null); const t = s && s.t && s.t.ph !== 'end' && Date.now() - s.at < 6 * 36e5 && clean(s.t); return t || null; };
+  N.saved = () => { const s = store.get('covo', null); const t = s && s.t && s.t.ph !== 'end' && Date.now() - s.at < 6 * 36e5 && clean(s.t); return t && (t.ph === 'lobby' || t.sch.length) ? t : null; }; // un torneo fatto di giochi che non ci sono più non si riprende
   N.resume = () => {
     const t = N.saved(), s = store.get('covo', null); if (!t) return; N.leave(); t.ep = (t.ep || 0) + 1; t.h = t.h || 0; t.pl[t.h].id = N.me;
     N.host = true; N.local = false; N.t = t; keep(t.id, 'rb-host'); lone = outage = 0; was = false; lastTick = performance.now();
@@ -3361,205 +3052,7 @@ Object.assign(GIOCHI.c, {
 
 </script>
 <script>
-// Robot Wars, la partita: si programmano 3 mosse col dito, poi si guarda lo scontro. Regole in sim.js, disegni in draw.js, palco comune in stage.js.
-const RGAME = (() => {
-  const R = RSIM, A = RART, { PART } = R, { CP, SP, P } = A, game = $('r-game'), cv = $('r-cv'), { min, max, hypot, PI, sin, cos, floor, ceil, round, abs, sqrt } = Math, len = R.len, sound = SOUND.play;
-  const st = STAGE({ cv, root: game, ink: A.INK, font: A.FONT, bold: 800, text: .52, canZoom: () => !!NET.match && !st.rep && ['play', 'intro'].includes(NET.match.S.turn.ph), busy: () => !!drag, cancel: () => { drag = null; clearTimeout(holdT); }, floor: () => -99, sprite: () => {} }), { c, V, X, Y } = st;
-  const Fy = (y, h = 0) => h * CP - y * SP; // altezza sullo schermo di un punto dell'arena, nelle misure del palco (verso l'alto)
-  let W = 0, HH = 0, time = 0, key = '', drag = null, holdT = 0, cur = 0, my = [], sent = [], want = false, round_ = -1, pre = null, dirty = true, hud = [], clock = null, nm = [], fx = [], look = [], bodyKey = '', endAt = 0, big = { s: '', t: 0 }, bigS = '', lastK = -1, tipOff = 0, seen = 0;
-  const blank = () => [0, 1, 2].map(() => ({ m: null, u: null })), mine = M => M && M.me >= 0 ? M.S.rob[M.me] : null, colOf = (S, k) => S.mode === 't' ? A.TEAM[k] : A.COL[k];
-  const planning = M => { const f = mine(M); return !!f && !st.rep && !M.quiet && M.S.turn.ph === 'play' && !f.deadTick && !f.off; }, open = M => planning(M) && !mine(M).ok && !want;
-  const put = (e, s) => { if (e.textContent !== s) e.textContent = s; };
-
-  // ---- il programma: my[k] = { m: [x, y] o null, u: { i, x, y } o null }
-  const costs = f => my.reduce((n, a) => n + R.costOf(f, a), 0), heats = f => my.reduce((n, a) => n + R.heatOf(f, a), 0), full = () => my.map(a => a.m || a.u ? a : null);
-  const cells = () => [...my.map(a => a.m ? [1, R.pack(...a.m)] : [0, 0]), ...my.map(a => a.u ? [a.u.i, R.pack(a.u.x, a.u.y)] : [0, 0])];
-  function sync(M) { // spedisce solo ciò che è cambiato, senza ingolfare la rete
-    if (!planning(M) || mine(M).ok || drag) return; const now = cells(); now.forEach(([a, b], i) => { const s = a + ',' + b; if (sent[i] === s || !NET.host && M.q.length > 5) return; sent[i] = s; NET.act(i, a, b); });
-    if (want && now.every(([a, b], i) => sent[i] === a + ',' + b) && (NET.host || M.q.length < 8)) { want = false; NET.act(9, 1, 0); seen = time; }
-  }
-  function start(M) { const f = mine(M); my = blank(); cur = 0; want = false; drag = null; dirty = true; round_ = M.S.turn.n; if (f) f.plan.forEach((a, k) => { if (a) my[k] = structuredClone({ m: a.m, u: a.u }); }); sent = cells().map(([a, b]) => a + ',' + b); if (my.every(a => !a.m && !a.u)) sent = sent.map(() => '0,0'); }
-  const from = k => pre && pre.at[k] || { x: 0, y: 0 }; // da dove parte la mossa k, se nessuno mi disturba
-  function preview(M) { // fa correre il programma da solo: percorso vero, con fosse, nastri e pilastri
-    const f = mine(M), S = M.S; dirty = false; const plans = S.rob.map((o, p) => p === f.p ? full() : f.team === o.team ? o.plan : f.t[5] === 'V' && f.hp[5] > 0 ? [o.plan[0], null, null] : null), at = [{ x: f.x, y: f.y, ax: f.ax, ay: f.ay }], path = [[], [], []], use = [null, null, null], pals = S.rob.filter(o => o !== f && o.team === f.team && !o.deadTick).map(o => ({ p: o.p, path: [[o.x, o.y]] }));
-    R.peek(S, plans, C => { const T = C.turn, o = C.rob[f.p]; if (o.deadTick) return; for (const a of pals) a.path.push([C.rob[a.p].x, C.rob[a.p].y]); if (T.ph !== 'go' && at.length > 3) return; const k = T.q === 0 ? T.k - 1 : T.k, q = T.q === 0 ? R.SL : T.q; if (k < 0 || k > 2 || at.length > k + 1) return; path[k].push([o.x, o.y]); const u = my[k].u; if (u && R.can(f, u.i)) { const Q = PART[f.t[u.i]]; if (q === min(R.SL - 1, max(Q.at, 14) + 1)) use[k] = { x: o.x, y: o.y, ax: o.ax, ay: o.ay, hit: Q.need ? [] : R.lock(C, o, Q, 1).slice(0, 'LGAMSRPT'.includes(f.t[u.i]) ? 1 : 4).map(h => ({ p: h.o.p, x: h.o.x, y: h.o.y })) }; } if (q === R.SL) at.push({ x: o.x, y: o.y, ax: o.ax, ay: o.ay }); });
-    while (at.length < 4) at.push(at[at.length - 1]); pre = { at, path, use, pals };
-  }
-  const spare = (f, a, k) => { const old = my[k]; my[k] = a; const c = costs(f); my[k] = old; return c <= f.e; };
-  const broke = f => APP.toast('Energia finita: per queste 3 mosse ne hai ' + floor(f.e));
-  function moveTo(M, x, y, quiet) { // la mossa scelta va lì, fin dove ci arriva
-    const f = mine(M), o = from(cur); let dx = x - o.x, dy = y - o.y; const l = len(dx, dy), g = R.reach(f); if (l > g) { dx *= g / l; dy *= g / l; } const a = { m: R.clear(M.S, o.x + dx, o.y + dy, R.RAD), u: my[cur].u }; if (a.u && f.t[a.u.i] === 'j') { if (!quiet) APP.toast('Coi Razzetti salti: è già il tuo movimento'); return false; } if (!my[cur].m && !spare(f, a, cur)) { if (!quiet) broke(f); return false; } my[cur] = a; dirty = true; return true;
-  }
-  const near = (M, x, y) => R.foes(M.S, mine(M)).filter(o => !o.jump).map(o => ({ o, d: len(o.x - x, o.y - y) })).sort((a, b) => a.d - b.d)[0];
-  function arm(M, i) { // tocco su un attrezzo: si mette nella mossa scelta e mira da solo al più vicino
-    const f = mine(M); if (!open(M)) return; const a = my[cur]; if (a.u && a.u.i === i) { my[cur] = { m: a.m, u: null }; dirty = true; return tray(M); } if (!R.can(f, i)) return APP.toast('Quel pezzo l’hai perso'); const t = f.t[i], Q = PART[t], o = from(cur + (a.m && t !== 'j' ? 1 : 0)), n = near(M, o.x, o.y), b = { m: t === 'j' ? null : a.m, u: { i, x: n ? n.o.x : 11, y: n ? n.o.y : 5.3 } };
-    if (!spare(f, b, cur)) return broke(f); my[cur] = b; dirty = true; sound(500, 700, .06, .1, 'square'); if (n && Q.near && !a.m && n.d > R.span(f, Q) - .2 && spare(f, { ...b, m: [1, 1] }, cur)) { const p = from(cur), l = n.d || 1, k = max(0, l - 1.9) / l; preview(M); moveTo(M, p.x + (n.o.x - p.x) * k, p.y + (n.o.y - p.y) * k, true); } tray(M);
-  }
-  function wipe(M) { if (!open(M)) return; if (my[cur].m || my[cur].u) my[cur] = { m: null, u: null }; else my = blank(); dirty = true; tray(M); }
-
-  // ---- dito sull'arena
-  const world = p => ({ x: V.x + (p.x - W / 2) / V.u, y: ((p.y - HH / 2) / V.u - V.y) / SP }), scr = (x, y, h = 0) => ({ x: X(x), y: Y(Fy(y, h)) });
-  function pick(M, p) { // cosa c'è sotto il dito: la mira, un nodo del percorso, un nemico
-    const f = mine(M), hit = (x, y, r, h) => { const q = scr(x, y, h); return hypot(q.x - p.x, q.y - p.y) < r; }, u = my[cur].u; if (u && PART[f.t[u.i]].need !== 'self' && hit(u.x, u.y, 26)) return { aim: 1 }; if (my[cur].m && hit(...my[cur].m, 26)) return { node: cur }; for (let k = 0; k < 3; k++) if (k !== cur && my[k].m && hit(...my[k].m, 22)) return { node: k };
-    const o = M.S.rob.filter(o => !o.deadTick && o !== f).map(o => { const q = scr(o.x, o.y, .9); return { o, d: hypot(q.x - p.x, (q.y - p.y) * .8) }; }).sort((a, b) => a.d - b.d)[0]; return o && o.d < max(24, V.u * 1.05) ? { bot: o.o } : {};
-  }
-  cv.addEventListener('pointerdown', e => {
-    const M = NET.match; st.hideSays(); $('r-how').hidden = true; if (st.rep) return cutFilm(); if (st.pinched(e, 'down') || !M || drag) return; const p = VIEW.pt(e); if (!planning(M)) return; if (!open(M)) { APP.toast('Hai già detto Pronto. Per cambiare tocca Cambia'); return; } if (dirty) preview(M); try { cv.setPointerCapture(e.pointerId); } catch {}
-    const h = pick(M, p), f = mine(M), w = world(p), u = my[cur].u; drag = { id: e.pointerId, p, kind: 'move' }; clearTimeout(holdT); if (h.bot) { const o = h.bot; holdT = setTimeout(() => { if (drag && !drag.far) { drag = null; spec(M, o); } }, 380); }
-    if (h.aim) drag.kind = 'aim'; else if (h.node !== undefined) { if (h.node !== cur) { cur = h.node; tray(M); } } else if (h.bot && h.bot.team !== f.team && u && PART[f.t[u.i]].need !== 'self') { drag.kind = 'aim'; u.x = h.bot.x; u.y = h.bot.y; dirty = true; } else if (h.bot) drag.wait = 1; else if (!moveTo(M, w.x, w.y)) drag = null;
-  });
-  cv.addEventListener('pointermove', e => {
-    if (st.pinched(e, 'move')) return; const M = NET.match; if (!drag || e.pointerId !== drag.id || !open(M)) return; const p = VIEW.pt(e); if (!drag.far && hypot(p.x - drag.p.x, p.y - drag.p.y) < 7) return; drag.far = 1; drag.wait = 0; clearTimeout(holdT); const w = world(p), u = my[cur].u; if (dirty) preview(M);
-    if (drag.kind === 'aim' && u) { u.x = max(0, min(R.W, w.x)); u.y = max(0, min(R.D, w.y)); dirty = true; } else if (drag.kind === 'move') moveTo(M, w.x, w.y, true);
-  });
-  const lift = e => { st.pinched(e, 'up'); clearTimeout(holdT); const M = NET.match, d = drag; if (!d || e.pointerId !== d.id) return; drag = null; if (!open(M)) return; if (d.wait) { const w = world(d.p), h = pick(M, d.p); if (h.bot && h.bot !== mine(M)) { const o = from(cur), l = len(h.bot.x - o.x, h.bot.y - o.y) || 1, k = max(0, l - 1.9) / l; moveTo(M, o.x + (h.bot.x - o.x) * k, o.y + (h.bot.y - o.y) * k); } else moveTo(M, w.x, w.y); } sound(420, 620, .05, .08, 'square'); tray(M); };
-  cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', e => { st.pinched(e, 'up'); clearTimeout(holdT); drag = null; });
-
-  // ---- schede: un attrezzo tenuto premuto, o un robot tenuto premuto
-  const card = (pic, name, lines) => { const e = $('r-how'), d = mk('div'); e.textContent = ''; d.append(mk('strong', name)); for (const l of lines) d.append(mk('div', l)); e.append(pic, d); e.hidden = false; };
-  const facts = t => { const Q = PART[t], L = [Q.info]; if (Q.e) L.push('Energia ' + Q.e + (Q.heat ? ', calore ' + Q.heat : '') + (Q.dmg ? ', danno ' + Q.dmg + (Q.n && t === 'z' ? ' per razzo' : '') : '')); return L; };
-  const spec = (M, o) => { const v = mk('canvas'); v.width = v.height = 132; v.style.cssText = 'width:66px;height:66px'; const x = v.getContext('2d'); x.scale(2, 2); A.portrait(x, o.t.join('') + o.mods, colOf(M.S, o.p), 33, 60, 56, { hp: o.hp }); const on = [2, 3, 4].filter(i => R.can(o, i)).map(i => PART[o.t[i]].name); card(v, nm[o.p] || '', [on.length ? 'Usa ' + on.join(', ') : 'Non ha più attrezzi', PART[o.t[0]].name + (o.hp[0] > 0 ? '' : ' a pezzi') + ', busto al ' + ceil(o.hp[1] / o.max[1] * 100) + '%, energia ' + floor(o.e)]); setTimeout(() => { $('r-how').hidden = true; }, 3200); };
-
-  // ---- comandi in basso
-  const SHOE = '<svg width="34" height="34" viewBox="0 0 34 34"><path d="M6 25q8-14 20-14" fill="none" stroke="#cfd6e2" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/><path d="M21 5l9 6-9 7z" fill="#cfd6e2"/></svg>', BIN = '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16" stroke="#ff8a7d" stroke-width="3.500" stroke-linecap="round"/></svg>';
-  let traySig = ''; function tray(M) {
-    const f = mine(M); if (!f) return; const sig = JSON.stringify([my, cur, f.t, f.hp.map(h => h > 0), floor(f.e * 10), round(f.heat), f.ok, want, M.S.turn.n, W]); if (sig === traySig) return; traySig = sig; const hue = colOf(M.S, f.p), T = $('r-turns'), L = $('r-arms'), left = f.e - costs(f); T.textContent = L.textContent = ''; T.style.setProperty('--c', hue);
-    my.forEach((a, k) => { const b = mk('button', undefined, k === cur ? 'sel' : ''), p = mk('div', undefined, 'pic'), t = a.u && f.t[a.u.i], live = a.u && R.can(f, a.u.i); if (live) p.append(A.icon(t, 40, hue)); else if (a.m) p.innerHTML = SHOE; b.append(mk('b', String(k + 1)), p, mk('small', live ? (a.m ? '➜ ' : '') + PART[t].verb.toLowerCase() : a.m ? 'muovi' : 'fermo')); b.setAttribute('aria-label', 'Mossa ' + (k + 1)); b.setAttribute('aria-pressed', k === cur); b.onclick = () => { if (!open(M)) return; cur = k; sound(600, 700, .05, .08, 'square'); tray(M); }; T.append(b); });
-    for (const i of [2, 3, 4]) { const t = f.t[i]; if (t === '.') continue; const Q = PART[t], on = R.can(f, i), b = mk('button', undefined, my[cur].u && my[cur].u.i === i ? 'sel' : ''); if (!on || !b.className && left < Q.e) b.classList.add('poor'); b.append(A.icon(t, 48, hue), mk('em', on ? '⚡' + Q.e : '✕'), mk('span', Q.verb.split(' ')[0])); b.setAttribute('aria-label', Q.name + ', energia ' + Q.e); hold(b, () => card(A.icon(t, 66, hue), Q.name, facts(t)), () => { $('r-how').hidden = true; }); b.onclick = () => { if (!b.held) arm(M, i); }; L.append(b); }
-    const x = mk('button', undefined, 'x'); x.innerHTML = BIN; x.append('Svuota'); x.onclick = () => wipe(M); L.append(x);
-    const n = f.cap, P_ = $('r-pips'), spent = f.e - left; P_.textContent = ''; for (let i = 0; i < n; i++) { const q = mk('i'); if (i < floor(left + .01)) q.className = 'on'; else if (i < floor(left + .01) + spent) q.className = 'use'; P_.append(q); } put($('r-en'), floor(left + .01) + ' di ' + floor(f.e)); const h = f.heat + heats(f); $('r-heat').children[0].style.width = min(100, f.heat / 1) + '%'; $('r-heat').children[1].style.width = min(100, h) + '%'; put($('r-hot'), h >= R.HOT ? 'troppo!' : round(h) + '%'); document.querySelector('.r-pow').classList.toggle('over', h >= R.HOT);
-    const g = $('r-go'), done = f.ok || want; put(g, done ? 'Cambia' : 'Pronto'); g.classList.toggle('back', !!done);
-  }
-  $('r-go').onclick = () => { const M = NET.match, f = mine(M); if (!planning(M) || drag) return; if (f.ok || want) { if (time - seen < .5) return; want = false; seen = time; if (f.ok) NET.act(9, 0, 0); return; } if (my.every(a => !a.m && !a.u) && time - tipOff > 4) { tipOff = time; return APP.toast('Non hai programmato niente. Tocca ancora Pronto per restare fermo'); } if (f.heat + heats(f) >= R.HOT && time - tipOff > 4) { tipOff = time; return APP.toast('Così ti surriscaldi e salti il prossimo round. Tocca ancora Pronto per farlo'); } want = true; seen = time; sound(500, 1000, .14, .14, 'square'); };
-  addEventListener('keydown', e => { const M = NET.match; if (game.hidden || !open(M)) return; const k = '123'.indexOf(e.key); if (k >= 0) { cur = k; tray(M); } else if (e.key === 'Enter') { e.preventDefault(); $('r-go').click(); } });
-
-  // ---- effetti: durano t secondi, in misure dell'arena
-  const fxAdd = o => { o.t0 = o.t; fx.push(o); if (fx.length > 60) fx.shift(); }, spark = (x, y, h, n, col = '#ffd24a', v = 7) => { if (CALM.matches) n = ceil(n / 4); for (let i = 0; i < n; i++) { const a = Math.random() * 7, s = v * (.3 + Math.random()); st.add({ k: 'ember', x, y: Fy(y, h), vx: cos(a) * s, vy: sin(a) * s + 3, r: .05 + Math.random() * .05, col, t: .5 + Math.random() * .4 }); } };
-  const GEN = t => 'SPGT'.includes(t) ? 'a' : 'mH'.includes(t) ? 'e' : 'zj'.includes(t) ? 'i' : 'o'; // sega montata, mine montate, razzi montati, martello montato
-  const say = (S, p, s, col, z = 1) => { const o = S.rob[p]; st.say(o.x, Fy(o.y, 2.6), s, col, z); };
-  function events(M) {
-    const S = M.S; for (const e of S.ev) {
-      const y = e.y === undefined ? 0 : Fy(e.y, 1.1), who = e.p >= 0 ? S.rob[e.p] : null;
-      if (e.e === 'plan') { fx = []; st.zoom = null; if (e.n > 1) sound(500, 900, .16, .12, 'square'); } else if (e.e === 'fire') { big = { s: 'Via!', t: .8 }; sound(300, 1200, .22, .2, 'sawtooth'); $('r-how').hidden = true; } else if (e.e === 'slot') sound(700, 760, .06, .1, 'square');
-      else if (e.e === 'use') { fxAdd({ k: 'icon', p: e.p, w: e.t, t: 1.1 }); if (e.t === 'z') for (let i = 0; i < 4; i++) setTimeout(() => sound(300, 900, .2, .1, 'sawtooth'), i * 90); else if (e.t === 'S') sound(220, 260, 1, .1, 'sawtooth'); else if (e.t === 'F') sound(900, 300, .9, .22, 'n'); else if (e.t === 'B' || e.t === 'o') { sound(400, 90, .2, .3, 'n'); st.smoke(e.x + e.ax * 1.4, Fy(e.y + e.ay * 1.4, 1.8), 4, .5, '#cfd6e2'); } }
-      else if (e.e === 'dmg') { const big_ = e.d > 9; st.tally('d' + e.p, S.rob[e.p].x, Fy(S.rob[e.p].y, 2.2), e.d, e.p === M.me ? '#ff6a5e' : '#ffcf3d', big_ ? 1.25 : .95); const b = body(e.p); b.hit = min(1, b.hit + .25 + e.d * .06); if (e.d > 4) st.fx.shake = max(st.fx.shake, min(9, 2 + e.d * .35)); }
-      else if (e.e === 'back') { if (!st.texts.some(t => t.s === 'Alle spalle!')) st.say(e.x, y + .8, 'Alle spalle!', '#ff9ff0', .8); } else if (e.e === 'block') { spark(e.x, e.y, 1.3, 5, '#8fd8ff', 5); if (!st.texts.some(t => t.s === 'Parato!')) st.say(e.x, y + .8, 'Parato!', '#8fd8ff', .85); sound(900, 500, .08, .16, 'square'); }
-      else if (e.e === 'off' || e.e === 'wreck') { spark(e.x, e.y, 1.5, 16, '#ffd24a', 10); st.smoke(e.x, y, 5, .7, '#59627a'); st.say(e.x, y + 1.5, e.i ? PART[e.t].name + (e.i === 5 ? ' distrutt' + GEN(e.t) + '!' : ' via!') : 'Base a pezzi!', '#ff8a7d', 1.05); st.fx.shake = 8; st.fx.punch = .02; sound(500, 60, .4, .4, 'n'); sound(180, 60, .3, .3, 'square'); }
-      else if (e.e === 'loot') { say(S, e.p, e.i < 0 ? 'Ricambi!' : PART[e.t].name + ' montat' + GEN(e.t) + '!', '#7ee0a4'); sound(500, 1100, .2, .2, 'triangle'); for (let i = 0; i < 4; i++) st.add({ k: 'plus', x: e.x - .6 + i * .4, y: Fy(e.y, .6 + i % 2), vx: 0, vy: 1.6, col: '#5dff9b', t: 1 }); }
-      else if (e.e === 'boom') { const K = { K: 1.5, O: 1.4, o: 1.5, m: 1.1, B: 1.1, j: 1, z: .6 }[e.k] || 1; st.add({ k: 'ring', x: e.x, y: Fy(e.y, .3), vx: 0, vy: 0, r: e.r * 1.25, col: e.k === 'j' ? '#8fd8ff' : '#fff3b0', t: 1 }); fxAdd({ k: 'blast', x: e.x, y: e.y, r: e.r, t: .42 }); st.smoke(e.x, Fy(e.y, .7), ceil(6 * K), e.r * .75, e.k === 'j' ? '#cfd6e2' : '#6c7288'); spark(e.x, e.y, .8, ceil(12 * K), '#ffb52b', 9 * K); st.fx.shake = max(st.fx.shake, 5 * K + 2); if (K > 1.2) { st.fx.flash = .3; st.fx.punch = .03; } sound(180 / K, 30, .3 + .2 * K, .4 + .15 * K, 'n'); }
-      else if (e.e === 'beam') { fxAdd({ k: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: .38, col: '#ff4df0' }); spark(e.x2, e.y2, 1.4, 9, '#ff9ff0', 7); sound(1800, 300, .28, .24, 'sawtooth'); } else if (e.e === 'shot') { fxAdd({ k: 'shot', x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: .09 }); if (e.hit >= 0) spark(e.x2, e.y2, 1.3, 3, '#ffd24a', 5); sound(700, 160, .06, .16, 'n'); }
-      else if (e.e === 'zap') { fxAdd({ k: 'zap', x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: .4, s: Math.random() * 9 }); sound(1400, 200, .3, .2, 'square'); } else if (e.e === 'hook') { fxAdd({ k: 'hook', p: e.p, h: e.hit, x2: e.x2, y2: e.y2, t: .55 }); sound(900, 300, .18, .2, 'triangle'); if (e.hit >= 0) say(S, e.hit, 'Preso!', '#ffcf3d'); }
-      else if (e.e === 'smash') { st.add({ k: 'star', x: e.x, y: Fy(e.y, 1.2), vx: 0, vy: 0, r: 1.3, col: '#ffcf3d', t: 1 }); spark(e.x, e.y, 1.2, 14, '#ffd24a', 10); st.fx.shake = 10; st.fx.punch = .035; sound(160, 40, .3, .6, 'n'); sound(320, 70, .2, .3, 'square'); } else if (e.e === 'grind') { spark(e.x, e.y, 1.2, 7, '#ffd24a', 8); sound(500 + Math.random() * 200, 320, .12, .12, 'sawtooth'); } else if (e.e === 'burn') st.smoke(e.x, Fy(e.y, 1), 1, .4, '#ff8a2b');
-      else if (e.e === 'flip') { say(S, e.p, e.firm ? 'Resta in piedi!' : 'Ribaltato!', '#ffcf3d', 1.1); st.smoke(e.x, Fy(e.y, .2), 5, .7, '#cfd6e2'); sound(200, 600, .25, .3, 'triangle'); } else if (e.e === 'grab') { say(S, e.p, 'Preso!', '#ffcf3d'); sound(300, 200, .12, .3, 'square'); } else if (e.e === 'miss') { st.smoke(e.x, Fy(e.y, .5), 2, .35, '#cfd6e2'); st.say(e.x, y + .4, 'A vuoto', '#cfd6e2', .75); sound(400, 200, .12, .12, 'triangle'); }
-      else if (e.e === 'bump' || e.e === 'slam') { spark(e.x, e.y, .9, min(12, ceil(e.v * 1.4)), '#ffd24a', 5); if (e.v > 4) { st.fx.shake = max(st.fx.shake, min(8, e.v)); sound(140, 50, .16, .3, 'n'); if (e.e === 'slam') st.say(e.x, y + 1, 'Contro il muro!', '#ffcf3d', .9); } else sound(260, 140, .06, .1, 'square'); } else if (e.e === 'spring') { st.add({ k: 'ring', x: e.x, y: Fy(e.y, .5), vx: 0, vy: 0, r: 1.6, col: '#b07bff', t: 1 }); sound(300, 1200, .2, .25, 'triangle'); }
-      else if (e.e === 'press') { st.fx.shake = 7; st.smoke(e.x, Fy(e.y, .1), 7, 1.3, '#9a8d7c'); sound(110, 34, .35, .55, 'n'); } else if (e.e === 'crush') { say(S, e.p, 'Schiacciato!', '#ff8a7d', 1.15); body(e.p).squash = 1; } else if (e.e === 'fence') { spark(e.x, e.y, 1.2, 8, '#ff6a7d', 6); sound(1200, 300, .15, .14, 'square'); }
-      else if (e.e === 'leap') { st.smoke(e.x, Fy(e.y, .2), 6, .7, '#cfd6e2'); sound(200, 700, .4, .25, 'n'); } else if (e.e === 'fix') { sound(600, 1200, .3, .16, 'triangle'); for (let i = 0; i < 6; i++) st.add({ k: 'plus', x: e.x - .8 + i * .32, y: Fy(e.y, .5 + i % 3 * .5), vx: 0, vy: 1.8, col: '#5dff9b', t: 1 }); } else if (e.e === 'hot') { say(S, e.p, 'Surriscaldato: fermo un round', '#ff8a2b', .9); sound(1200, 400, .7, .2, 'n'); } else if (e.e === 'dry') { say(S, e.p, 'Senza energia', '#8fd8ff', .8); } else if (e.e === 'skip') { say(S, e.p, 'Non riesce', '#cfd6e2', .75); }
-      else if (e.e === 'fall') { say(S, e.p, 'Nella fossa!', '#ff6a5e', 1.4); sound(900, 90, .9, .3, 'triangle'); body(e.p).fall = [e.px, e.py]; } else if (e.e === 'dead') { st.fx.flash = .4; st.fx.shake = 14; sound(120, 28, .9, .7, 'n'); if (who && e.how !== 'pit') { spark(e.x, e.y, 1.2, 26, '#ffb52b', 13); for (let i = 0; i < 12; i++) st.burst(e.x, Fy(e.y, 1.2), i % 2 ? colOf(S, e.p) : '#59627a', 1, 9, Fy(e.y + (Math.random() - .5) * 2)); } } else if (e.e === 'edge') { big = { s: 'L’arena si stringe', t: 1.5 }; sound(200, 500, .6, .2, 'sawtooth'); } else if (e.e === 'late' && planning(M)) APP.toast('Tempo scaduto');
-    } S.ev.length = 0;
-  }
-
-  // ---- corpi disegnati: posizione tra un tick e l'altro, passo, scosse
-  const body = p => look[p] || (look[p] = { x: 0, y: 0, x0: 0, y0: 0, tick: -1, ph: 0, hit: 0, fall: null, squash: 0, ax: 1, ay: 0, fx: 1, fy: 0 });
-  function follow(S, frac, dt) { S.rob.forEach((f, p) => { const b = body(p); if (b.tick !== S.tick) { const far = b.tick < 0 || len(f.x - b.x1, f.y - b.y1) > 3; b.x0 = far ? f.x : b.x1; b.y0 = far ? f.y : b.y1; b.x1 = f.x; b.y1 = f.y; b.tick = S.tick; } const x = b.x0 + (b.x1 - b.x0) * frac, y = b.y0 + (b.y1 - b.y0) * frac, d = len(x - b.x, y - b.y); if (d < 2) b.ph += d * 2.7 * ((x - b.x) * f.fx + (y - b.y) * f.fy < 0 ? -1 : 1); b.v = d < 2 ? d / max(dt, .008) : 0; b.x = x; b.y = y; const k = min(1, dt * 16); for (const [a, q] of [['ax', f.ax], ['ay', f.ay], ['fx', f.fx], ['fy', f.fy]]) b[a] += (q - b[a]) * k; b.hit *= Math.exp(-dt * 9); b.squash *= Math.exp(-dt * 1.6); }); }
-  const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
-  function pose(S, f, frac) { // braccia, inclinazione e volo secondo ciò che il robot sta facendo
-    const b = body(f.p), T = S.turn, q = T.q + frac, br = sin(time * 2.2 + f.p) * .05, o = { s: f.t.join('') + f.mods, t: f.t, hp: f.hp, c: colOf(S, f.p), f: Math.atan2(b.fx, b.fy), a: Math.atan2(b.ax, b.ay), p: b.ph, spin: time * 1.6, la: { a: -.08 + br, b: -.2 - br, q: 0 }, ra: { a: -.08 - br, b: -.2 + br, q: 0 }, lean: min(.16, (b.v || 0) * .035), y: 0, hy: sin(time * .9 + f.p * 2) * .12 }; if (S.over && !f.deadTick) { o.la = { a: -.4, b: -1.9 + sin(time * 7) * .3, q: 0 }; o.ra = { a: -.4, b: -1.9 - sin(time * 7) * .3, q: 0 }; }
-    if (f.t[0] === 'h') o.y = f.hp[0] > 0 ? .18 + sin(time * 3 + f.p) * .06 : 0; const u = T.ph === 'go' && f.use, Q = u && PART[u.t], h = u && (u.i === 2 ? o.la : u.i === 3 ? o.ra : null); if (f.hold) { const g = f.hold.i === 2 ? o.la : o.ra; g.b = 0; g.a = -.15; g.q = -.5; }
-    if (h && !f.stun) { const at = Q.at, up = ease(q / max(4, at - 6)), go = ease((q - at + 6) / 6), back = ease((q - at - 9) / 14), s = u.i === 2 ? -1 : 1; if (u.t === 'M') { h.a = -.5 * up + .9 * go - .4 * back; h.b = -.2 - 1.9 * up + 2.3 * go - .2 * back; } else if (u.t === 'R') { h.a = .2 * up - .5 * go + .3 * back; h.b = .5 * up - 1.6 * go + 1.1 * back; h.z = .25 * up * (1 - back); } else if (u.t === 'S') { const on = q >= Q.at && q <= Q.to; h.b = -.05; h.a = -.35 * up; h.z = .3 * up + (on ? sin(time * 60) * .03 : 0); h.q = time * 26; } else if (u.t === 'P') { h.b = -.05; h.a = -.4 * up; h.z = .35 * go * (1 - back); h.q = up * 1.1 - go * 1.6; } else if (u.t === 'D') { const e = min(up, 1 - ease((q - Q.to) / 6)); h.y = s * .75 * e; h.a = -.35 * e; h.b = -.1; h.z = .1 * e; } else { h.b = -.03; h.a = -.12 * up; h.y = s * .1; h.z = -.22 * (1 - ease((q - at) / 8)) * (q >= at ? 1 : 0); if (u.t === 'G') { h.q = time * 24; h.z = q > at && q < Q.to ? sin(time * 70) * .05 : 0; } } }
-    if (f.jump) { const t = min(1, (f.jump.t + frac) / 30); o.y += 4 * t * (1 - t) * 2.6; o.lean = .3 * (1 - 2 * t); } if (f.flip && S.tick - f.flip < 54) { const t = S.tick - f.flip + frac; o.roll = t < 14 ? PI * ease(t / 14) : t < 40 ? PI + sin(time * 26) * .07 : PI + PI * ease((t - 40) / 13); o.y += t < 14 ? 4 * (t / 14) * (1 - t / 14) * 1.6 : t > 40 ? sin((t - 40) / 14 * PI) * .7 : 0; if (t >= 14 && t <= 40) o.y -= .25; } if (f.held >= 0) o.lean = -.12 + sin(time * 30) * .05; if (b.hit > .05 && !CALM.matches) { o.a += sin(time * 55) * b.hit * .1; o.lean -= b.hit * .1; } if (f.off) { o.lean = .22; o.la.b = o.ra.b = .55; o.hy = 0; } return o;
-  }
-  let duty = 0, beat = 0, many = 1; const turnOf = p => { const g = beat % many; return p === g || duty > 1 && p === (g + 1) % many; }; // ogni fotogramma ridipinge uno o due robot, gli altri ricopiano la posa di un attimo prima
-  const line3 = (a, b, col, w, soft) => { c.lineCap = 'round'; c.globalCompositeOperation = 'lighter'; for (const [k, o, s] of [[3.4, .22, col], [1.5, .8, col], [.6, 1, '#fff']]) { if (soft && k > 2) continue; c.globalAlpha = o; c.strokeStyle = s; c.lineWidth = w * k; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; };
-  function drawBot(S, f, frac) {
-    const b = body(f.p); if (f.deadTick) { const t = (S.tick - f.deadTick + frac) / 26; if (f.how === 'pit') { if (t > 1.1) return; c.save(); const h = b.fall || [f.x, f.y], g = min(1, t * 1.4), x = b.x + (h[0] - b.x) * g, y = b.y + (h[1] - b.y) * g; c.globalAlpha = max(0, 1 - t); c.translate(...P(x, y, -2.6 * t * t)); A.sprite(c, b, { ...pose(S, f, frac), y: 0, k: 1 - .5 * min(1, t), roll: t * 2 }, turnOf(f.p)); c.restore(); return; } c.save(); c.translate(...P(b.x, b.y)); A.shadow(c, 0, 0, 1.1); A.sprite(c, b, { ...pose(S, f, frac), only: 1, dark: .42, lean: 0, y: 0 }, !b.wreck || abs(b.wreck - V.u) > 6); if (!b.wreck || abs(b.wreck - V.u) > 6) b.wreck = V.u; c.restore(); if (Math.random() < .12) st.smoke(b.x, Fy(b.y, .9), 1, .35, '#4a5068'); return; }
-    const o = pose(S, f, frac); c.save(); c.translate(...P(b.x, b.y)); A.shadow(c, 0, 0, (f.t[0] === 'r' ? 1.45 : 1.15) * (f.jump ? .8 : 1)); if (b.squash > .1) c.scale(1 + b.squash * .16, 1 - b.squash * .3); const up = o.y; o.y = 0; if (up) c.translate(0, -up * CP); A.sprite(c, b, o, turnOf(f.p)); o.y = up; c.restore();
-    if (f.shield) { const w = Math.atan2(f.ay, f.ax), n = []; for (let i = -8; i <= 8; i++) n.push(P(b.x + cos(w + i * .13) * 1.6, b.y + sin(w + i * .13) * 1.6, .1)); const up = n.map(p => [p[0], p[1] - 1.7 * CP]).reverse(); c.save(); c.globalCompositeOperation = 'lighter'; A.poly(c, [...n, ...up], 'rgba(90,190,255,.22)', 'rgba(150,225,255,.8)', .05); c.restore(); }
-    const hurt = f.hp[1] / f.max[1]; if (hurt < .45 && Math.random() < (.5 - hurt) * .3) st.smoke(b.x + (Math.random() - .5) * .5, Fy(b.y, 2.4), 1, .3, '#59627a'); if (f.off && Math.random() < .25) st.smoke(b.x, Fy(b.y, 2.6), 1, .4, '#ffffff'); if (f.jump) for (const s of [-.3, .3]) A.flame(c, b.x + s, b.y + (.4 - o.y * CP / SP), -.9, time * 30 + s, .22);
-    const u = S.turn.ph === 'go' && f.use, q = S.turn.q; if (u && u.t === 'F' && q >= PART.F.at && q <= PART.F.to && !f.stun && f.hp[u.i] > 0) { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 16; i++) { const t = ((i / 16 + time * 2.4) % 1), d = 1.2 + t * 3.4, w = t * 1.15 * sin(i * 2.4), z = P(b.x + b.ax * d - b.ay * w, b.y + b.ay * d + b.ax * w, 1.5 - t * .5), r = .25 + t * .75; c.globalAlpha = .85 * (1 - t); c.drawImage(A.halo(t < .25 ? '#fff3b0' : t < .6 ? '#ffb52b' : '#ff5a1f'), z[0] - r, z[1] - r, r * 2, r * 2); } c.restore(); }
-  }
-  function flying(S, frac) {
-    for (const s of S.shells) { const t = min(1, (s.t + frac) / s.T), x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t, h = 1.8 * (1 - t) + 4 * t * (1 - t) * (s.k === 'o' ? 7 : 3); const Q = PART[s.k], k = .8 + .2 * sin(time * 14); c.save(); c.globalAlpha = .28; A.poly(c, A.ring(s.x1, s.y1, Q.r), '#ff3d3d'); c.globalAlpha = 1; A.poly(c, A.ring(s.x1, s.y1, Q.r * k), null, '#ff6a5e', .07); c.restore(); const p = P(x, y, h); c.fillStyle = 'rgba(4,6,14,.4)'; c.beginPath(); c.ellipse(x, y * SP, .25, .18, 0, 0, 7); c.fill(); c.beginPath(); c.arc(p[0], p[1], s.k === 'o' ? .3 : .22, 0, 7); c.fillStyle = s.k === 'o' ? '#cfd6e2' : '#5dff9b'; c.fill(); c.strokeStyle = A.INK; c.lineWidth = .08; c.stroke(); if (Math.random() < .5) st.smoke(x, Fy(y, h), 1, .14, '#cfd6e2'); }
-    for (const r of S.rk) if (r.t > 0) { const x = r.x + r.vx * R.DT * frac, y = r.y + r.vy * R.DT * frac, p = P(x, y, 1.5), l = hypot(r.vx, r.vy * SP) || 1, dx = r.vx / l, dy = r.vy * SP / l; c.lineCap = 'round'; line3([p[0] - dx * .3, p[1] - dy * .3], [p[0] - dx * (.7 + Math.random() * .3), p[1] - dy * (.7 + Math.random() * .3)], '#ff8a2b', .1); c.strokeStyle = A.INK; c.lineWidth = .3; c.beginPath(); c.moveTo(p[0] - dx * .28, p[1] - dy * .28); c.lineTo(p[0] + dx * .28, p[1] + dy * .28); c.stroke(); c.strokeStyle = '#ff4d3d'; c.lineWidth = .17; c.stroke(); if (Math.random() < .6) st.smoke(x - r.vx * .05, Fy(y - r.vy * .05, 1.5), 1, .13, '#cfd6e2'); }
-  }
-  function effects(S, dt) {
-    fx = fx.filter(e => (e.t -= dt) > 0); for (const e of fx) {
-      const k = e.t / e.t0; if (e.k === 'beam') { c.globalAlpha = k; line3(P(e.x, e.y, 1.7), P(e.x2, e.y2, 1.4), e.col, .13 * (.4 + k)); } else if (e.k === 'shot') { const a = P(e.x, e.y, 1.7), b = P(e.x2, e.y2, 1.3); line3([a[0] + (b[0] - a[0]) * (1 - k) * .6, a[1] + (b[1] - a[1]) * (1 - k) * .6], b, '#ffcf3d', .05, 1); A.flame(c, e.x, e.y - 1.7 * CP / SP, .1, 1, .2); }
-      else if (e.k === 'zap') { const a = P(e.x, e.y, 1.7), b = P(e.x2, e.y2, 1.4); for (let j = 0; j < 3; j++) { c.beginPath(); c.moveTo(...a); for (let i = 1; i < 8; i++) { const t = i / 8, w = sin(i * 9.1 + j * 4 + floor(time * 26) * 3.7 + e.s) * .34; c.lineTo(a[0] + (b[0] - a[0]) * t + w, a[1] + (b[1] - a[1]) * t - w * .8); } c.lineTo(...b); c.globalCompositeOperation = 'lighter'; c.globalAlpha = min(1, k * 1.6); c.strokeStyle = j ? '#8ef6ff' : '#ffffff'; c.lineWidth = j ? .07 : .04; c.stroke(); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
-      else if (e.k === 'hook') { const f = body(e.p), o = e.h >= 0 ? body(e.h) : null, a = P(f.x + f.ax * 1.2, f.y + f.ay * 1.2, 1.7), z = o ? P(o.x, o.y, 1.3) : P(e.x2, e.y2, 1.3), g = o ? 1 : k > .5 ? (1 - k) * 2 : k * 2, b = [a[0] + (z[0] - a[0]) * g, a[1] + (z[1] - a[1]) * g]; c.strokeStyle = A.INK; c.lineWidth = .2; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); c.strokeStyle = '#cfd6e2'; c.lineWidth = .1; c.setLineDash([.16, .1]); c.stroke(); c.setLineDash([]); c.fillStyle = '#cfd6e2'; c.beginPath(); c.arc(...b, .16, 0, 7); c.fill(); }
-      else if (e.k === 'blast') { const p = P(e.x, e.y, .7), r = e.r * (1.5 - k * .7); c.save(); c.globalCompositeOperation = 'lighter'; for (const [m, col] of [[1, '#ff5a1f'], [.7, '#ffb52b'], [.4, '#ffffff']]) { c.globalAlpha = min(1, k * 1.5); c.drawImage(A.halo(col), p[0] - r * m, p[1] - r * m, r * m * 2, r * m * 2); } c.restore(); }
-    }
-  }
-
-  // ---- il programma disegnato sull'arena
-  function route(M) {
-    const f = mine(M), S = M.S, hue = colOf(S, f.p), edit = open(M); if (dirty) preview(M); for (const a of pre.pals) if (a.path.length > 2) trail(a.path, colOf(S, a.p), .35);
-    if (f.t[5] === 'V' && f.hp[5] > 0) for (const o of S.rob) if (o.team !== f.team && !o.deadTick && o.plan[0]) { const a = o.plan[0], g = colOf(S, o.p); if (a.m) { trail([[o.x, o.y], a.m], g, .8, true); dot(...a.m, '1', g, .8); } if (a.u && R.can(o, a.u.i)) { const q = P(a.u.x, a.u.y), i = pics(o.t[a.u.i], g); c.globalAlpha = .9; c.drawImage(i, q[0] - .5, q[1] - .5, 1, 1); c.globalAlpha = 1; } }
-    if (edit) { const o = from(cur), g = R.reach(f), t = my[cur].u && f.t[my[cur].u.i]; c.save(); c.setLineDash([.22, .2]); A.poly(c, A.ring(o.x, o.y, t === 'j' ? PART.j.rng : g, 0, 40), 'rgba(255,255,255,.05)', 'rgba(255,255,255,.42)', .05); c.restore(); }
-    my.forEach((a, k) => { if (a.u) strike(M, k, k === cur || !edit); }); for (let k = 0; k < 3; k++) if (my[k].u && f.t[my[k].u.i] === 'j') hop(k, hue); else if (my[k].m) trail([[from(k).x, from(k).y], ...pre.path[k]], hue, 1);
-    let end = -1; for (let k = 0; k < 3; k++) if (my[k].m || my[k].u && f.t[my[k].u.i] === 'j') end = k; const g = edit && (my[cur].m || my[cur].u) ? cur : end; if (g >= 0) { const o = pre.at[g + 1], u = pre.use[g]; if (len(o.x - f.x, o.y - f.y) > .5) { const q = u || o, w = Math.atan2(q.ax, q.ay); const id = [f.p, f.hp.map(h => h > 0), round(Math.atan2(o.ax, o.ay) * 9), round(w * 9), round(A.view.px / 4)].join(); c.save(); c.translate(...P(o.x, o.y)); c.globalAlpha = .45; A.sprite(c, shade, { s: f.t.join('') + f.mods, t: f.t, hp: f.hp, c: hue, f: Math.atan2(o.ax, o.ay), a: w, p: .4, la: { a: -.1, b: -.3 }, ra: { a: -.1, b: -.3 } }, shade.id !== id); shade.id = id; c.restore(); } }
-    for (let k = 0; k < 3; k++) if (my[k].m) dot(...my[k].m, String(k + 1), hue, k === cur || !edit ? 1.1 : .85);
-  }
-  const shade = {}, PIC = {}, pics = (t, col) => PIC[t + col] || (PIC[t + col] = A.icon(t, 48, col));
-  const trail = (pts, col, a = 1, straight) => { c.save(); c.globalAlpha = a; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => { if (straight || i % 4 === 0 || i === pts.length - 1) c.lineTo(...P(x, y)); }); c.strokeStyle = 'rgba(8,10,20,.55)'; c.lineWidth = .3; c.stroke(); c.setLineDash([.34, .3]); c.lineDashOffset = -time * 1.4; c.strokeStyle = col; c.lineWidth = .17; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .06; c.stroke(); c.restore(); };
-  const hop = (k, col) => { const a = pre.at[k], b = pre.at[k + 1], n = []; for (let i = 0; i <= 14; i++) { const t = i / 14; n.push(P(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 4 * t * (1 - t) * 2.4)); } c.save(); c.setLineDash([.34, .3]); c.lineCap = 'round'; c.beginPath(); n.forEach(p => c.lineTo(...p)); c.strokeStyle = col; c.lineWidth = .16; c.stroke(); c.restore(); };
-  const dot = (x, y, s, col, k = 1) => { const p = P(x, y), z = max(.44, 14 / V.u) * k; c.beginPath(); c.arc(p[0], p[1], z, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = z * .18; c.stroke(); A.tag(c, s, p[0], p[1], z * 1.35, '#fff'); };
-  const reticle = (x, y, k) => { const p = P(x, y), r = max(.62, 18 / V.u) * k; c.save(); c.strokeStyle = A.INK; for (const [w, col] of [[.2, A.INK], [.1, '#ffcf3d']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); for (let i = 0; i < 4; i++) { const a = i * PI / 2; c.moveTo(p[0] + cos(a) * r * .55, p[1] + sin(a) * r * .55); c.lineTo(p[0] + cos(a) * r * 1.4, p[1] + sin(a) * r * 1.4); } c.stroke(); } c.restore(); };
-  function strike(M, k, on) { // zona colpita dall'attrezzo della mossa k
-    const f = mine(M), u = my[k].u, t = f.t[u.i], Q = PART[t], q = pre.use[k]; if (!R.can(f, u.i) || !q) return; c.save(); c.globalAlpha = on ? 1 : .4; const F = 'rgba(255,90,77,.3)', L = '#ffb0a8', at = pre.at[k + 1]; let dx = u.x - q.x, dy = u.y - q.y; const l = len(dx, dy) || 1; dx /= l; dy /= l;
-    if (t === 'j') A.poly(c, A.ring(at.x, at.y, Q.r), F, L, .05); else if (t === 'm') A.poly(c, A.ring(q.x, q.y, 1.15), F, L, .05); else if (t === 'q') { c.globalAlpha *= .8; A.poly(c, A.ring(q.x, q.y, 1.3), 'rgba(93,255,155,.25)', '#5dff9b', .05); }
-    else if (Q.need === 'point') { const g = min(l, R.span(f, Q)), x = q.x + dx * g, y = q.y + dy * g, n = []; for (let i = 0; i <= 14; i++) { const w = i / 14; n.push(P(q.x + dx * g * w, q.y + dy * g * w, 1.7 * (1 - w) + 4 * w * (1 - w) * (t === 'o' ? 5 : 2.6))); } A.poly(c, A.ring(x, y, Q.r), F, L, .05); c.setLineDash([.2, .2]); c.beginPath(); n.forEach(p => c.lineTo(...p)); c.strokeStyle = '#ffcf3d'; c.lineWidth = .08; c.stroke(); }
-    else { const w = Math.atan2(dy, dx), far = min(R.span(f, Q), t === 'z' ? 7 : 99), half = t === 'D' ? 1.2 : max(.05, Math.acos(R.wide(f, Q))), g = Q.ray ? far * R.blocked(M.S, q.x, q.y, q.x + dx * far, q.y + dy * far) : far, n = [P(q.x, q.y)]; for (let i = 0; i <= 14; i++) { const a = w - half + half * 2 * i / 14; n.push(P(q.x + cos(a) * g, q.y + sin(a) * g)); } const blue = t === 'D'; c.save(); A.fence(c); A.poly(c, n, blue ? 'rgba(90,190,255,.28)' : F, blue ? '#8fd8ff' : L, .05); if (Q.ray) { c.strokeStyle = L; c.lineWidth = .05; c.setLineDash([.2, .16]); c.beginPath(); c.moveTo(...P(q.x, q.y)); c.lineTo(...P(q.x + dx * g, q.y + dy * g)); c.stroke(); } c.restore(); }
-    c.setLineDash([]); if (on && t !== 'D') for (const h of q.hit) { const p = P(h.x, h.y, 3.3); c.globalAlpha = 1; c.beginPath(); c.arc(p[0], p[1], .24, 0, 7); c.fillStyle = '#ff4d3d'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = .07; c.stroke(); A.tag(c, '!', p[0], p[1], .42); } c.restore();
-  }
-
-  // ---- telecamera: intera mentre si programma, più stretta sullo scontro
-  let camB = null; function camera(S, dt, snap) {
-    const busy = !['play', 'intro'].includes(S.turn.ph) || S.over, L = S.rob.filter(f => !f.deadTick || S.tick - f.deadTick < 40); let b = { x0: -.55, x1: R.W + .55, a: -.5, z: R.D + .4 }; if (busy && L.length) { b = { x0: min(...L.map(f => f.x)) - 4.2, x1: max(...L.map(f => f.x)) + 4.2, a: min(...L.map(f => f.y)) - 3.4, z: max(...L.map(f => f.y)) + 2.4 }; const w = b.x1 - b.x0, need = 13.5; if (w < need) { b.x0 -= (need - w) / 2; b.x1 += (need - w) / 2; } b.x0 = max(-1.5, b.x0); b.x1 = min(R.W + 1.5, b.x1); b.a = max(-1.4, b.a); b.z = min(R.D + 1, b.z); }
-    if (!camB || snap) camB = b; else { const k = 1 - Math.exp(-dt * 3); for (const i in b) camB[i] += (b[i] - camB[i]) * k; } st.look({ x0: camB.x0, x1: camB.x1, y0: Fy(camB.z), y1: Fy(camB.a, busy ? 1.6 : .9), mid: 1, pt: 42, pb: busy ? 12 : 74 }, R.W, dt, snap);
-  }
-
-  // ---- targhe in alto
-  function buildHud(M) {
-    const el = $('r-hud'), S = M.S; el.textContent = ''; el.classList.toggle('many', S.n > 2); hud = []; nm = M.pl.map(i => NET.t.pl[i].n); M.pl.forEach((_, k) => { const d = mk('div', undefined, 'r-tag' + (k === M.me ? ' me' : '')), v = mk('canvas'), p = mk('p'), s = mk('span', nm[k]), b = mk('b'), w = mk('i'); v.width = 64; v.height = 72; d.style.setProperty('--c', colOf(S, k)); p.append(s, b); d.append(v, p, w); el.append(d); hud.push({ d, v, b, w, sig: '' }); }); clock = mk('div', undefined, 'chip'); const q = mk('button', 'Esci'); q.onclick = () => APP.quit(); el.append(mk('div', undefined, 'sp'), clock, q);
-  }
-  function tags(M) {
-    const S = M.S, T = S.turn; hud.forEach((h, k) => { const f = S.rob[k], v = f.t.map((t, i) => t === '.' && f.max[i] === 0 ? null : f.hp[i] / (f.max[i] || 1)), pc = f.deadTick ? 0 : max(1, ceil(f.hp[1] / f.max[1] * 100)), ok = T.ph === 'play' && !f.deadTick && (f.ok || f.off), sig = v.map(q => q === null ? '-' : round(q * 20)).join() + pc + ok + f.deadTick + f.off; if (sig === h.sig) return; h.sig = sig; const x = h.v.getContext('2d'); x.clearRect(0, 0, 64, 72); A.chart(x, 32, 45, 1.05, v); h.b.className = f.deadTick || f.off || ok ? '' : 'pc'; put(h.b, f.deadTick ? 'KO' : f.off && T.ph === 'play' ? 'caldo' : ok ? '✓' : pc + '%'); h.w.style.setProperty('--v', pc + '%'); h.w.style.setProperty('--b', pc < 35 ? '#ff4d3d' : pc < 70 ? '#ffb703' : '#4be08a'); h.d.classList.toggle('ok', ok); h.d.classList.toggle('out', !!f.deadTick); });
-    const s = T.ph === 'play' ? ceil(T.t / 30) : 0, t = S.over ? 'Fine' : T.ph === 'play' ? String(s) : T.ph === 'go' ? (T.k + 1) + '/3' : '…', w = T.ph === 'play' ? 'Round ' + T.n : T.ph === 'go' ? 'Mossa' : ''; if (clock.dataset.s !== w + t) { clock.dataset.s = w + t; clock.textContent = ''; if (w) clock.append(mk('small', w)); clock.append(t); } clock.classList.toggle('hot', T.ph === 'play' && s <= 5 && planning(M)); if (T.ph === 'play' && s <= 5 && s !== lastK && open(M)) sound(800, 800, .07, .14, 'square'); lastK = s;
-  }
-  function names(S) { // nome e barra sopra ogni robot
-    if (S.over && !st.rep) return; for (const f of S.rob) { if (f.deadTick || f.jump) continue; const b = body(f.p), w = 48, x = max(28, min(W - 28, X(b.x))), y = max(58, Y(Fy(b.y, 3.55))), q = st.claim(nm[f.p].slice(0, 9).toUpperCase(), x, y - 5, 12, 0, 5); if (!q) continue; const h = y - 5 + q.d; c.font = '800 13px ' + A.FONT; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3.500; c.strokeStyle = A.INK; const s = nm[f.p].slice(0, 9).toUpperCase(); c.strokeText(s, q.x, h - 2); c.fillStyle = '#fff'; c.fillText(s, q.x, h - 2); const v = f.hp[1] / f.max[1]; c.fillStyle = A.INK; c.fillRect(q.x - w / 2 - 1.500, h, w + 3, 7); c.fillStyle = '#2a3350'; c.fillRect(q.x - w / 2, h + 1.500, w, 4); c.fillStyle = colOf(S, f.p); c.fillRect(q.x - w / 2, h + 1.500, w * v, 4);
-      const u = fx.find(e => e.k === 'icon' && e.p === f.p); if (u) { const k = min(1, (u.t0 - u.t) * 9), z = 34 * k, a = min(1, u.t * 4); c.globalAlpha = a; c.fillStyle = 'rgba(13,17,30,.85)'; c.beginPath(); c.arc(q.x + w / 2 + 17, h - 3, z * .56, 0, 7); c.fill(); c.strokeStyle = colOf(S, f.p); c.lineWidth = 2.500; c.stroke(); c.drawImage(pics(u.w, colOf(S, f.p)), q.x + w / 2 + 17 - z / 2, h - 3 - z / 2, z, z); c.globalAlpha = 1; } }
-  }
-  function tipFor(M) {
-    const S = M.S, T = S.turn, f = mine(M); if (st.rep) return 'Tocca per saltare'; if (S.over) return ''; if (!f) return T.ph === 'play' ? 'Stanno programmando le mosse' : ''; if (f.deadTick) return T.ph === 'play' ? 'Sei fuori. Gli altri stanno programmando' : ''; if (T.ph !== 'play') return ''; if (f.off) return 'Surriscaldato: questo round resti fermo'; if (f.ok || want) { const w = S.rob.filter(o => !o.deadTick && !o.ok && !o.off && o !== f).map(o => nm[o.p]); return w.length ? 'Aspettiamo ' + w.join(' e ') : ''; } if (drag) return '';
-    const a = my[cur], any = my.some(q => q.m || q.u); if (T.n > 3 && any) return ''; if (!a.m && !a.u) return 'Mossa ' + (cur + 1) + ': tocca dove andare o scegli un attrezzo'; if (a.u && PART[f.t[a.u.i]].need !== 'self' && !a.m) return 'Trascina il mirino. Per spostarti tocca il pavimento'; if (cur < 2 && !my[cur + 1].m && !my[cur + 1].u) return a.u ? 'Ora tocca la mossa ' + (cur + 2) : 'Aggiungi un attrezzo o passa alla mossa ' + (cur + 2); return T.n < 3 ? 'Quando sei a posto premi Pronto' : '';
-  }
-  function areas() { st.areas(bigS, box => { const h = $('r-hud'), q = $('r-ctl'); for (const e of h.children) if (e.className !== 'sp') box(e, h.offsetLeft, h.offsetTop); box($('r-tip')); if (q.offsetWidth) for (const e of q.children) box(e, q.offsetLeft, q.offsetTop); box(game.querySelector('.zout')); const t = $('toast'); if (t.parentNode === game) box(t, 0, 0, true); }); }
-  function cutFilm() { const k = st.rep.key; st.rep = null; endAt = 0; st.clear(); look = []; APP.finished(k); }
-  const clean = st.clear; st.clear = () => { clean(); fx = []; look = []; };
-
-  function draw(M, dt, frac) {
-    const S = M.S, T = S.turn, go = T.ph === 'go'; A.view.px = V.u * min(2, devicePixelRatio || 1); many = S.n; beat++; duty = go || S.over ? 2 : 1; const k = go ? T.k : -1, q = go ? (T.q + frac) / R.SL : 0; c.save(); A.crowd(c, W, HH, time); st.begin(dt); c.save(); c.translate(X(0), Y(0)); c.scale(V.u, V.u); A.floor(c, S.map); A.lively(c, S, time, k, q); const all = !st.rep && T.ph === 'play'; if (planning(M)) route(M);
-    const L = A.props(S, time, k, q); for (const h of R.MAPS[S.map].fire) { const on = h.k === k && q > .16 && q < .88; if (on) L.push({ y: h.y + .9, f() { for (let i = 0; i < 7; i++) A.flame(c, h.x - .9 + (i % 4) * .6, h.y - .8 + floor(i / 4) * 1.2, 1.9, time * 20 + i * 3, .42); } }); if (go && q > .16 && q < .2) sound(700, 200, .8, .1, 'n'); if (all || go && h.k >= k && !on) L.push({ y: -9, f() { badge(h, h.k, go && h.k === k); } }); } for (const h of R.MAPS[S.map].press) if (all || go && h.k >= k) L.push({ y: -9, f() { badge(h, h.k, go && h.k === k); } });
-    for (const m of S.mines) L.push({ y: m.y - .4, f() { A.mine(c, m, colOf(S, m.p), time); } }); for (const l of S.loot) L.push({ y: l.y, f() { const t = min(1, (S.tick + frac - l.at) / 22), x = l.x0 + (l.x - l.x0) * t, y = l.y0 + (l.y - l.y0) * t, h = 1.6 * (1 - t) + 4 * t * (1 - t) * 2.2; c.save(); if (t >= 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .55 + .25 * sin(time * 4); const p = P(l.x, l.y); c.drawImage(A.halo('#ffcf3d'), p[0] - 1, p[1] - .8, 2, 1.6); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; } c.translate(...P(x, y)); A.shadow(c, 0, 0, .5); A.loose(c, l.t, colOf(S, l.own), .9 + l.id + (1 - t) * 14, .35 + h, .9); c.restore(); } });
-    for (const f of S.rob) { const b = body(f.p); if (!f.deadTick && !st.rep && f.p === M.me && S.turn.ph === 'play') { A.poly(c, A.ring(b.x, b.y, 1.35 + .05 * sin(time * 4)), 'rgba(255,255,255,.1)', '#fff', .07); } L.push({ y: b.y + (f.jump ? 3 : 0), f() { drawBot(S, f, frac); } }); }
-    L.sort((a, b) => a.y - b.y); for (const o of L) o.f(c); flying(S, frac); effects(S, dt); c.restore(); const w = planning(M) && open(M) && my[cur].u, me = w && mine(M); if (w && PART[me.t[w.i]].need !== 'self' && R.can(me, w.i)) { c.save(); c.translate(X(0), Y(0)); c.scale(V.u, V.u); reticle(w.x, w.y, drag && drag.kind === 'aim' ? 1.15 : 1 + .06 * sin(performance.now() / 160)); c.restore(); } // il mirino sta sopra ai robot
-    st.sparks(dt); areas(); names(S); st.age(dt); st.bubbles(); st.balloons(i => { const o = S.rob[i]; return o ? { x: X(body(i).x), y: Y(Fy(body(i).y, 3.6)) } : null; }); st.blink(dt); c.restore();
-  }
-  const badge = (h, k, hot) => { const p = P(h.x, h.y); c.save(); c.globalAlpha = hot ? 1 : .85; A.tag(c, String(k + 1), p[0], p[1], .8, '#fff', hot ? '#ff3d3d' : '#20263a'); c.restore(); };
-
-  let last = 0; function frame(now) {
-    requestAnimationFrame(frame); const live = NET.match, dt = min(.05, (now - last) / 1000); last = now; if (st.rep && (!live || live.key !== st.rep.key)) st.rep = null; if (!live || game.hidden || !live.S.rob || !live.S.turn.all) return; NET.advance(); time = st.time += dt; if (st.rep && st.roll(dt)) return cutFilm(); const rep = st.rep, M = rep ? rep.M : live, S = M.S, T = S.turn; st.fit(); W = st.W; HH = st.H; let snap = false; const id = live.key + '.' + live.me;
-    if (key !== id) { key = id; st.fresh(); round_ = -1; pre = null; my = blank(); want = false; drag = null; endAt = 0; traySig = ''; big = { s: '', t: 0 }; $('r-how').hidden = true; if (S.rule && NET.local) setTimeout(() => { if (NET.match === M) APP.toast('Regola: ' + R.RULES[S.rule].name + '. ' + R.RULES[S.rule].info); }, 2400); if (VIEW.rot) APP.toast('Gira il telefono di lato'); buildHud(M); snap = true; }
-    if (T.ph === 'play' && round_ !== T.n && !rep) { start(M); $('r-how').hidden = true; } const f = mine(M), frac = M.quiet ? 0 : M.frac || 0; events(M); follow(S, frac, dt); const plan = planning(M), done = plan && (f.ok || want); game.classList.toggle('away', !plan); game.classList.toggle('wait', !!done); game.classList.toggle('idle', !plan || !!done); st.flags(); if (plan) { if (dirty || !pre) preview(M); sync(M); tray(M); } camera(S, dt, snap);
-    big.t -= dt; let b = big.t > 0 ? big.s : ''; if (rep) b = 'Il round decisivo'; else if (NET.seeking) b = 'Mi ricollego agli altri…'; else if (NET.lost && !NET.host) b = 'Chi ospita non risponde: tra poco si continua'; else if (M.quiet) b = 'Recupero la partita…'; else if (S.over) { const w = S.ranks.indexOf(0), won = M.me >= 0 && S.ranks[M.me] === 0; b = S.tie ? 'Pareggio!' : won ? S.mode === 't' ? 'Avete vinto!' : 'Hai vinto!' : S.mode === 't' ? 'Vince la squadra ' + (S.rob[w].team ? 'blu' : 'rossa') + '!' : 'Vince ' + nm[w] + '!'; } else if (T.ph === 'intro') b = S.rule && S.tick > 27 ? R.RULES[S.rule].name : R.MAPS[S.map].name; if (rep && rep.hold <= 0 || drag || !$('toast').hidden) b = ''; put($('r-big'), b); bigS = b;
-    const ts = $('toast'), tip = b || !ts.hidden && ts.parentNode === game || !$('r-how').hidden ? '' : tipFor(M); put($('r-tip'), tip); $('r-tip').hidden = !tip; draw(M, dt, frac); tags(M); if (S.over && !rep) { endAt = endAt || now; if (now - endAt > 2400 && !M.shown) { M.shown = 1; if (st.film(M)) return; } if (now - endAt > 4300) { endAt = 0; APP.finished(M.key); } }
-  }
-  requestAnimationFrame(frame); return { X, Y, V, st, Fy, get my() { return my; }, get cur() { return cur; }, get pre() { return pre; } };
-})();
-
-</script><script>
-// Robot Wars: officina e ciò che la sala chiede al gioco.
+// L'officina: qui si monta il robot. Ne restano salvati tre.
 const RED = (() => {
   const R = RSIM, A = RART, { PART } = R, NEW = 'robot3', $v = $('r-view'), good = s => typeof s === 'string' && s.length === R.LEN && [...s].every((t, i) => t === '.' ? i > 1 : Object.hasOwn(PART, t) && PART[t].cat === R.KIND[i]);
   let slots = store.get(NEW, null); if (!Array.isArray(slots) || slots.length !== 3 || !slots.every(good)) slots = [0, 1, 7].map(i => R.PRESETS[i].s); let slot = store.get('slotR', 0); if (![0, 1, 2].includes(slot)) slot = 0;
@@ -3568,55 +3061,29 @@ const RED = (() => {
   const NAMES = { 0: 'Base', 1: 'Busto', 2: 'Braccio sinistro', 3: 'Braccio destro', 4: 'Spalle', 5: 'Testa', 6: 'Modulo', 7: 'Modulo' }, LEFT = [5, 3, 0, 6], RIGHT = [4, 2, 1, 7]; // il suo braccio destro sta alla nostra sinistra
   function put(s, log = true) { if (s === cur()) return; if (log) hist.push(cur()); if (hist.length > 60) hist.shift(); slots[slot] = s; store.set(NEW, slots); draw(); }
   function set(i, t) { let s = [...cur()]; if (i > 5 && t !== '.' && s[13 - i] === t) s[13 - i] = s[i]; s[i] = t; s = s.join(''); const q = R.check(s), p = R.check(cur()); if (q.w > q.load && q.w > p.w) APP.toast('Troppo pesante: ' + q.w + ' su ' + q.load); put(s); }
-  const facts = t => { const Q = PART[t], L = ['peso ' + Q.w]; if (Q.hp) L.push('vita ' + Q.hp); if (Q.load) L.push('regge ' + Q.load); if (Q.gain) L.push('energia ' + Q.gain); if (Q.e) L.push('costa ' + Q.e); if (Q.heat) L.push('calore ' + Q.heat); if (Q.dmg) L.push('danno ' + Q.dmg + (t === 'z' ? ' per razzo' : '')); return L.join(', '); };
   function paint() { // il robot sulla pedana, che si gira col dito
     const ed = $('r-ed'); if (ed.hidden) return; const w = $v.clientWidth, h = $v.clientHeight, d = min2(), c = $v.getContext('2d'); if (!w || !$('r-sock').firstChild) return; if ($v.width !== round(w * d) || $v.height !== round(h * d)) { $v.width = round(w * d); $v.height = round(h * d); } c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); const x = w / 2, y = h * .86, z = Math.min(h * .8, (w - 2 * $('r-sock').firstChild.offsetWidth) * 1.6, 440), u = z / 3.5; c.fillStyle = '#1b2240'; c.beginPath(); c.ellipse(x, y + 6, u * 2, u * .92, 0, 0, 7); c.fill(); c.fillStyle = '#39446b'; c.beginPath(); c.ellipse(x, y, u * 2, u * .92, 0, 0, 7); c.fill(); c.strokeStyle = '#29e0ff'; c.lineWidth = 3; c.stroke(); c.strokeStyle = '#ffffff22'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, u * 1.4, u * .64, 0, 0, 7); c.stroke();
     const t = performance.now() / 1000, b = Math.sin(t * 2) * .05, act = i => sel === i ? -.45 + Math.sin(t * 3) * .12 : -.2; A.portrait(c, cur(), HUE[0], x, y, z, { f: turn, a: turn, p: .5, t: t, la: { a: -.08 + b, b: act(2) }, ra: { a: -.08 - b, b: act(3) }, hy: Math.sin(t * .9) * .15 });
   }
-  const round = Math.round, min2 = () => Math.min(2, devicePixelRatio || 1), tick = () => { if ($('r-ed').hidden) { anim = 0; return; } paint(); anim = CALM.matches ? 0 : requestAnimationFrame(tick); };
+  const { round, max, floor } = Math, min2 = () => Math.min(2, devicePixelRatio || 1), tick = () => { if ($('r-ed').hidden) { anim = 0; return; } paint(); anim = CALM.matches ? 0 : requestAnimationFrame(tick); };
   $v.onpointerdown = e => { spin = { x: VIEW.pt(e).x, t: turn }; try { $v.setPointerCapture(e.pointerId); } catch {} }; $v.onpointermove = e => { if (spin) { turn = spin.t + (VIEW.pt(e).x - spin.x) * .012; if (!anim) paint(); } }; $v.onpointerup = $v.onpointercancel = () => { spin = null; };
-  const alt = () => APP.editing === 's' && GIOCHI.s; // l'officina serve anche a Rissa Robot, dove i pezzi si comportano in un altro modo
   let sig = ''; function draw() {
     const ed = $('r-ed'); if (ed.hidden) return; const s = cur(), q = R.check(s); [...$('r-slots').children].forEach((b, i) => { b.classList.toggle('on', i === slot); b.setAttribute('aria-pressed', i === slot); });
-    $('r-sock').textContent = ''; for (const side of [LEFT, RIGHT]) { const box = mk('div'); for (const i of side) { const t = s[i], b = mk('button', undefined, i === sel ? 'on' : ''), d = mk('div'); b.setAttribute('aria-pressed', i === sel); d.append(mk('small', NAMES[i]), t === '.' ? 'niente' : PART[t].name); if (t === '.') { b.classList.add('no'); b.append(mk('span')); } else b.append(A.icon(t, 48, HUE[0])); b.append(d); b.onclick = () => { sel = i; if (i === 4 || i > 5) { if (Math.cos(turn) > -.2) turn = PI - .6; } else if (Math.cos(turn) < 0) turn = -.5; draw(); }; box.append(b); } $('r-sock').append(box); }
-    const kind = R.KIND[sel], now = s[sel], e = $('r-info'); e.textContent = ''; e.append(mk('strong', now === '.' ? NAMES[sel] + ': niente' : PART[now].name), now === '.' ? 'Questo posto è libero: si risparmia peso.' : alt() ? alt().parts[now] : PART[now].info); if (now !== '.' && !alt()) e.append(mk('em', facts(now)[0].toUpperCase() + facts(now).slice(1)));
+    $('r-sock').textContent = ''; for (const side of [LEFT, RIGHT]) { const box = mk('div'); for (const i of side) { const t = s[i], b = mk('button', undefined, i === sel ? 'on' : ''), d = mk('div'); b.setAttribute('aria-pressed', i === sel); d.append(mk('small', NAMES[i]), mk('b', t === '.' ? 'niente' : SHORT[t] || PART[t].name)); if (t === '.') { b.classList.add('no'); b.append(mk('span')); } else b.append(A.icon(t, 48, HUE[0])); b.append(d); b.onclick = () => { sel = i; if (i === 4 || i > 5) { if (Math.cos(turn) > -.2) turn = PI - .6; } else if (Math.cos(turn) < 0) turn = -.5; draw(); }; box.append(b); } $('r-sock').append(box); } for (const e of $('r-sock').querySelectorAll('b')) { const l = e.parentNode.clientWidth; if (e.offsetWidth > l) e.style.fontSize = max(12, floor(16 * l / e.offsetWidth * 10) / 10) + 'px'; } // i nomi lunghi si stringono, mai tagliati
+    const kind = R.KIND[sel], now = s[sel], e = $('r-info'); e.textContent = ''; e.append(mk('strong', now === '.' ? NAMES[sel] + ': niente' : PART[now].name), now === '.' ? 'Questo posto è libero: si risparmia peso.' : GIOCHI.s.parts[now]);
     const pal = $('r-pal'), k = kind + sel; if (sig !== k + s) { const keep = sig[0] === kind ? pal.scrollTop : 0; sig = k + s; pal.textContent = ''; const add = (t, name) => { const b = mk('button', undefined, now === t ? 'on' : ''); b.setAttribute('aria-pressed', now === t); if (t === '.') { b.innerHTML = '<svg width="44" height="54" viewBox="0 0 44 54"><path d="M12 17l20 20M32 17L12 37" stroke="#ff8a7d" stroke-width="5" stroke-linecap="round"/></svg>'; b.append(name); } else b.append(A.icon(t, 54, HUE[0]), SHORT[t] || name, mk('em', String(PART[t].w))); b.onclick = () => set(sel, t); pal.append(b); }; if (sel > 1) add('.', 'Niente'); for (const t in PART) if (PART[t].cat === kind) add(t, PART[t].name); pal.scrollTop = keep; }
-    const st = $('r-stat'); st.textContent = ''; const bar = (n, v, m, txt, col) => { const d = mk('div'), p = mk('p', n), i = mk('i'); p.append(mk('b', txt)); i.style.setProperty('--v', Math.max(0, Math.min(100, v / m * 100)) + '%'); if (col) i.style.setProperty('--b', col); d.append(p, i); st.append(d); }; const load = PART[s[0]].load, f = R.create([R.check(s).w <= load ? s : R.PRESETS[0].s, s], 1).rob[1]; bar('Peso', q.w, load, q.w + ' su ' + load, q.w > load ? '#ff4d3d' : '#ffcf3d'); if (alt()) alt().bars(R.check(s).w <= load ? s : R.PRESETS[0].s, bar); else { bar('Energia a round', f.gain, 10, String(f.gain)); bar('Vita', R.total(f), 560, String(round(R.total(f))), '#4be08a'); bar('Velocità', R.reach(f), 7, R.reach(f).toFixed(1).replace('.', ','), '#b07bff'); }
+    const st = $('r-stat'); st.textContent = ''; const bar = (n, v, m, txt, col) => { const d = mk('div'), p = mk('p', n), i = mk('i'); p.append(mk('b', txt)); i.style.setProperty('--v', Math.max(0, Math.min(100, v / m * 100)) + '%'); if (col) i.style.setProperty('--b', col); d.append(p, i); st.append(d); }; const load = PART[s[0]].load; bar('Peso', q.w, load, q.w + ' su ' + load, q.w > load ? '#ff4d3d' : '#ffcf3d'); GIOCHI.s.bars(q.w <= load ? s : R.PRESETS[0].s, bar);
     const m = $('r-msg'); m.textContent = q.err || 'Pronto a combattere'; m.className = q.err ? 'bad' : ''; if (!anim) tick();
   }
   const PI = Math.PI; for (let i = 0; i < 3; i++) { const b = mk('button', String(i + 1)); b.setAttribute('aria-label', 'Robot ' + (i + 1)); b.onclick = () => { slot = i; hist = []; store.set('slotR', i); draw(); }; $('r-slots').append(b); }
   $('r-preset').append(new Option('Modelli…', '')); R.PRESETS.forEach((p, i) => $('r-preset').append(new Option(p.name, i))); $('r-preset').onchange = e => { if (e.target.value) put(R.PRESETS[e.target.value].s); e.target.value = ''; };
   $('r-dice').onclick = () => { const by = c => Object.keys(PART).filter(t => PART[t].cat === c), any = l => l[Math.floor(Math.random() * l.length)]; for (;;) { const s = [...R.KIND].map((k, i) => any(i === 7 || i === 4 ? [...by(k), '.'] : by(k))).join(''); if (R.check(s).ok) return put(s); } };
-  $('r-try').onclick = () => APP.tryOut(alt() ? 's' : 'r'); $('r-edBack').onclick = () => { if (!R.check(cur()).ok) APP.toast('Robot non valido: useresti lo Spaccatutto'); APP.edited(); }; $('r-undo').onclick = () => { if (hist.length) put(hist.pop(), false); }; addEventListener('resize', () => draw());
+  $('r-try').onclick = () => APP.tryOut('s'); $('r-edBack').onclick = () => { if (!R.check(cur()).ok) APP.toast('Robot non valido: useresti lo Spaccatutto'); APP.edited(); }; $('r-undo').onclick = () => { if (hist.length) put(hist.pop(), false); }; addEventListener('resize', () => draw());
   return { draw, setup, get slot() { return slot; }, get cur() { return cur(); } };
 })();
 
-Object.assign(GIOCHI.r, {
-  root: 'r-game', editor: 'r-ed', noun: 'robot', tint: '#2fe0d0', draw: () => RED.draw(), mine: () => RED.setup(), info: 'Monti un robot pezzo per pezzo e lo mandi nell’arena. Tutti programmano 3 mosse di nascosto, poi partono insieme.',
-  how: ['In officina scegli base, busto, braccia, spalle, testa e moduli. Il limite è il peso che la base regge.', 'A ogni round hai 25 secondi per programmare 3 mosse. Per ognuna tocca dove andare, scegli un attrezzo e trascina il mirino.', 'Poi tutti si muovono insieme: conta indovinare dove saranno gli altri. Se non ti disturba nessuno, arrivi dove vedi la sagoma.', 'I pezzi colpiti si staccano. Un braccio perso è un’arma in meno, e chi ci passa sopra se lo monta. Da dietro si fa più male.', 'Ogni azione costa energia e gli attrezzi scaldano: a 100 di calore resti fermo un round.', 'Vinci se distruggi il busto degli altri o li butti nella fossa. I numeri su griglie e presse dicono in quale mossa scattano.'],
-  check: () => RSIM.check(RED.cur), // ok, err: si può giocare con la costruzione scelta?
-  state() { const c = RSIM.check(RED.cur); return `Robot ${RED.slot + 1} attivo: peso ${c.w} su ${c.load}` + (c.ok ? `, energia ${c.gain} a round.` : '. Non è valido, quindi giocheresti con lo Spaccatutto.'); },
-  sig: () => RED.slot + RED.cur, // cambia quando cambia qualcosa che la sala mostra
-  before(e, rule) { // con la regola "solo corpo a corpo" si vede come diventa il robot
-    if (rule !== 3) return false; const s = this.entry(3); if (s === RED.setup()) return false; const v = mk('canvas'), x = v.getContext('2d'); v.width = 360; v.height = 340; v.style.cssText = 'width:180px;height:170px'; x.scale(2, 2); RART.portrait(x, s, RART.COL[0], 90, 146, 134); e.append(mk('h3', 'Le tue armi da lontano diventano martelli'), v); return true;
-  },
-  numbers(n, li) { // n = numeri di ogni giocatore in questo gioco, li(titolo, giocatore, testo) aggiunge una riga
-    const top = f => n.map((_, i) => i).sort((a, b) => f(n[b]) - f(n[a]))[0], per = v => String(Math.round(v * 10) / 10).replace('.', ',') + '%';
-    let i = top(q => q.b); if (n[i].b > 0) li('Mossa migliore', i, 'via ' + per(n[i].b) + ' di un robot' + (n[i].k ? ' con ' + RSIM.PART[n[i].k].name : ''));
-    i = top(q => q.s ? q.h / q.s * Math.min(1, q.s / 6) : 0); if (n[i].h) li('Mira migliore', i, n[i].h + (n[i].h === 1 ? ' mossa' : ' mosse') + ' a segno su ' + Math.max(n[i].s, n[i].h));
-    i = top(q => q.r); if (n[i].r) li('Smontatore', i, n[i].r + (n[i].r === 1 ? ' pezzo staccato' : ' pezzi staccati'));
-    i = top(q => q.o); if (n[i].o) li('Rottamatore', i, n[i].o + ' robot fuori gioco');
-    i = top(q => q.d); if (n[i].d > 0) li('Più danni', i, n[i].d < 100 ? 'in tutto ' + per(n[i].d) + ' di un robot' : per(n[i].d / 100).replace('%', '') + ' robot interi demoliti');
-  },
-  cover(x, w, h) { // i robot schierati nell'arena, col proprio in prima fila
-    x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); RART.crowd(x, w, h, 0); const u = Math.max(w / 15, h / 6.4), n = w / h > 3.4 ? 5 : w / h > 1.9 ? 3 : 2, L = [RED.setup(), ...RSIM.PRESETS.map(p => p.s).filter(s => s !== RED.setup())]; x.save(); x.translate(w / 2 - 11 * u, h * .8 - 8.6 * u * RART.SP); x.scale(u, u); RART.floor(x, 0); x.restore(); const z = Math.min(h * .82, w / n * 1.1);
-    const spot = [0, -1, 1, -2, 2]; for (let i = n - 1; i >= 0; i--) { const k = n === 2 ? i ? .5 : -.5 : spot[i], big = i ? .86 : 1; RART.portrait(x, L[i % L.length], RART.COL[i % 4], w / 2 + k * w / (n + .1), h * (i ? .86 : .94), z * big, { f: -k * .55, a: -k * .75, p: .4 + i, la: { b: -.5, a: -.2 }, ra: { b: -.3, a: -.1 } }); } x.restore();
-  }
-});
-
-</script>
-<script>
-// Rissa Robot: la partita sullo schermo. Le regole stanno in sim.js, i robot li disegna RART (robot/draw.js) visti di lato, palco e scritte sono quelli comuni.
+</script><script>
+// Rissa Robot: la partita sullo schermo. Le regole stanno in sim.js, i robot li disegna RART (robot.js) visti di lato, palco e scritte sono quelli comuni.
 // Regola di casa: si deve capire cosa succede. Sfondo calmo, un solo effetto per colpo, lo schermo trema solo per i colpi forti, scritte solo per le cose importanti.
 const SGAME = (() => {
   const R = SSIM, A = RART, K = R.KEYS, { sin, cos, min, max, abs, floor, ceil, round, PI, atan2, exp, hypot, random } = Math, INK = A.INK, sound = SOUND.play, game = $('s-game'), cv = $('s-cv'), { F0, F1, BOX } = R, MID = (F0 + F1) / 2, ZR = 1.3; // ZR: quanto sono disegnati grandi i robot
@@ -3822,13 +3289,12 @@ const SGAME = (() => {
   return { st, X, Y, cover, learn() { ask = true; NET.train(1, 's', 'd', true); }, get les() { return les; }, get mask() { return mask(); }, get cur() { return cur; } };
 })();
 
-</script>
-<script>
-// Rissa Robot: cosa ne dicono la casa e la sala. L'officina e i robot salvati sono quelli di Robot Wars.
+</script><script>
+// Rissa Robot: cosa ne dicono la casa e la sala. L'officina dove si montano i robot è in officina.js.
 Object.assign(GIOCHI.s, {
-  root: 's-game', editor: 'r-ed', noun: 'robot', tint: '#ff7a4d', draw: () => RED.draw(), mine: () => RED.setup(), info: 'In prova: rissa dal vivo su un’isola sospesa. Più colpi prendi, più voli lontano: vince chi butta fuori gli altri.',
+  root: 's-game', editor: 'r-ed', noun: 'robot', tint: '#ff7a4d', draw: () => RED.draw(), mine: () => RED.setup(), info: 'Monti un robot pezzo per pezzo e lo mandi in una rissa dal vivo su un’isola sospesa. Più colpi prendi, più voli lontano: vince chi butta fuori gli altri.',
   learn: () => SGAME.learn(), levels: ['Facili', 'Medi', 'Difficili'], level(v) { if (v !== undefined) { SBOT.lv = v; store.set('lvS', v); } return SBOT.lv; },
-  how: ['Si usano gli stessi robot di Robot Wars, ma qui non ci sono turni: si gioca tutti insieme, dal vivo. “Impara in un minuto” ti spiega i comandi uno alla volta.', 'Ogni colpo alza la percentuale che vedi sopra il robot. Più è alta, più si vola lontano: sotto l’80% di solito resti sull’isola, sopra il 100% un colpo forte può buttarti fuori. Perdi una vita solo se esci dallo schermo, e ne hai 3.', 'Col pollice sinistro muovi la levetta. A destra ci sono quattro pulsanti: Salto (anche una seconda volta in aria), Colpo, Arma e Scudo.', 'Colpo è il braccio con martello, sega, ribaltatore o scudo; se non ne hai, è un pugno. La levetta sceglie dove: davanti, in su o in giù. Tenuto premuto si carica: è il modo per buttare fuori gli altri.', 'Arma è l’altro braccio: mira da sola al nemico nella direzione della levetta, poi si ricarica. Alza la percentuale ma spinge poco. Con due armi a distanza si alternano.', 'Chi carica un colpo forte lampeggia di bianco e si vede la zona dove arriverà: spostati o para.', 'Scudo apre una bolla che para tutto tranne la pinza, a terra e in aria, e chi ti colpisce da vicino resta sbilanciato. L’arco verde dice quanto ne resta. Con la bolla aperta, un colpetto di levetta di lato ti fa rotolare via.', 'Fuori dall’isola Scudo fa uno scatto per rientrare. Vicino al bordo ti aggrappi da solo.', 'Colpendo si carica la super mossa, che dipende dalle spalle del robot. Quando è pronta compare un pulsante in più.', 'I pezzi colpiti si staccano e tornano da soli dopo 8 secondi. Ogni tanto scende una cassa: verde ripara, viola dà potenza.', 'Dopo 4 minuti vince chi ha più vite. Se siete pari c’è la morte improvvisa: 300% a testa e bombe dal cielo.', 'Al computer: A e D per muoverti, W e S per scegliere su e giù, Spazio salto, J colpo, K arma, L super mossa, Maiusc scudo.'],
+  how: ['In officina monti il tuo robot: base, busto, braccia, spalle, testa e due moduli. Il limite è il peso che la base regge. Poi si gioca tutti insieme, dal vivo. “Impara in un minuto” ti spiega i comandi uno alla volta.', 'Ogni colpo alza la percentuale che vedi sopra il robot. Più è alta, più si vola lontano: sotto l’80% di solito resti sull’isola, sopra il 100% un colpo forte può buttarti fuori. Perdi una vita solo se esci dallo schermo, e ne hai 3.', 'Col pollice sinistro muovi la levetta. A destra ci sono quattro pulsanti: Salto (anche una seconda volta in aria), Colpo, Arma e Scudo.', 'Colpo è il braccio con martello, sega, ribaltatore o scudo; se non ne hai, è un pugno. La levetta sceglie dove: davanti, in su o in giù. Tenuto premuto si carica: è il modo per buttare fuori gli altri.', 'Arma è l’altro braccio: mira da sola al nemico nella direzione della levetta, poi si ricarica. Alza la percentuale ma spinge poco. Con due armi a distanza si alternano.', 'Chi carica un colpo forte lampeggia di bianco e si vede la zona dove arriverà: spostati o para.', 'Scudo apre una bolla che para tutto tranne la pinza, a terra e in aria, e chi ti colpisce da vicino resta sbilanciato. L’arco verde dice quanto ne resta. Con la bolla aperta, un colpetto di levetta di lato ti fa rotolare via.', 'Fuori dall’isola Scudo fa uno scatto per rientrare. Vicino al bordo ti aggrappi da solo.', 'Colpendo si carica la super mossa, che dipende dalle spalle del robot. Quando è pronta compare un pulsante in più.', 'I pezzi colpiti si staccano e tornano da soli dopo 8 secondi. Ogni tanto scende una cassa: verde ripara, viola dà potenza.', 'Dopo 4 minuti vince chi ha più vite. Se siete pari c’è la morte improvvisa: 300% a testa e bombe dal cielo.', 'Al computer: A e D per muoverti, W e S per scegliere su e giù, Spazio salto, J colpo, K arma, L super mossa, Maiusc scudo.'],
   parts: {
     w: 'La base più veloce a terra.', c: 'Lenta ma pesante: voli meno lontano.', r: 'Due salti in aria, e dai fianchi dell’isola salta ancora.', h: 'Scivola, e tenendo premuto Salto plana.', g: 'Il salto più alto, e i colpi da vicino fanno più male.',
     n: 'Equilibrato.', k: 'Ogni colpo alza meno la percentuale, e voli un po’ meno.', e: 'La super mossa si carica più in fretta.', l: 'Passo più svelto.',
@@ -3839,8 +3305,8 @@ Object.assign(GIOCHI.s, {
     N: 'Passo più veloce.', Y: 'La super mossa si carica più in fretta.', X: 'Le armi si ricaricano più in fretta.', Z: 'I pezzi si staccano più tardi.', J: 'Voli meno lontano.'
   },
   bars(s, bar) { const f = SSIM.create([s, s], 1).rob[0], n = v => v.toFixed(1).replace('.', ','), jp = f.jp * f.jp / 90; bar('Velocità', f.sp, 14, n(f.sp), '#b07bff'); bar('Salto', jp, 4.5, n(jp), '#4be08a'); bar('Stabilità', f.wt - 60, 80, Math.round(f.wt), '#6fcfff'); },
-  check: () => GIOCHI.r.check(), sig: () => RED.slot + RED.cur,
-  state() { const c = RSIM.check(RED.cur); return `Robot ${RED.slot + 1} attivo` + (c.ok ? '. È lo stesso di Robot Wars.' : ', ma non è valido: giocheresti con lo Spaccatutto.'); },
+  check: () => RSIM.check(RED.cur), sig: () => RED.slot + RED.cur,
+  state() { const c = RSIM.check(RED.cur); return `Robot ${RED.slot + 1} attivo` + (c.ok ? `: peso ${c.w} su ${c.load}.` : ', ma non è valido: giocheresti con lo Spaccatutto.'); },
   numbers(n, li) {
     const top = f => n.map((_, i) => i).sort((a, b) => f(n[b]) - f(n[a]))[0], per = v => String(Math.round(v * 10) / 10).replace('.', ',') + '%';
     let i = top(q => q.b); if (n[i].b > 0) li('Colpo migliore', i, '+' + per(n[i].b) + (n[i].k ? ' con ' + (n[i].k === '!' ? 'la super mossa' : n[i].k === 'P' ? 'un lancio' : n[i].k === '.' ? 'un pugno' : RSIM.PART[n[i].k].name) : ''));
@@ -8646,7 +8112,7 @@ const K3 = (() => {
   function draw(S, k, dt, o = {}) { // o = { me, err, back, vista }
     if (!R || perso || !pi) return; if (!GA || GA.n !== S.kar.length) karts(S); ritmo(); dt = min(dt, .1); const t = tempo += dt; U.uT.value = t; tema(pi.te); const me = clamp(o.me | 0, 0, GA.n - 1), io = S.kar[me]; ef.no = ef.fn = ef.bn = ef.tn = 0; for (const c in ef.cose) ef.cose[c].n = 0;
     for (const fn of pi.anime) fn(t);
-    if (pi.mC) { let a = 0, b = 0; for (let j = 0; j < pi.casse.length; j++) { const c = pi.casse[j], v = pi.scala[j] = S.casse[j] ? 0 : min(1, pi.scala[j] + dt * 2.6), s = v <= 0 ? 0 : v < 1 ? v * (1 + .9 * sin(v * PI)) : 1; if (!s || !vicino(c.x, c.z, 170)) continue; mS.set(s, s, s); pi.mC.setMatrixAt(a++, posa(mM, c.x, c.y + .95 + sin(t * 2.2 + c.f) * .13, c.z, sin(t * 1.1 + c.f) * .16, t * 1.5 + c.f, 0)); if (vicino(c.x, c.z, 45)) pi.mCb.setMatrixAt(b++, mM); } mS.set(1, 1, 1); pi.mC.count = a; pi.mCb.count = b; pi.mC.visible = a > 0; pi.mCb.visible = b > 0; pi.mC.instanceMatrix.needsUpdate = pi.mCb.instanceMatrix.needsUpdate = true; }
+    if (pi.mC) { let a = 0, b = 0; for (let j = 0; j < pi.casse.length; j++) { const c = pi.casse[j], v = pi.scala[j] = S.casse[j] ? 0 : min(1, pi.scala[j] + dt * 2.6), s = v <= 0 ? 0 : v < 1 ? v * (1 + .9 * sin(v * PI)) : 1; if (!s || !vicino(c.x, c.z, 170)) continue; mS.set(s * 1.22, s * 1.22, s * 1.22); pi.mC.setMatrixAt(a++, posa(mM, c.x, c.y + 1.1 + sin(t * 2.2 + c.f) * .13, c.z, sin(t * 1.1 + c.f) * .16, t * 1.5 + c.f, 0)); if (vicino(c.x, c.z, 45)) pi.mCb.setMatrixAt(b++, mM); } mS.set(1, 1, 1); pi.mC.count = a; pi.mCb.count = b; pi.mC.visible = a > 0; pi.mCb.visible = b > 0; pi.mC.instanceMatrix.needsUpdate = pi.mCb.instanceMatrix.needsUpdate = true; }
     for (let p = 0; p < GA.n; p++) corri(GA.K[p], S.kar[p], k, dt, o.err && o.err[p], p === me);
     for (const c of S.cose) { const m = ef.cose[c.t], w = (c.v || 0) * (k - 1) / 60, x = c.x + c.hx * w, z = c.z + c.hz * w, g = atan2(c.hx, c.hz); if (!m) continue; const r = vicino(x, z, 60); ombraMobile(x, c.y + .07, z, c.hx, c.hz, .75, .75, 0, 0, 0, .4); if (c.t === 'b') appoggia(m, x, c.y + (c.v ? 0 : .02), z, c.v ? c.q * .3 : 0, c.id * 2.1, 1.05, 0); else if (c.t === 'p') { appoggia(m, x, c.y + .64, z, c.q * .28, g, 1.08, 0); if (r && random() < dt * 20) sp(x - c.hx * .5, c.y + .2, z - c.hz * .5, ra(.6), .6, ra(.6), .4, .16, .5, pi.pol, .6, 5, 0, 2); } else { appoggia(m, x, c.y + .72 + sin(t * 9) * .05, z, 0, g, 1.2, t * 4); if (ef.fn < 24) { const n = ef.fn++; scrivi(ef.fiamma, 'iA', n, x - c.hx * .75, c.y + .72, z - c.hz * .75, 0); scrivi(ef.fiamma, 'iB', n, 1, .5, .1, g); scrivi(ef.fiamma, 'iC', n, .6, 1.3, 0); } if (r && random() < dt * 40) sp(x - c.hx * 1.4, c.y + .7, z - c.hz * 1.4, ra(.7), .4, ra(.7), .55, .22, .62, TINTE.fumo, .7, 5, -.5, 2); } }
     for (const n in ef.cose) { const c = ef.cose[n]; c.a.count = c.b.count = c.n; c.a.visible = c.b.visible = c.n > 0; if (c.n) c.a.instanceMatrix.needsUpdate = true; } let n = 0; for (const s of ef.sa) if (s.v > 0) { s.v -= dt * 2.6; scrivi(ef.saetta, 'iA', n++, s.x + (s.v > .5 ? ra(.3) : 0), s.y, s.z, clamp(s.v * 1.6, 0, 1)); } copieA(ef.saetta, n); copieA(ef.fiamma, ef.fn); copieA(ef.bolla, ef.bn); copieA(ef.targa, ef.tn);

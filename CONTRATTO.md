@@ -1,7 +1,7 @@
 # CovoHub: come è fatto e cosa deve offrire un gioco
 
 CovoHub è un sito statico in JavaScript semplice, senza librerie (a parte `peerjs.min.js` per la rete). Ospita più giochi:
-**Castle smashers** (cartella `castle/`), **Robot Wars** (cartella `robot/`), a turni, e **Rissa Robot** (cartella `rissa/`), dal vivo. Una sola stanza col codice per tutti i giochi, fino a 4 persone.
+**Castle smashers** (cartella `castle/`), a turni, **Rissa Robot** (cartella `rissa/`) e **Covo Kart** (cartella `kart/`), dal vivo. Una sola stanza col codice per tutti i giochi, fino a 4 persone.
 
 ## File
 
@@ -13,7 +13,7 @@ CovoHub è un sito statico in JavaScript semplice, senza librerie (a parte `peer
 | `p2p.js`, `peerjs.min.js`, `store.js` | collegamento diretto e di riserva, memoria del browser | hub |
 | `giochi.js` | registro dei giochi (`GIOCHI`) e formato degli incontri | hub |
 | `stage.js` | palco comune a ogni partita: telecamera, zoom, suoni, particelle, scritte che non si coprono, reazioni, replay | comune: chi lo cambia avvisa e non rompe l'altro gioco |
-| `castle/*`, `robot/*`, `rissa/*` | un gioco ciascuno: `sim.js` motore, `draw.js` disegni, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` officina, un `.html` e un `.css` propri | il gioco |
+| `castle/*`, `rissa/*`, `kart/*` | un gioco ciascuno: `sim.js` motore, `draw.js` disegni, `gioco.js` iscrizione per la rete, `game.js` partita, `app.js` officina, un `.html` e un `.css` propri | il gioco |
 
 `node build.js` mette tutto dentro `index.html` (mai modificarlo a mano): va rifatto prima di ogni prova e di ogni commit.
 
@@ -52,7 +52,7 @@ Campi di `S` letti da rete e palco: `tick`; `W` larghezza del campo; `turn = { p
 
 - `ok(u, a, b)` il comando arrivato da fuori è accettabile? (interi già controllati)
 - `shot(u)` il comando può lanciare qualcosa? (prima si salva un'istantanea per il replay)
-- `cut(S)` facoltativa: vero nel tick in cui salvare l'istantanea per il replay, quando il momento buono non coincide con un comando (Robot Wars: un attimo prima che partano le mosse)
+- `cut(S)` facoltativa: vero nel tick in cui salvare l'istantanea per il replay, quando il momento buono non coincide con un comando
 - `valid(s)`, `spare()`, `fix(s, regola)`, `entry(regola)`: costruzione valida?, una di riserva a caso, adattata alla regola, quella che porto io. Una costruzione è un testo di al massimo 240 caratteri.
 - `create(costruzioni, seme, mappa, regola, modo)` → `S`. Nel modo `'t'` la squadra è `posto % 2`: posti 0 e 2 contro 1 e 3.
 - `bot(S, posto, B, eta, add)` chiamata a ogni tick nel turno di un bot; `B` è memoria per quel turno e quel posto (con `turn.all` è chiamata una volta per ogni bot che deve decidere), `add(azione, a, b)` manda un comando.
@@ -92,4 +92,4 @@ Dall'officina si esce con `APP.edited()` e si prova con `APP.tryOut(id)`; `APP.e
 
 La partita in corso è `NET.match` (`M`): `M.G` il gioco, `M.S` lo stato, `M.m` il modo, `M.me` il mio posto (-1 se guardo), `M.pl[posto]` indice del giocatore, `M.key`, `M.frac` frazione di tick, `M.quiet` recupero in corso. Ogni `frame` esce subito se `root.hidden`. I comandi partono con `NET.act(azione, a, b)`, interi.
 
-Allenamento: `NET.train(quanti bot, id, modo)`, per esempio `NET.train(3, 'r', 't')`.
+Allenamento: `NET.train(quanti bot, id, modo)`, per esempio `NET.train(3, 's', 't')`.

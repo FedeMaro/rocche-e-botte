@@ -56,7 +56,7 @@ const NET = (() => {
     if (!local) { keep(N.t.id, 'rb-host'); pub(); }
   }
   N.create = () => newTour(false);
-  N.saved = () => { const s = store.get('covo', null); const t = s && s.t && s.t.ph !== 'end' && Date.now() - s.at < 6 * 36e5 && clean(s.t); return t || null; };
+  N.saved = () => { const s = store.get('covo', null); const t = s && s.t && s.t.ph !== 'end' && Date.now() - s.at < 6 * 36e5 && clean(s.t); return t && (t.ph === 'lobby' || t.sch.length) ? t : null; }; // un torneo fatto di giochi che non ci sono più non si riprende
   N.resume = () => {
     const t = N.saved(), s = store.get('covo', null); if (!t) return; N.leave(); t.ep = (t.ep || 0) + 1; t.h = t.h || 0; t.pl[t.h].id = N.me;
     N.host = true; N.local = false; N.t = t; keep(t.id, 'rb-host'); lone = outage = 0; was = false; lastTick = performance.now();

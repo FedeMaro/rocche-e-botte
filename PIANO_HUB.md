@@ -1,5 +1,7 @@
 # CovoHub: piano approvato da chi ci gioca
 
+> Documento storico: il piano con cui è nato l'hub. Robot Wars, il gioco a turni, è stato tolto dopo; i suoi robot vivono in Rissa Robot (`rissa/`).
+
 Oggi il sito è un gioco solo; diventa un **hub di minigiochi** chiamato **CovoHub**. Il gioco attuale si chiama **Castle smashers** (solo il nome: regole e motore restano identici). Si aggiunge **Robot Wars**, che un altro agente sta costruendo nella cartella `robot/`. Altri giochi potranno arrivare dopo.
 
 ## Casa

@@ -1,4 +1,4 @@
-// Rissa Robot: la partita sullo schermo. Le regole stanno in sim.js, i robot li disegna RART (robot/draw.js) visti di lato, palco e scritte sono quelli comuni.
+// Rissa Robot: la partita sullo schermo. Le regole stanno in sim.js, i robot li disegna RART (robot.js) visti di lato, palco e scritte sono quelli comuni.
 // Regola di casa: si deve capire cosa succede. Sfondo calmo, un solo effetto per colpo, lo schermo trema solo per i colpi forti, scritte solo per le cose importanti.
 const SGAME = (() => {
   const R = SSIM, A = RART, K = R.KEYS, { sin, cos, min, max, abs, floor, ceil, round, PI, atan2, exp, hypot, random } = Math, INK = A.INK, sound = SOUND.play, game = $('s-game'), cv = $('s-cv'), { F0, F1, BOX } = R, MID = (F0 + F1) / 2, ZR = 1.3; // ZR: quanto sono disegnati grandi i robot

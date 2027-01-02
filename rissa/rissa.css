@@ -1,4 +1,4 @@
-/* Solo Rissa Robot: si usa lo stile di Robot Wars (.rb), qui ci sono i pulsanti tondi e le targhe */
+/* Solo Rissa Robot: si usa lo stile .rb di officina.css, qui ci sono i pulsanti tondi e le targhe */
 #s-game .emo{display:none;left:auto;right:8px;top:58px;bottom:auto;width:44px;height:44px;border-radius:0;clip-path:var(--cut);background:var(--pan);border:0;box-shadow:none}#s-game:not(.solo):not(.film) .emo{display:grid}#s-game .says{left:auto;right:8px;top:108px;bottom:auto;z-index:6}
 #s-game .tip{top:56px;bottom:auto;height:fit-content;max-width:60%;border-radius:0;clip-path:var(--cut);background:var(--pan);font-size:16px;line-height:1.2;padding:5px 16px 6px;visibility:visible}#s-game .how{background:var(--pan);border:0;border-radius:0;clip-path:var(--cut);color:#fff;box-shadow:none;font-size:18px;line-height:1.25;grid-template-columns:1fr 1fr;width:min(560px,66%);inset:46px 0 auto}#s-game .big{top:52px}#s-game .how strong{font:800 22px/1.1 'Barlow Condensed','Arial Narrow',sans-serif;display:block;color:var(--sun)}
 #s-hud{inset:6px 8px auto;gap:6px}
